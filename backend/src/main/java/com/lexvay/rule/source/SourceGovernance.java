@@ -1,5 +1,6 @@
 package com.lexvay.rule.source;
 
+import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,5 +20,15 @@ public record SourceGovernance(AuthorityClass authorityClass, List<String> allow
 
     public FetchScope scope() {
         return new FetchScope(allowedHosts, allowedPathPrefixes);
+    }
+
+    /** @throws IllegalArgumentException when the source's own address is outside what is allowed, so it could never be fetched */
+    void requireToAllow(URI url) {
+        if (!allowedHosts.contains(FetchScope.hostOf(url))) {
+            throw new IllegalArgumentException("The allowed hosts must include " + FetchScope.hostOf(url) + ", the host of this source");
+        }
+        if (!allowedPathPrefixes.isEmpty() && allowedPathPrefixes.stream().noneMatch(FetchScope.path(url)::startsWith)) {
+            throw new IllegalArgumentException("The allowed paths must include a prefix of " + FetchScope.path(url) + ", the path of this source");
+        }
     }
 }

@@ -725,6 +725,42 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         rows.add(rawJson("rule source governance: body is not JSON", putGovernance, HttpMethod.PUT, governanceUri, "{not json", 400));
         rows.add(rawJson("rule source governance: empty object", putGovernance, HttpMethod.PUT, governanceUri, "{}", 400));
 
+        // The tenant of this test is a demo one, so a file that is valid is refused with 409 (MODE-1) and every other fault is a 400.
+        String postImport = "POST /api/v1/rule-sources/import";
+        String importUri = ruleSources + "/import";
+        Map<String, Object> importedSource = new LinkedHashMap<>();
+        importedSource.put("jurisdictionCode", "UT");
+        importedSource.put("licenseType", "CLINICAL_MENTAL_HEALTH_COUNSELING");
+        importedSource.put("label", "Synthetic source");
+        importedSource.put("url", "https://rules.example.test/synthetic");
+        importedSource.put("checkIntervalHours", 168);
+        importedSource.put("authorityClass", "STATUTE");
+        importedSource.put("allowedHosts", List.of("rules.example.test"));
+        importedSource.put("allowedPathPrefixes", List.of("/"));
+        importedSource.put("expectedIdentifiers", List.of("58-60-405"));
+        importedSource.put("accessStatus", "UNREVIEWED");
+        importedSource.put("accessNote", "Located by search on 2026-11-28; not reviewed.");
+        importedSource.put("provenance", "Synthetic.");
+        Map<String, Object> importedFile = Map.of("registry", "synthetic", "sources", List.of(importedSource));
+        rows.add(rawJson("rule sources import: body is not JSON", postImport, HttpMethod.POST, importUri, "{not json", 400));
+        rows.add(rawJson("rule sources import: empty object", postImport, HttpMethod.POST, importUri, "{}", 400));
+        rows.add(rawJson("rule sources import: no sources", postImport, HttpMethod.POST, importUri, "{\"registry\":\"synthetic\",\"sources\":[]}", 400));
+        rows.add(rawJson("rule sources import: a source that is not an object", postImport, HttpMethod.POST, importUri,
+                "{\"registry\":\"synthetic\",\"sources\":[7]}", 400));
+        rows.add(rawJson("rule sources import: an empty source", postImport, HttpMethod.POST, importUri,
+                "{\"registry\":\"synthetic\",\"sources\":[null]}", 400));
+        rows.add(rawJson("rule sources import: unknown authority class", postImport, HttpMethod.POST, importUri,
+                json(with(importedFile, "sources", List.of(with(importedSource, "authorityClass", "NEWSPAPER")))), 400));
+        rows.add(rawJson("rule sources import: access is not UNREVIEWED", postImport, HttpMethod.POST, importUri,
+                json(with(importedFile, "sources", List.of(with(importedSource, "accessStatus", "PERMITTED")))), 400));
+        rows.add(rawJson("rule sources import: provenance missing", postImport, HttpMethod.POST, importUri,
+                json(with(importedFile, "sources", List.of(without(importedSource, "provenance")))), 400));
+        rows.add(rawJson("rule sources import: URL outside the allowed host", postImport, HttpMethod.POST, importUri,
+                json(with(importedFile, "sources", List.of(with(importedSource, "allowedHosts", List.of("other.example.test"))))), 400));
+        rows.add(rawJson("rule sources import: a valid file for a demo organisation", postImport, HttpMethod.POST, importUri, json(importedFile), 409));
+        rows.add(new Row("rule sources import: a signer", postImport, HttpMethod.POST, importUri, json(importedFile), JSON, 403, As.SIGNER));
+        rows.add(new Row("rule sources import: no session", postImport, HttpMethod.POST, importUri, json(importedFile), JSON, 401, As.ANONYMOUS));
+
         // --- academic sources (AC-2) ---
         Map<String, Object> academicFolder = Map.of("label", "Fictional registrar export", "kind", "DROP_FOLDER", "scheduleMinutes", 60,
                 "dropPath", "northfield");
