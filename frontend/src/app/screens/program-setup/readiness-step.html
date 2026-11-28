@@ -5,11 +5,11 @@
 <!-- The target states the run assesses, one 40 px line each; an administrator adds one from the states not yet targets. -->
 <section class="lx-targets" aria-labelledby="targets-title" data-testid="target-states">
   <h3 id="targets-title" class="lx-sub-title">Target states</h3>
-  @if (targets().length === 0) {
+  @if (store.targetStates().length === 0) {
     <p class="lx-muted lx-targets-empty">None yet. A program is assessed against its target states.</p>
   } @else {
     <ul class="lx-target-list" aria-labelledby="targets-title">
-      @for (t of targets(); track t.code) { <li><span>{{ t.name }}</span><span class="lx-state-code">{{ t.code }}</span></li> }
+      @for (t of store.targetStates(); track t.code) { <li><span>{{ t.name }}</span><span class="lx-state-code">{{ t.code }}</span></li> }
     </ul>
   }
   @if (store.canAddStates() && store.program()) {

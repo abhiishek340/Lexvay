@@ -45,11 +45,6 @@ export class ReadinessStep {
   readonly fix = FIX;
   readonly state = checkState;
 
-  /** The program's target states by name, in the program's order. */
-  readonly targets = computed(() => {
-    const names = new Map(this.store.jurisdictions().map((j) => [j.code, j.name]));
-    return (this.store.program()?.jurisdictions ?? []).map((code) => ({ code, name: names.get(code) ?? code }));
-  });
   /** The state chosen in "Add a target state". */
   readonly chosen = signal<string | null>(null);
   readonly adding = signal(false);

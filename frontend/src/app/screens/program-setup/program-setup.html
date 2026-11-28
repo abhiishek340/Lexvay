@@ -95,13 +95,13 @@
               <div class="lx-states">
                 <div class="lx-states-pick">
                   @if (store.program()) {
-                    @if (stateNames().length === 0) {
+                    @if (store.targetStates().length === 0) {
                       <p class="lx-muted">No target states yet.</p>
                     } @else {
                       <table class="lx-table lx-state-table" aria-label="Target states">
                         <thead><tr><th scope="col">State</th><th scope="col">Code</th></tr></thead>
                         <tbody>
-                          @for (s of stateNames(); track s.code) { <tr><th scope="row">{{ s.name }}</th><td class="lx-muted">{{ s.code }}</td></tr> }
+                          @for (s of store.targetStates(); track s.code) { <tr><th scope="row">{{ s.name }}</th><td class="lx-muted">{{ s.code }}</td></tr> }
                         </tbody>
                       </table>
                     }

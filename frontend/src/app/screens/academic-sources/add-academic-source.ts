@@ -117,10 +117,10 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
   `,
   styleUrl: '../../ui/form-dialog.css',
   styles: `
-    .lx-field-row.lx-host-row { grid-template-columns: minmax(0, 1fr) minmax(0, 6rem); }
+    /* Host and port stay side by side at every width (form-dialog.css stacks its rows under 640 px). */
+    .lx-form .lx-field-row.lx-host-row { grid-template-columns: minmax(0, 1fr) minmax(0, 6rem); }
     .lx-mono-input { font-family: var(--lx-font-mono); font-size: 12px; }
     .lx-meta code { font-size: 12px; color: var(--p-lx-ink); }
-    @media (max-width: 640px) { .lx-field-row.lx-host-row { grid-template-columns: minmax(0, 1fr) minmax(0, 6rem); } }
   `,
 })
 export class AddAcademicSourceDialog {

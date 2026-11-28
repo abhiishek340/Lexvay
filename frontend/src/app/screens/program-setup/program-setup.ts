@@ -91,10 +91,6 @@ export class SetupWorkspace {
   readonly stateOptions = computed(() => this.store.jurisdictions().map((j) => ({ code: j.code, label: `${j.name} (${j.code})` })));
   /** How many states are chosen (the program's, or the form's before it exists), beside the MultiSelect. */
   readonly chosenStates = computed(() => (this.store.program()?.jurisdictions ?? this.form().jurisdictions).length);
-  readonly stateNames = computed(() => {
-    const names = new Map(this.store.jurisdictions().map((j) => [j.code, j.name]));
-    return (this.store.program()?.jurisdictions ?? []).map((code) => ({ code, name: names.get(code) ?? code }));
-  });
 
   /** The open step: the first one with work left once the program has loaded, Details on a new program. */
   readonly step = linkedSignal<boolean, SetupStep>({

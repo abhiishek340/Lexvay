@@ -65,6 +65,11 @@ export class SetupStore {
   readonly canEdit = computed(() => this.session.canSetUp());
   /** Starting an assessment, as F2 lists it: contributors, administrators and reviewers. */
   readonly canRun = computed(() => ['CONTRIBUTOR', 'ADMIN', 'REVIEWER'].includes(this.session.user()?.role ?? ''));
+  /** The program's target states with their names, in the program's order (the States and Readiness steps list them). */
+  readonly targetStates = computed(() => {
+    const names = new Map(this.jurisdictions().map((j) => [j.code, j.name]));
+    return (this.program()?.jurisdictions ?? []).map((code) => ({ code, name: names.get(code) ?? code }));
+  });
   /** Adding a target state is an administrator's, as the server has it (AC-2b). */
   readonly canAddStates = computed(() => this.session.isAdmin());
   readonly addableStates = computed(() => {
