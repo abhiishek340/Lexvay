@@ -18,7 +18,7 @@ import { ChangeRow, changeRows } from './change-row';
 import { CHANGES_TOKENS } from './changes-theme';
 
 const HELP: readonly HelpTerm[] = [
-  { term: 'Change', definition: 'A new rule version or course version. Findings that cite the old version become outdated.' },
+  { term: 'Change', definition: 'A new rule version, a new course version, or a pathway group added or retired. Findings that cite the old version become outdated.' },
   { term: 'Reopened', definition: 'A signed determination that rests on the old version needs a new signature.' },
   { term: 'Re-run', definition: 'Keeps what still holds and sends the rest back to review.' },
 ];

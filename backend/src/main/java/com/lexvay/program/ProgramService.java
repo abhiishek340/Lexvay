@@ -2,6 +2,7 @@ package com.lexvay.program;
 
 import com.lexvay.audit.AuditService;
 import com.lexvay.auth.CurrentUser;
+import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.rule.Jurisdiction;
@@ -50,6 +51,23 @@ public class ProgramService {
                 "catalogYear", request.catalogYear().trim(),
                 "jurisdictions", found.stream().map(Jurisdiction::code).toList()));
         return programs.findById(id).orElseThrow();
+    }
+
+    /**
+     * Adds one target state to a program, whoever made the program: a program from an academic export has none (D-599).
+     * Add-only: taking a state away would need a versioned membership, and the determinations signed for it name it.
+     */
+    @Transactional
+    public Program addJurisdiction(UUID programId, String code) {
+        Program program = get(programId);
+        Jurisdiction jurisdiction = jurisdictions.findByCodes(List.of(code)).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Unknown jurisdiction code: " + code));
+        if (program.jurisdictions().contains(code)) {
+            throw new ConflictException(jurisdiction.name() + " is already a target state of this program");
+        }
+        programs.insertJurisdiction(programId, jurisdiction.id(), TenantContext.require(), CurrentUser.idOrNull());
+        audit.record("PROGRAM_JURISDICTION_ADDED", "program", programId, Map.of("jurisdiction", code, "jurisdictionName", jurisdiction.name()));
+        return get(programId);
     }
 
     @Transactional(readOnly = true)

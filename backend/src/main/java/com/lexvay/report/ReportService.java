@@ -8,6 +8,7 @@ import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.determination.Determination;
 import com.lexvay.determination.DeterminationRepository;
+import com.lexvay.determination.LockedPathwayGroup;
 import com.lexvay.document.FileStore;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
@@ -99,6 +100,11 @@ public class ReportService {
                 + (effectiveFrom == null ? "effective date not recorded" : "effective " + effectiveFrom) + ", " + ruleVersion.sourceUrl()});
         header.add(new String[] {"Versions hash", d.versionsHash()});
         header.add(new String[] {"Course versions locked", String.valueOf(d.courseVersionIds().size())});
+        List<LockedPathwayGroup> pathwayGroups = determinations.lockedPathwayGroups(d.id());
+        if (!pathwayGroups.isEmpty()) {
+            header.add(new String[] {"Pathway groups locked", String.valueOf(pathwayGroups.size())});
+            pathwayGroups.forEach(g -> header.add(new String[] {"Pathway group", g.describe()}));
+        }
         header.add(new String[] {"Requirements", String.valueOf(list.size())});
         List<ReportContent.Item> items = new ArrayList<>();
         for (Mapping m : list) {

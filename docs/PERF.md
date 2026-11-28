@@ -441,6 +441,19 @@ tenants, `GET /academic-sources/{id}/syncs` (the 50 newest of 60 reports) p95 1.
 job and has no latency budget; its cost is one read of every ref of the source when it starts and one statement per record it
 writes, inside the job's transaction.
 
+## Withdrawals (AC-2b)
+
+`V031__tombstone_entity_index.sql` adds `academic_tombstone_entity_idx ON academic_tombstone (tenant_id, kind, entity_id)`. Every
+read of a withdrawn record is a join or a sub-select of a statement that already existed (the program, course and document
+views, the pathway statement, the passage search), so an assessment makes no statement it did not make before
+(`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessmentReads` counts them, and `GET /programs/{id}/courses`, `/documents`,
+`/pathway` and `/programs` still use one connection each in `EndpointLatencyTest`). `IndexUsageTest` seeds withdrawals for a third
+of every tenant's courses and documents (`PerfSeed.addAcademicExports`) and requires the index in the plan of the lookup:
+
+```
+Index Scan using academic_tombstone_entity_idx on academic_tombstone t
+```
+
 ## Audit trail seal (SEC-3)
 
 `AuditSealPerfTest` (`make perf`, `docs/decisions/SEC-3.md` D-537): 20 000 audit entries of the perf seed's volume are
@@ -454,7 +467,9 @@ Budget: under 2 s. Two runs on this machine (loopback, Testcontainers PostgreSQL
 | Queue read (`AuditSealRepository.QUEUED`) | Index Only Scan `audit_unsealed_tenant_idx`, nested loop to `audit_log_pkey`, `LIMIT 500` stops early |
 | Dequeue (`AuditSealRepository.DEQUEUE`) | Index Scan `audit_seal_tenant_id_seq_key`, then `audit_unsealed_pkey` |
 
-The test fails when either plan scans the queue sequentially.
+The test fails when either plan scans the queue sequentially. It writes `backend/target/perf/audit-seal.md` (median and p95
+of the batch seal and of the verify, in the format of `latency.md`), which the CI perf summary publishes under "Audit trail
+seal" (FIX-9, D-649).
 
 ## Not covered
 

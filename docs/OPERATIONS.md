@@ -434,7 +434,8 @@ ORDER BY s.seq;
 ## Evidence packages
 
 `POST /api/v1/determinations/{id}/package` builds one ZIP for a signed determination that has a ready report (F15,
-D-540 to D-549): the report PDF, `determination.json`, `requirements.csv`, `quotes.csv`, the original bytes of every
+D-540 to D-549): the report PDF, `determination.json`, `requirements.csv`, `quotes.csv`, `pathway-groups.csv` (the pathway groups the
+determination is locked to, AC-1b), the original bytes of every
 cited document under `documents/`, `audit.csv`, a `README.txt` and a `manifest.json` that lists every other entry with
 its size and SHA-256. A job builds it; `GET /api/v1/packages/{id}` shows QUEUED, READY or FAILED with the size and the
 SHA-256 of the ZIP, and `GET /api/v1/packages/{id}/file` streams it. Requesting, finishing and downloading are audited
@@ -535,7 +536,7 @@ or a document). `relativePath` is relative to the directory that holds `manifest
 and no symbolic link on the way. Files are PDF (text-based), DOCX, UTF-8 TXT or HTML, within `LEXVAY_UPLOAD_MAX_MB`. A revised
 document gets the next `version`; the same version with other content is refused. Withdrawing deletes nothing: the record, its
 versions and its documents stay, because they are immutable, and the withdrawal is recorded with the export that made it. An id
-that was withdrawn cannot be listed again. A program in an export has no jurisdiction yet (D-599).
+that was withdrawn cannot be listed again. A program in an export has no target state; see "Assessing an exported program".
 
 A fictional sample, with the document it lists, is in `docs/samples/academic-export/`; `AcademicSyncTest` applies it, so it stays
 valid. Replace `sourceId` with the id of your source:
@@ -650,6 +651,79 @@ part of the text that is compared, so a footer that changes is not a change of t
 ("Effective 7/1/2026", a Notice of Effective Date) are kept beside the observation as proposals, each with its exact
 quote, and appear in the rule version's `datesProposed`. A reviewer records the status and dates, with their basis,
 through `POST /api/v1/rule-versions/{id}/status`; nothing is applied by the monitor.
+### Assessing an exported program
+
+An export names no target state (D-599, D-654), so a program it brings in cannot be assessed until an administrator adds
+one for each state whose rules it is measured against: `POST /api/v1/programs/{id}/jurisdictions` with
+`{"jurisdiction": "UT"}`. It works for any program, answers 201 with the program, 409 when the state is already a target and
+404 for a code that is not a known state, and is audited as `PROGRAM_JURISDICTION_ADDED`. States are only added: taking one away
+would need a versioned membership, and a determination signed for it names it. An assessment also needs a rule in force for each
+state, as for any program (Setup, rule versions).
+
+What the institution withdraws (`deletedIds`, see "The manifest") is read by every assessment started afterwards, and by the
+pathway and coverage views (AC-2b, D-655 to D-659). Nothing is deleted: the record keeps its versions and documents, the program,
+course and document views show `withdrawn: { exportId, at }`, and what was assessed or signed before is unchanged.
+
+| Withdrawn | What a new assessment does |
+|---|---|
+| A program | Is refused with 409, "Withdrawn by export <id> on <date>". Its earlier assessments and signed determinations stay |
+| A document | Its pages are not offered to the model and not found by the reviewer's search; the pages stay stored |
+| A course | It is on no graduation path. A quote from its documents is never EVIDENCE_FOUND: it is AMBIGUOUS, "Cites COUN 650, withdrawn by export <id>", with the quote kept for a person. If a group that lost it can no longer be satisfied by the courses that remain, every other course's evidence is AMBIGUOUS as well, until a person records the group again |
+| A re-run of a change | Does not carry a finding whose document or course was withdrawn since: it becomes AMBIGUOUS with the reason, keeps its quote, and needs a new decision |
+| A pathway group | It is retired by the export (`PATHWAY_GROUP_RETIRED`, reason "Withdrawn by the academic export <id>"), and stays on record |
+
+A withdrawal is not undone: a record that comes back needs a new id in the export, and a person records the group that now
+describes the program.
+
+## Proposing academic facts from a catalog
+
+A degree plan or a handbook that follows a modern catalog (a program page with a requirements table, "choose n of" blocks,
+credit columns) can be read for the facts the pathway model needs, instead of typing them in (AC-3, D-606 to D-615). The reader
+is deterministic: no model and no arithmetic, and it is not connected to any university site. It reads only a document that
+is already stored, so a person uploads the page, or an academic export brings it in (HTML is accepted from an export only).
+
+1. Store the catalog page as a `DEGREE_PLAN` or a `HANDBOOK` document of the program and wait until its text has been read.
+2. `POST /api/v1/programs/{id}/catalog-documents/{documentId}/propose` (administrator or reviewer) answers 202 with a job. The
+   job stores proposals and audits `ACADEMIC_FACTS_PROPOSED` with how many it stored and how many it dropped. Asking again for
+   the same document stores nothing new.
+3. `GET /api/v1/programs/{id}/proposals` lists them, each with its kind, the parsed fact, the exact quote with its page and
+   offsets, the reader's label (`parserVersion`) and, once decided, the decision and what it made.
+4. `POST /api/v1/proposals/{id}/decision` with `{"decision": "ACCEPTED"}` or `{"decision": "REJECTED", "reason": "..."}`
+   (administrator or reviewer; a rejection needs a reason; a proposal is decided once). Nothing changes in the program until a
+   person accepts.
+
+What the reader proposes, and what accepting does:
+
+| Kind | Read from | Accepting |
+|---|---|---|
+| `REQUIRED_COURSE` | a row of code, title and credits under a heading that starts "Required" or "Core" | creates the course (required, in the "Required courses" group) with the credits stated |
+| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following" and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
+| `PROGRAM_TOTAL_CREDITS`, `PRACTICUM_HOURS`, `INTERNSHIP_HOURS` | a sentence that states one number ("Total credits: 60", "Practicum: 100 hours", "a 600 clock hour internship") | records a program fact through the facts service, which verifies the quote again |
+| `COURSE_DESCRIPTION` | the paragraph under a course heading | nothing is created; the accepted description counts as evidence in the manifest |
+
+What it deliberately does not read: a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
+"(3)" or a cell of its own do), a row under no required or choose heading, a range of hours or of total credits, and "3 credit
+hours of practicum" (credits, not hours). A credits range on a course ("3-4") is kept as a range; accepting such a course
+creates it with its credits **not recorded**, because choosing a number would be arithmetic the product does not do. The catalog
+does not say whether credits are semester or quarter credits, so the person says (`"creditUnit": "QUARTER"` in the decision;
+the default is `SEMESTER`, as for a course added by hand).
+
+An acceptance that conflicts with what the program already records is refused with 409, names the conflict and changes nothing:
+a course of the same code with other credits (or with credits not recorded), a program fact with another value, a member
+course with other credits, or a group that already holds exactly the same courses. Nothing is overwritten (product rule 5); a
+person adds a new course version or a new fact by the usual calls if the catalog is right. A proposal that says what the
+program already says is accepted without writing anything (`MATCHED`).
+
+`GET /api/v1/programs/{id}/evidence-manifest` lists what the stored documents and accepted facts do **not** yet supply for the
+approved rules in force in the program's target states: no document naming the catalog year, no total credits, practicum hours
+or internship hours recorded, no handbook that mentions supervision, no syllabus or accepted description for a required course,
+courses with credits not recorded, and graduation groups without a recorded minimum. Each entry names the requirements it
+blocks. It is computed on every request, stored nowhere, and states no verdict about the program. A state with no approved rule in
+force is listed under `jurisdictionsWithoutRule`, and the manifest says nothing for it.
+
+Whether a real university's pages can be read this way is not known yet. Every test uses invented pages (each opens with
+"SYNTHETIC FIXTURE: not the text of any university catalog"); a live check is AC-3b and needs the founder's approval for live
+fetches.
 
 ## Health
 

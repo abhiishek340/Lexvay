@@ -35,7 +35,9 @@ public class PathwayRepository {
                                'pageNumber', es.page_number, 'quote', es.quote) END,
                            'members', coalesce((SELECT jsonb_agg(jsonb_build_object(
                                        'courseId', c.id, 'code', c.code, 'title', c.title,
-                                       'credits', v.credits, 'creditUnit', coalesce(v.credit_unit, 'SEMESTER')) ORDER BY c.code)
+                                       'credits', v.credits, 'creditUnit', coalesce(v.credit_unit, 'SEMESTER'),
+                                       'withdrawnBy', (SELECT t.export_id FROM academic_tombstone t
+                                                       WHERE t.kind = 'COURSE' AND t.entity_id = c.id ORDER BY t.created_at LIMIT 1)) ORDER BY c.code)
                                    FROM pathway_group_course gc
                                    JOIN course c ON c.id = gc.course_id
                                    LEFT JOIN LATERAL (SELECT cv.credits, cv.credit_unit FROM course_version cv
@@ -56,6 +58,27 @@ public class PathwayRepository {
     public static final String READ = "WITH pathway_year AS (SELECT coalesce(CAST(:catalogYear AS text), p.catalog_year) AS year "
             + "FROM program p WHERE p.id = :program), " + ACTIVE_GROUPS
             + " SELECT (SELECT year FROM pathway_year) AS catalog_year, " + GROUPS_AS_JSON + " AS groups FROM pathway_year";
+
+    /**
+     * The ids of the groups in force for the program that the SQL expression {@code programId} names, in its own catalog
+     * year: the groups {@link #ACTIVE_GROUPS} reads for an assessment, as a sorted array.
+     */
+    private static String activeGroupIds(String programId) {
+        return "ARRAY(SELECT g.id FROM pathway_group g JOIN program p ON p.id = g.program_id AND p.catalog_year = g.catalog_year "
+                + "WHERE g.program_id = " + programId
+                + " AND NOT EXISTS (SELECT 1 FROM pathway_group_retirement r WHERE r.group_id = g.id) ORDER BY g.id)";
+    }
+
+    /**
+     * True when the program's groups in force are exactly the ones the assessment recorded when it ran (D-664). The
+     * single definition behind the signing guard and the work queue's "ready to sign", so the two cannot drift (D-192).
+     * The arguments are SQL expressions: the columns of the row it is tested for, or bind parameters. Served by
+     * {@code pathway_group_program_idx} and the primary key of {@code assessment_pathway_group}.
+     */
+    public static String unchangedSince(String assessmentId, String programId) {
+        return "(" + activeGroupIds(programId) + " = ARRAY(SELECT apg.pathway_group_id FROM assessment_pathway_group apg "
+                + "WHERE apg.assessment_id = " + assessmentId + " ORDER BY apg.pathway_group_id))";
+    }
 
     private static final String GROUP = """
             SELECT g.id, g.program_id, g.catalog_year, g.label, EXISTS (SELECT 1 FROM pathway_group_retirement r WHERE r.group_id = g.id) AS retired
@@ -99,6 +122,24 @@ public class PathwayRepository {
             jdbc.sql("INSERT INTO pathway_group_course (group_id, course_id, tenant_id) VALUES (:groupId, :courseId, :tenantId)")
                     .param("groupId", groupId).param("courseId", courseId).param("tenantId", tenantId).update();
         }
+    }
+
+    /**
+     * Makes {@code newId} the group {@code oldId} with one more member: the same program, catalog year, label, kind, minimum
+     * and citation, the old members and {@code addedCourseId}, and {@code replaces_group_id} naming the old group. A group
+     * keeps the members it was made with (V032), so this is how a course joins one.
+     */
+    public void insertReplacement(UUID newId, UUID oldId, UUID createdBy, UUID addedCourseId) {
+        jdbc.sql("INSERT INTO pathway_group (id, tenant_id, program_id, catalog_year, label, kind, min_count, min_credits, evidence_span_id, "
+                        + "created_by, replaces_group_id) SELECT :newId, tenant_id, program_id, catalog_year, label, kind, min_count, min_credits, "
+                        + "evidence_span_id, :createdBy, id FROM pathway_group WHERE id = :oldId")
+                .param("newId", newId).param("oldId", oldId).param("createdBy", createdBy).update();
+        jdbc.sql("INSERT INTO pathway_group_course (group_id, course_id, tenant_id) SELECT :newId, course_id, tenant_id "
+                        + "FROM pathway_group_course WHERE group_id = :oldId")
+                .param("newId", newId).param("oldId", oldId).update();
+        jdbc.sql("INSERT INTO pathway_group_course (group_id, course_id, tenant_id) SELECT :newId, :courseId, tenant_id "
+                        + "FROM pathway_group WHERE id = :newId")
+                .param("newId", newId).param("courseId", addedCourseId).update();
     }
 
     /** Of the given courses, those that belong to the program. */

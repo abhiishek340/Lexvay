@@ -20,6 +20,7 @@ class Rule9_AuditCoverageTest extends AbstractDatabaseTest {
     /** Endpoint → test that asserts its audit row. */
     static final Set<String> AUDITED_MUTATING_ENDPOINTS = Set.of(
             "POST /api/v1/programs",                        // ProgramApiTest.createWritesAuditRow
+            "POST /api/v1/programs/{id}/jurisdictions",     // ProgramJurisdictionApiTest.anAdministratorAddsATargetStateAndItIsAudited
             "POST /api/v1/programs/{programId}/courses",    // CourseApiTest.createWritesAuditRow
             "POST /api/v1/programs/{programId}/documents",  // DocumentUploadTest.pdfUploadIsIngestedWithOffsetsAndAudited
             "POST /api/v1/rule-versions",                   // RuleVersionApiTest.createStoresRuleTextAndExtractsRequirements
@@ -34,6 +35,8 @@ class Rule9_AuditCoverageTest extends AbstractDatabaseTest {
             "POST /api/v1/courses/{courseId}/versions",            // CourseVersionChangeTest.newCourseVersionCreatesEventMarksStaleAndReopens
             "POST /api/v1/programs/{programId}/pathway-groups",    // PathwayApiTest.creatingAGroupIsAuditedWithItsCitationAndTheQuoteIsVerified
             "POST /api/v1/pathway-groups/{groupId}/retire",        // PathwayApiTest.retiringAGroupIsAuditedAndKeepsItsHistory
+            "POST /api/v1/programs/{programId}/catalog-documents/{documentId}/propose", // ProposalApiTest.readingAPageStoresVerifiedProposalsAppliesNothingAndIsAudited
+            "POST /api/v1/proposals/{id}/decision",                // ProposalApiTest.acceptingARequiredCourseCreatesItInTheRequiredGroupAndLinksBackToTheProposal
             "POST /api/v1/change-events/{id}/rerun",               // RuleVersionChangeTest.rerunCarriesOverUnchangedAndReevaluatesChanged
             "POST /api/v1/determinations/{id}/report",             // ReportTest.signedDeterminationReportIsGeneratedAndDownloadable
             "POST /api/v1/determinations/{id}/package",            // PackageApiTest.aSignedDeterminationIsPackagedAndEveryStepIsAudited

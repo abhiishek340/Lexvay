@@ -76,6 +76,7 @@ class PackageBuilder {
         zip.add("determination.json", json.writerWithDefaultPrettyPrinter().writeValueAsBytes(PackageEntries.determination(s)));
         zip.addText("requirements.csv", out -> PackageEntries.requirements(CsvWriter.to(out), s.mappings()));
         zip.addText("quotes.csv", out -> PackageEntries.quotes(CsvWriter.to(out), s.quotes(), documents));
+        zip.addText("pathway-groups.csv", out -> PackageEntries.pathwayGroups(CsvWriter.to(out), s.pathwayGroups()));
         zip.addText("audit.csv", out -> {
             CsvWriter csv = AuditCsv.start(out);
             var d = s.determination();

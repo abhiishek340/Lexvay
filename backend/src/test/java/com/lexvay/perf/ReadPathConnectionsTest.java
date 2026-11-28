@@ -67,6 +67,8 @@ class ReadPathConnectionsTest extends AbstractAssessmentTest {
         endpoints.put("determination lists", program + "/determination-lists");
         endpoints.put("coverage matrix", program + "/coverage?jurisdiction=CA");
         endpoints.put("pathway", program + "/pathway");
+        endpoints.put("catalog proposals", program + "/proposals");
+        endpoints.put("evidence manifest", program + "/evidence-manifest");
         endpoints.put("work queue", "/api/v1/work-queue");
         endpoints.put("work queue count", "/api/v1/work-queue/count");
         var source = mvc.post().uri("/api/v1/rule-sources").with(user(t.admin())).with(csrf()).contentType(MediaType.APPLICATION_JSON)

@@ -8,6 +8,7 @@ import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
 import com.lexvay.program.CourseRepository;
 import com.lexvay.program.ProgramService;
+import com.lexvay.program.Withdrawal;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
@@ -45,15 +46,16 @@ public class DocumentService {
     /**
      * A program document with its course context, for choosing a passage (F4). {@code current}: a program-level
      * document, or one of a course version no other version supersedes. {@code pageCount} 0: no text yet.
+     * {@code withdrawn}: an academic export withdrew the document (AC-2b); its pages stay and no new assessment reads them.
      */
     public record ProgramDocumentView(UUID id, String filename, DocumentKind kind, UUID courseVersionId, String courseCode,
                                       String courseTitle, String catalogYear, Boolean courseRequired, int pageCount,
-                                      boolean current, java.time.OffsetDateTime createdAt) {
+                                      boolean current, java.time.OffsetDateTime createdAt, Withdrawal withdrawn) {
     }
 
     public record DocumentView(UUID id, UUID programId, UUID courseVersionId, String filename, String sha256,
                                DocumentKind kind, java.time.OffsetDateTime createdAt, UUID createdBy,
-                               List<PageSummary> pages, IngestStatus ingest) {
+                               List<PageSummary> pages, IngestStatus ingest, Withdrawal withdrawn) {
     }
 
     private final DocumentRepository documents;
@@ -161,7 +163,8 @@ public class DocumentService {
         Optional<IngestStatus> ingest = jobs.latest(JobType.INGEST_DOCUMENT, id)
                 .map(j -> new IngestStatus(j.id(), j.status().name(), j.error()));
         return new DocumentView(document.id(), document.programId(), document.courseVersionId(), document.filename(),
-                document.sha256(), document.kind(), document.createdAt(), document.createdBy(), pages, ingest.orElse(null));
+                document.sha256(), document.kind(), document.createdAt(), document.createdBy(), pages, ingest.orElse(null),
+                documents.withdrawal(id).orElse(null));
     }
 
     /** Every document of the program, program-level documents first, then by course and newest catalog year. */

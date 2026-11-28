@@ -181,6 +181,17 @@ public class RuleVersionRepository {
                 .param("id", ruleVersionId).query(REQUIREMENT).list();
     }
 
+    /** The requirements of several rule versions in one statement, each version's in list order; a version without any is absent. */
+    public Map<UUID, List<Requirement>> requirementsOf(Collection<UUID> ruleVersionIds) {
+        if (ruleVersionIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql("SELECT id, rule_version_id, ref, title, text, type, numeric_field, numeric_operator, numeric_value, ordinal, search_terms "
+                        + "FROM requirement WHERE rule_version_id IN (:ids) ORDER BY rule_version_id, ordinal")
+                .param("ids", List.copyOf(ruleVersionIds)).query(REQUIREMENT).list().stream()
+                .collect(Collectors.groupingBy(Requirement::ruleVersionId));
+    }
+
     public long countRequirements(UUID ruleVersionId) {
         return jdbc.sql("SELECT count(*) FROM requirement WHERE rule_version_id = :id").param("id", ruleVersionId)
                 .query(Long.class).single();

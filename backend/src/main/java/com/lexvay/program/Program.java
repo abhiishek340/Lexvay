@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/** {@code withdrawn} is set when an academic export withdrew the program: it can no longer be assessed (AC-2b). */
 public record Program(UUID id, String name, String licenseType, String catalogYear, List<String> jurisdictions,
-                      OffsetDateTime createdAt, UUID createdBy) {
+                      OffsetDateTime createdAt, UUID createdBy, Withdrawal withdrawn) {
 }

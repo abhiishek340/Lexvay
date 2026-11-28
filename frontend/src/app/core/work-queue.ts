@@ -12,6 +12,9 @@ export interface WorkItemView {
 /** The popover lists at most eight items; the badge counts everything (GET /work-queue/count). */
 export const WORK_QUEUE_LIMIT = 8;
 
+/** What an open change is, by its kind (CHANGES_OPEN carries `changeKind`). */
+const CHANGE_DETAIL: Record<string, string> = { RULE_VERSION: 'New rule versions', COURSE_VERSION: 'New course versions', PATHWAY: 'Pathway changes' };
+
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 function title(item: WorkItem): string {
@@ -48,7 +51,7 @@ export function workItemView(item: WorkItem, currentProgramId: string | null, ju
     case 'EXTRACTION_FAILED':
       return { ...view, detail, commands: under('rules', ...(item.ids.ruleVersionIds?.slice(0, 1) ?? [])) };
     case 'CHANGES_OPEN':
-      return { ...view, detail: item.ids.changeKind === 'COURSE_VERSION' ? 'New course versions' : 'New rule versions', commands: under('changes') };
+      return { ...view, detail: CHANGE_DETAIL[item.ids.changeKind ?? ''] ?? 'New rule versions', commands: under('changes') };
     case 'ASSESSMENTS_FAILED':
       return { ...view, detail, commands: under('overview') };
   }

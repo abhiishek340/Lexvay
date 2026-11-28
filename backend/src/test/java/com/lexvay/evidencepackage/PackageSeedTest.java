@@ -59,7 +59,7 @@ class PackageSeedTest extends AbstractDatabaseTest {
 
         Map<String, byte[]> entries = PackageFixtures.unzip(zip);
         packages.checkedManifest(entries);
-        assertThat(entries.keySet()).startsWith("README.txt", "report.pdf", "determination.json", "requirements.csv", "quotes.csv", "audit.csv")
+        assertThat(entries.keySet()).startsWith("README.txt", "report.pdf", "determination.json", "requirements.csv", "quotes.csv", "pathway-groups.csv", "audit.csv")
                 .endsWith("manifest.json");
         List<String> documents = entries.keySet().stream().filter(name -> name.startsWith("documents/")).toList();
         assertThat(documents).isNotEmpty().allSatisfy(name -> assertThat(entries.get(name)).as(name).startsWith("%PDF".getBytes(StandardCharsets.US_ASCII)));

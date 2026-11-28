@@ -147,7 +147,7 @@ test('an administrator is refused an address that does not resolve, then permits
   await expect(governance).toBeHidden();
   await expect(detail(page).getByRole('button', { name: 'Edit governance' })).toBeFocused();
   await expect(sourceRow(page)).toContainText('Administrative rule');
-  await expect(sourceRow(page).getByTestId('source-health')).toHaveText(/^(Current|Stale)$/);
+  await expect(sourceRow(page).getByTestId('source-health')).toHaveText('Not read yet');
   await expect(detail(page)).toContainText('/rules/');
   await expect(detail(page)).toContainText('Demo rule 4.1');
   await expect(detail(page)).toContainText('Permitted');

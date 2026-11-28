@@ -117,7 +117,7 @@ final class PerfSeed {
     }
 
     /**
-     * Academic sources and their sync reports, for every tenant that has none: five sources of which one is due, and sixty
+     * Academic sources, their sync reports and withdrawals, for every tenant that has none: five sources of which one is due, and sixty
      * reports each (a source that syncs daily for two months), so the due query and the newest-reports list are planned
      * on tables the planner may index. Synthetic; inserted as the database superuser, which bypasses row-level security.
      */
@@ -136,6 +136,34 @@ final class PerfSeed {
                                           'notInLastFull', '[]'::jsonb, 'withdrawn', '[]'::jsonb, 'warnings', '[]'::jsonb)
                 FROM academic_source s CROSS JOIN generate_series(1, 60) g
                 WHERE NOT EXISTS (SELECT 1 FROM academic_sync x WHERE x.source_id = s.id)
+                """);
+        // What an export withdrew: a third of the courses and documents of every tenant, so that the lookups of the views, the
+        // pathway and the passage search (AC-2b) run on a table the planner may index.
+        admin.execute("""
+                INSERT INTO academic_tombstone (tenant_id, source_id, kind, external_id, entity_id, export_id)
+                SELECT s.tenant_id, s.id, w.kind, w.kind || '-' || w.id, w.id, 'export-synthetic'
+                FROM (SELECT tenant_id, id, 'COURSE' AS kind FROM course UNION ALL SELECT tenant_id, id, 'DOCUMENT' FROM document) w
+                JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = w.tenant_id ORDER BY x.id LIMIT 1) s ON true
+                WHERE abs(hashtext(w.id::text)) % 3 = 0
+                  AND NOT EXISTS (SELECT 1 FROM academic_tombstone t WHERE t.entity_id = w.id)
+                """);
+    }
+
+    /**
+     * Twenty proposals of a catalog reading for every document that belongs to a program, so that the list of a program's
+     * proposals is planned on a table the planner may index. Synthetic; inserted as the database superuser, which bypasses
+     * row-level security.
+     */
+    static void addCatalogProposals(Statement admin) throws SQLException {
+        admin.execute("""
+                INSERT INTO academic_proposal (tenant_id, program_id, document_id, page_number, kind, payload, quote, char_start, char_end, parser_version)
+                SELECT d.tenant_id, d.program_id, d.id, 1, 'REQUIRED_COURSE',
+                       jsonb_build_object('code', 'COUN ' || g, 'title', 'Synthetic course', 'credits', jsonb_build_object('min', 3, 'max', 3)),
+                       'COUN ' || g || ' Synthetic course 3', g * 10, g * 10 + 8, 'perf-1'
+                FROM document d
+                JOIN document_page p ON p.document_id = d.id AND p.page_number = 1
+                CROSS JOIN generate_series(1, 20) g
+                WHERE d.program_id IS NOT NULL
                 """);
     }
 

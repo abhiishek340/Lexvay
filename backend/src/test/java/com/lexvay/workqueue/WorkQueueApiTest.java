@@ -257,6 +257,25 @@ class WorkQueueApiTest extends AbstractAssessmentTest {
         assertThat(ids(failed, "assessmentIds")).hasSize(1);
     }
 
+    /** D-664: "ready to sign" and the signing guard share one definition of "the pathway has not changed since the assessment". */
+    @Test
+    void aChangedPathwayTakesTheDeterminationOutOfReadyToSignAndOpensAChange() throws Exception {
+        var s = california();
+        review(s.foundMapping(), "ACCEPTED", null);
+        review(s.missingMapping(), "GAP_CONFIRMED", "No telehealth content anywhere in the curriculum.");
+        review(s.ambiguousMapping(), "ACCEPTED", "The schedule covers it.");
+        assertThat(count(queue(t.signer()), "READY_TO_SIGN", "CA")).isEqualTo(1);
+
+        fx.pathwayGroup(t, s.programId(), "2026-27", "Practicum", "ALL_OF", null, null, List.of(courseId(s.programId(), "COUN 605")));
+
+        JsonNode after = queue(t.signer());
+        assertThat(item(after, "READY_TO_SIGN", "CA")).as("the assessment ran against another pathway").isNull();
+        JsonNode change = item(after, "CHANGES_OPEN", null);
+        assertThat(change.get("ids").get("changeKind").asString()).isEqualTo("PATHWAY");
+        assertThat(ids(change, "programIds")).containsExactly(s.programId().toString());
+        assertThat(rf.sign(t.signer(), s.programId(), "CA", "MEETS")).hasStatus(409);
+    }
+
     @Test
     void countsMoveWithEveryReviewAnswerChangeAndSignature() throws Exception {
         var s = california();

@@ -37,7 +37,8 @@ function roleWithArticle(role: unknown): string {
 const ref = (d: Record<string, unknown>): string => text(d, 'requirementRef') ?? 'a requirement';
 const email = (d: Record<string, unknown>): string => text(d, 'email') ?? 'a user';
 const withCount = (base: string, n: string | null): string => (n ? `${base} (${n})` : base);
-const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION';
+const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION' && d['kind'] !== 'PATHWAY';
+const isPathway = (d: Record<string, unknown>): boolean => d['kind'] === 'PATHWAY';
 
 const JOB_NOUN: Record<string, string> = {
   INGEST_DOCUMENT: 'reading a document',
@@ -48,6 +49,7 @@ const JOB_NOUN: Record<string, string> = {
   BUILD_PACKAGE: 'an evidence package',
   CHECK_RULE_SOURCE: 'a rule source check',
   SYNC_ACADEMIC_SOURCE: 'an academic export sync',
+  PROPOSE_ACADEMIC_FACTS: 'reading a catalog document',
 };
 
 const CHECK_RESULT: Record<string, string> = {
@@ -73,6 +75,16 @@ const ACCESS_WORD: Record<string, string> = {
 function accessOf(snapshot: unknown): string | null {
   return typeof snapshot === 'object' && snapshot !== null ? text(snapshot as Record<string, unknown>, 'accessStatus') : null;
 }
+
+/** What a proposed academic fact is, as it reads after "the proposed". */
+const PROPOSAL_KIND: Record<string, string> = {
+  PROGRAM_TOTAL_CREDITS: 'total credits',
+  REQUIRED_COURSE: 'required course',
+  CHOICE_GROUP: 'choice group',
+  PRACTICUM_HOURS: 'practicum hours',
+  INTERNSHIP_HOURS: 'internship hours',
+  COURSE_DESCRIPTION: 'course description',
+};
 
 const REFUSAL_REASON: Record<string, string> = {
   NO_MODEL_FOR_REAL_DATA: 'no model is configured for real data',
@@ -104,6 +116,8 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   USER_DEACTIVATED: ({ actor, detail }) => `${actor} withdrew access for ${email(detail)}`,
   USER_REACTIVATED: ({ actor, detail }) => `${actor} restored access for ${email(detail)}`,
   PROGRAM_CREATED: ({ actor, detail }) => `${actor} created the program${text(detail, 'name') ? ` ${text(detail, 'name')}` : ''}`,
+  PROGRAM_JURISDICTION_ADDED: ({ actor, detail, jurisdictionName }) =>
+    text(detail, 'jurisdiction') ? `${actor} added ${jurisdictionName(text(detail, 'jurisdiction')!)} as a target state of a program` : `${actor} added a target state of a program`,
   COURSE_CREATED: ({ actor, detail }) => `${actor} added the course${text(detail, 'code') ? ` ${text(detail, 'code')}` : ''}`,
   COURSE_VERSION_ADDED: ({ actor, detail }) =>
     text(detail, 'catalogYear') ? `${actor} added catalog year ${text(detail, 'catalogYear')} of a course` : `${actor} added a course version`,
@@ -164,6 +178,13 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   ACADEMIC_SYNC_REQUESTED: ({ actor }) => `${actor} asked for an academic export sync`,
   ACADEMIC_SYNC_COMPLETED: ({ actor, detail }) => `${actor} applied the academic export${text(detail, 'exportId') ? ` ${text(detail, 'exportId')}` : ''}`,
   ACADEMIC_SYNC_FAILED: ({ actor }) => `${actor} could not apply an academic export`,
+  ACADEMIC_FACTS_PROPOSED: ({ actor, detail }) =>
+    withCount(`${actor} read a catalog document for academic facts`, count(number(detail, 'proposed'), 'proposed fact')),
+  ACADEMIC_PROPOSAL_DECIDED: ({ actor, detail }) => {
+    const what = PROPOSAL_KIND[String(detail['kind'])] ?? 'academic fact';
+    if (detail['decision'] === 'ACCEPTED') { return `${actor} accepted the proposed ${what}`; }
+    return detail['decision'] === 'REJECTED' ? `${actor} rejected the proposed ${what}` : `${actor} decided on a proposed ${what}`;
+  },
   ASSESSMENT_STARTED: ({ actor, detail }) => {
     const jurisdictions = Array.isArray(detail['jurisdictions']) ? detail['jurisdictions'].length : null;
     return `${actor} started an assessment${jurisdictions ? ` of ${count(jurisdictions, 'jurisdiction')}` : ''}`;
@@ -202,12 +223,14 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     return `${base}: broken${entry === null ? '' : ` at entry ${entry}`}`;
   },
   CHANGE_EVENT_CREATED: ({ actor, detail }) => {
-    const base = `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
+    const base = isPathway(detail) ? `${actor} recorded a pathway change` : `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
     const reopened = number(detail, 'reopenedDeterminations');
     return reopened ? `${base}, reopening ${count(reopened, 'signed determination')}` : base;
   },
-  CHANGE_RERUN_REQUESTED: ({ actor, detail }) =>
-    isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`,
+  CHANGE_RERUN_REQUESTED: ({ actor, detail }) => {
+    if (isPathway(detail)) { return `${actor} re-ran the assessment for a pathway change`; }
+    return isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`;
+  },
   CHANGE_RERUN: ({ actor, detail }) => {
     if (isRule(detail)) {
       const carried = number(detail, 'carriedOver');
@@ -254,6 +277,7 @@ export const ACTION_LABEL: Record<string, string> = {
   USER_DEACTIVATED: 'Access withdrawn',
   USER_REACTIVATED: 'Access restored',
   PROGRAM_CREATED: 'Program created',
+  PROGRAM_JURISDICTION_ADDED: 'Target state added',
   COURSE_CREATED: 'Course created',
   COURSE_VERSION_ADDED: 'Course version added',
   PATHWAY_GROUP_CREATED: 'Graduation group added',
@@ -277,6 +301,8 @@ export const ACTION_LABEL: Record<string, string> = {
   ACADEMIC_SYNC_REQUESTED: 'Academic sync requested',
   ACADEMIC_SYNC_COMPLETED: 'Academic export applied',
   ACADEMIC_SYNC_FAILED: 'Academic sync failed',
+  ACADEMIC_FACTS_PROPOSED: 'Catalog facts proposed',
+  ACADEMIC_PROPOSAL_DECIDED: 'Catalog fact decided',
   ASSESSMENT_STARTED: 'Assessment started',
   ASSESSMENT_FINISHED: 'Assessment finished',
   REVIEW_RECORDED: 'Review decision recorded',
