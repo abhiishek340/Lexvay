@@ -2633,6 +2633,10 @@ self-verifying ZIP built by a job.
    or later, not here.
 
 ## Follow-ups recorded from reviews
+- AC-2b with AC-1b (found when both merged): withdrawing a pathway group reopens a signed determination (a pathway
+  change), but withdrawing a course or a document it cites does not. A withdrawn record that a signed determination's
+  evidence cites should reopen it like a course version change, with a change event of kind `WITHDRAWAL` naming the
+  export. Schedule as AC-2d after AC-2c.
 - OPS-3: `AuditSealPerfTest` publishing its numbers is scheduled as FIX-9.
 - F5a security: any ADMIN can issue a setup code for any user, including a SIGNER, and so could sign in as them; the
   actions are audited (`USER_SETUP_CODE_ISSUED`, `PASSWORD_SET`). Without email delivery this is inherent to
