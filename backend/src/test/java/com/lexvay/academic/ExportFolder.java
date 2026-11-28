@@ -73,8 +73,11 @@ final class ExportFolder {
     }
 
     ExportFolder program(String id, String name) {
-        list("programs").add(new LinkedHashMap<>(Map.of("id", id, "name", name, "licenseType", "Fictional counselor license",
-                "catalogYear", "2026-27")));
+        return program(id, name, "Fictional counselor license");
+    }
+
+    ExportFolder program(String id, String name, String licenseType) {
+        list("programs").add(new LinkedHashMap<>(Map.of("id", id, "name", name, "licenseType", licenseType, "catalogYear", "2026-27")));
         return this;
     }
 

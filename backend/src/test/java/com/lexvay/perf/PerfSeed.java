@@ -117,7 +117,7 @@ final class PerfSeed {
     }
 
     /**
-     * Academic sources and their sync reports, for every tenant that has none: five sources of which one is due, and sixty
+     * Academic sources, their sync reports and withdrawals, for every tenant that has none: five sources of which one is due, and sixty
      * reports each (a source that syncs daily for two months), so the due query and the newest-reports list are planned
      * on tables the planner may index. Synthetic; inserted as the database superuser, which bypasses row-level security.
      */
@@ -136,6 +136,16 @@ final class PerfSeed {
                                           'notInLastFull', '[]'::jsonb, 'withdrawn', '[]'::jsonb, 'warnings', '[]'::jsonb)
                 FROM academic_source s CROSS JOIN generate_series(1, 60) g
                 WHERE NOT EXISTS (SELECT 1 FROM academic_sync x WHERE x.source_id = s.id)
+                """);
+        // What an export withdrew: a third of the courses and documents of every tenant, so that the lookups of the views, the
+        // pathway and the passage search (AC-2b) run on a table the planner may index.
+        admin.execute("""
+                INSERT INTO academic_tombstone (tenant_id, source_id, kind, external_id, entity_id, export_id)
+                SELECT s.tenant_id, s.id, w.kind, w.kind || '-' || w.id, w.id, 'export-synthetic'
+                FROM (SELECT tenant_id, id, 'COURSE' AS kind FROM course UNION ALL SELECT tenant_id, id, 'DOCUMENT' FROM document) w
+                JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = w.tenant_id ORDER BY x.id LIMIT 1) s ON true
+                WHERE abs(hashtext(w.id::text)) % 3 = 0
+                  AND NOT EXISTS (SELECT 1 FROM academic_tombstone t WHERE t.entity_id = w.id)
                 """);
     }
 

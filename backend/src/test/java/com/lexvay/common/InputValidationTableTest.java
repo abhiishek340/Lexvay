@@ -689,6 +689,23 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         rows.add(rawJson("rule source governance: body is not JSON", putGovernance, HttpMethod.PUT, governanceUri, "{not json", 400));
         rows.add(rawJson("rule source governance: empty object", putGovernance, HttpMethod.PUT, governanceUri, "{}", 400));
 
+        // --- target states of a program (AC-2b) ---
+        String postState = "POST /api/v1/programs/{id}/jurisdictions";
+        rows.add(row("add target state: program id is not a UUID", postState, HttpMethod.POST, "/api/v1/programs/" + BAD_ID + "/jurisdictions",
+                json(Map.of("jurisdiction", "UT")), JSON, 400));
+        rows.add(row("add target state: unknown program", postState, HttpMethod.POST, "/api/v1/programs/" + ID + "/jurisdictions",
+                json(Map.of("jurisdiction", "UT")), JSON, 404));
+        rows.add(row("add target state: code missing", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions", "{}", JSON, 400));
+        rows.add(row("add target state: code is not two capital letters", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions",
+                json(Map.of("jurisdiction", "utah")), JSON, 400));
+        rows.add(row("add target state: unknown code", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions",
+                json(Map.of("jurisdiction", "ZZ")), JSON, 404));
+        rows.add(row("add target state: control character in the code", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions",
+                json(Map.of("jurisdiction", "U\u0000")), JSON, 400));
+        rows.add(row("add target state: body is not JSON", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions", "{not json", JSON, 400));
+        rows.add(signerRow("add target state: only an administrator", postState, HttpMethod.POST, "/api/v1/programs/" + PROGRAM + "/jurisdictions",
+                json(Map.of("jurisdiction", "UT")), JSON, 403));
+
         // --- academic sources (AC-2) ---
         Map<String, Object> academicFolder = Map.of("label", "Fictional registrar export", "kind", "DROP_FOLDER", "scheduleMinutes", 60,
                 "dropPath", "northfield");
