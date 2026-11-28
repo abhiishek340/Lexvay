@@ -58,6 +58,9 @@ public abstract class AbstractDatabaseTest {
             .withEnv("LEXVAY_DB_OWNER_PASSWORD", OWNER_PASSWORD)
             .withEnv("LEXVAY_DB_APP_USER", APP_USER)
             .withEnv("LEXVAY_DB_APP_PASSWORD", APP_PASSWORD)
+            // Every distinct test configuration is a cached application context with a pool of its own; the server's default of
+            // 100 connections is used up once a suite has about ten of them.
+            .withCommand("postgres", "-c", "max_connections=300")
             .withCopyFileToContainer(
                     MountableFile.forHostPath(Path.of("..", "db", "initdb", "01-roles.sh"), 0755),
                     "/docker-entrypoint-initdb.d/01-roles.sh");
