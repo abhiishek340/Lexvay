@@ -110,8 +110,8 @@ export interface ChangeEvent {
   id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
   jurisdiction: string | null; oldLabel: string | null; newLabel: string | null; newApproved: boolean;
   courseCode: string | null; oldCatalogYear: string | null; newCatalogYear: string | null; newVersionHasDocument: boolean;
-  /** For a PATHWAY change: the program, the group's label and whether the group was added or retired. */
-  programName: string | null; groupLabel: string | null; pathwayChange: 'ADDED' | 'RETIRED' | null;
+  /** For a PATHWAY change: the program, the group's label, whether it was added, retired or replaced by a group with more courses (`addedCourses`: their codes). */
+  programName: string | null; groupLabel: string | null; addedCourses: string | null; pathwayChange: 'ADDED' | 'RETIRED' | 'COURSE_ADDED' | null;
   reopenedDeterminationIds: string[];
 }
 export interface ReportStatusView { id: string; determinationId: string; status: 'QUEUED' | 'READY' | 'FAILED'; }

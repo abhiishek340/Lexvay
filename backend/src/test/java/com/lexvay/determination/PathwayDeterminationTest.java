@@ -101,17 +101,14 @@ class PathwayDeterminationTest extends AbstractAssessmentTest {
     }
 
     @Test
-    void aGroupOfAnotherCatalogYearDoesNotStopSigningOrReopenAnything() {
+    void aGroupOfAnotherCatalogYearDoesNotStopSigningOrReopenAnythingAndCreatesNoEvent() {
         rf.decideAll(t, s);
         JsonNode determination = sign();
         addGroup("2027-28", "Next year's required courses");
         var list = fx.read(mvc.get().uri("/api/v1/programs/" + s.programId() + "/determinations").with(user(t.reviewer())).exchange());
         assertThat(list.get(0).get("status").asString()).isEqualTo("SIGNED");
         assertThat(list.get(0).get("id").asString()).isEqualTo(determination.get("id").asString());
-        JsonNode event = latestChange();
-        assertThat(event.get("kind").asString()).isEqualTo("PATHWAY");
-        assertThat(event.get("pathwayChange").asString()).isEqualTo("ADDED");
-        assertThat(event.get("reopenedDeterminationIds")).isEmpty();
+        assertThat(fx.read(mvc.get().uri("/api/v1/change-events").with(user(t.reviewer())).exchange())).isEmpty();
     }
 
     @Test
@@ -205,6 +202,64 @@ class PathwayDeterminationTest extends AbstractAssessmentTest {
         var undecided = rf.sign(t.signer(), s.programId(), "CA", "MEETS");
         assertThat(undecided).hasStatus(409);
         assertThat(fx.read(undecided).get("detail").asString()).as("the pathway no longer stops it").contains("still need a review decision");
+    }
+
+    /** D-669: members are fixed when a group is made, so a course joining one is a replacement group, as one event. */
+    @Test
+    void aCourseJoiningAGroupReplacesItAndReopensWhatWasSignedWithOneEvent() {
+        rf.decideAll(t, s);
+        UUID determinationId = UUID.fromString(sign().get("id").asString());
+        UUID required = pathwayGroupLabelled("Required courses");
+        UUID courseId = course("COUN 605");
+
+        fx.course(t, s.programId(), "COUN 660", true);
+
+        UUID replacement = pathwayGroupLabelled("Required courses");
+        assertThat(replacement).isNotEqualTo(required);
+        assertThat(fx.pathway(t, s.programId()).get("groups")).hasSize(2);
+        assertThat(uuids("SELECT replaces_group_id FROM pathway_group WHERE id = :id", replacement)).containsExactly(required);
+        assertThat(uuids("SELECT course_id FROM pathway_group_course WHERE group_id = :id", replacement))
+                .containsExactlyInAnyOrder(courseId, course("COUN 660"));
+        assertThat(uuids("SELECT course_id FROM pathway_group_course WHERE group_id = :id", required)).as("the old group keeps its members")
+                .containsExactly(courseId);
+        assertThat(uuids("SELECT group_id FROM pathway_group_retirement WHERE group_id = :id", required)).containsExactly(required);
+
+        var events = fx.read(mvc.get().uri("/api/v1/change-events").with(user(t.reviewer())).exchange());
+        assertThat(events).as("one event, not one for the retirement and one for the new group").hasSize(1);
+        JsonNode event = events.get(0);
+        assertThat(event.get("kind").asString()).isEqualTo("PATHWAY");
+        assertThat(event.get("pathwayChange").asString()).isEqualTo("COURSE_ADDED");
+        assertThat(event.get("groupLabel").asString()).isEqualTo("Required courses");
+        assertThat(event.get("addedCourses").asString()).isEqualTo("COUN 660");
+        assertThat(event.get("newId").asString()).isEqualTo(replacement.toString());
+        assertThat(event.get("reopenedDeterminationIds")).extracting(JsonNode::asString).containsExactly(determinationId.toString());
+        var list = fx.read(mvc.get().uri("/api/v1/programs/" + s.programId() + "/determinations").with(user(t.reviewer())).exchange());
+        assertThat(list.get(0).get("status").asString()).isEqualTo("REOPENED");
+        assertThat(list.get(0).get("pathwayGroupIds")).as("the determination still names the group it was signed against")
+                .extracting(JsonNode::asString).contains(required.toString()).doesNotContain(replacement.toString());
+
+        assertThat(TenantContext.runAs(t.tenantId(), () -> audit.forEntity(required))).extracting(e -> e.action()).contains("PATHWAY_GROUP_RETIRED");
+        var created = TenantContext.runAs(t.tenantId(), () -> audit.forEntity(replacement));
+        assertThat(created).extracting(e -> e.action()).containsExactly("PATHWAY_GROUP_CREATED");
+        assertThat(created.get(0).detail()).containsEntry("replacesGroupId", required.toString());
+    }
+
+    @Test
+    void signingIsRefusedForAnAssessmentThatRecordedTheGroupACourseThenJoined() {
+        rf.decideAll(t, s);
+        fx.course(t, s.programId(), "COUN 661", false);
+        var refused = rf.sign(t.signer(), s.programId(), "CA", "MEETS");
+        assertThat(refused).hasStatus(409);
+        assertThat(fx.read(refused).get("detail").asString()).isEqualTo(CHANGED);
+    }
+
+    private UUID pathwayGroupLabelled(String label) {
+        for (JsonNode g : fx.pathway(t, s.programId()).get("groups")) {
+            if (g.get("label").asString().equals(label)) {
+                return UUID.fromString(g.get("id").asString());
+            }
+        }
+        throw new AssertionError("No group " + label);
     }
 
     @Test

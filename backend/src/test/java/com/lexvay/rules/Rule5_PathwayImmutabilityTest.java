@@ -47,6 +47,19 @@ class Rule5_PathwayImmutabilityTest extends AbstractAssessmentTest {
         refuses("DELETE FROM pathway_group_course WHERE group_id = :g AND course_id = :c");
     }
 
+    /** D-669: a group's members are fixed in the transaction that makes the group, so a later transaction cannot append one. */
+    @Test
+    void aMemberCannotBeAppendedToAGroupThatAnEarlierTransactionMade() {
+        UUID programId = TenantContext.runAs(t.tenantId(), () -> jdbc.sql("SELECT program_id FROM pathway_group WHERE id = :g")
+                .param("g", groupId).query(UUID.class).single());
+        fx.course(t, programId, "COUN 610", true, "3");
+        UUID other = fx.courseIds(t, programId).get("COUN 610");
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
+                "INSERT INTO pathway_group_course (group_id, course_id, tenant_id) VALUES (:g, :c, :t)")
+                .param("g", groupId).param("c", other).param("t", t.tenantId()).update()))
+                .hasMessageContaining("immutable").hasMessageContaining("fixed in the transaction that creates it");
+    }
+
     @Test
     void aRetirementCannotBeChangedOrUndone() {
         refuses("UPDATE pathway_group_retirement SET reason = 'Something else' WHERE group_id = :g");

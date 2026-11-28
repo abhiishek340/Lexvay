@@ -83,23 +83,22 @@ public class ChangeService {
 
     /**
      * Called inside the transaction that adds or retires a pathway group, by a person or by an export sync (no user). The
-     * program's signed determinations are reopened when the group is of its own catalog year, the pathway an assessment
-     * evaluates (D-667); a group of another year is recorded and reopens nothing. A program that has never been assessed has
-     * nothing that rests on its pathway, so setting the pathway up creates no event.
+     * program's signed determinations are reopened. Only a group of the program's own catalog year is part of the pathway an
+     * assessment evaluates (D-663), and only a program that has been assessed has anything resting on its pathway; for any
+     * other group the change is audited by the group's own entries and creates no event (D-667).
      */
     public void onPathwayGroupChanged(UUID programId, UUID groupId, String catalogYear, String label, PathwayChange change) {
-        boolean assessed = jdbc.sql("SELECT EXISTS (SELECT 1 FROM assessment WHERE program_id = :program)")
-                .param("program", programId).query(Boolean.class).single();
-        if (!assessed) {
+        boolean evaluated = jdbc.sql("SELECT EXISTS (SELECT 1 FROM assessment a JOIN program p ON p.id = a.program_id "
+                        + "WHERE p.id = :program AND p.catalog_year = :year)")
+                .param("program", programId).param("year", catalogYear).query(Boolean.class).single();
+        if (!evaluated) {
             return;
         }
         UUID eventId = changes.insertPathway(TenantContext.require(), groupId, change, CurrentUser.idOrNull());
         List<UUID> reopened = jdbc.sql("""
-                UPDATE determination d SET status = 'REOPENED' FROM program p
-                WHERE p.id = d.program_id AND d.program_id = :program AND d.status = 'SIGNED' AND p.catalog_year = :year
-                RETURNING d.id
-                """).param("program", programId).param("year", catalogYear).query(UUID.class).list();
-        String reason = "Pathway group " + change.name().toLowerCase() + ": " + label;
+                UPDATE determination SET status = 'REOPENED' WHERE program_id = :program AND status = 'SIGNED' RETURNING id
+                """).param("program", programId).query(UUID.class).list();
+        String reason = change.reason(label);
         for (UUID determinationId : reopened) {
             audit.record("DETERMINATION_REOPENED", "determination", determinationId, Map.of("changeEventId", eventId.toString(), "reason", reason));
         }

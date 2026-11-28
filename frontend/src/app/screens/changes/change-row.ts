@@ -81,6 +81,13 @@ export function changeRow(e: ChangeEvent, jurisdictionName: (code: string) => st
   if (e.kind === 'PATHWAY') {
     const subject = e.programName ?? 'A program';
     const label = e.groupLabel ?? 'A group';
+    if (e.pathwayChange === 'COURSE_ADDED') {
+      const what = `${label}, ${e.addedCourses ?? 'a course'}`;
+      return {
+        ...base, subject, rest: ` pathway changed: ${what} added`, name: `${subject} pathway, ${what} added`,
+        fromFull: label, toFull: `${what} added`, versionNoun: 'Pathway group',
+      };
+    }
     const change = e.pathwayChange === 'RETIRED' ? 'retired' : 'added';
     return {
       ...base, subject, rest: ` pathway changed: ${label} ${change}`, name: `${subject} pathway, ${label} ${change}`,

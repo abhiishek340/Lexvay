@@ -122,6 +122,24 @@ public class PathwayRepository {
         }
     }
 
+    /**
+     * Makes {@code newId} the group {@code oldId} with one more member: the same program, catalog year, label, kind, minimum
+     * and citation, the old members and {@code addedCourseId}, and {@code replaces_group_id} naming the old group. A group
+     * keeps the members it was made with (V032), so this is how a course joins one.
+     */
+    public void insertReplacement(UUID newId, UUID oldId, UUID createdBy, UUID addedCourseId) {
+        jdbc.sql("INSERT INTO pathway_group (id, tenant_id, program_id, catalog_year, label, kind, min_count, min_credits, evidence_span_id, "
+                        + "created_by, replaces_group_id) SELECT :newId, tenant_id, program_id, catalog_year, label, kind, min_count, min_credits, "
+                        + "evidence_span_id, :createdBy, id FROM pathway_group WHERE id = :oldId")
+                .param("newId", newId).param("oldId", oldId).param("createdBy", createdBy).update();
+        jdbc.sql("INSERT INTO pathway_group_course (group_id, course_id, tenant_id) SELECT :newId, course_id, tenant_id "
+                        + "FROM pathway_group_course WHERE group_id = :oldId")
+                .param("newId", newId).param("oldId", oldId).update();
+        jdbc.sql("INSERT INTO pathway_group_course (group_id, course_id, tenant_id) SELECT :newId, :courseId, tenant_id "
+                        + "FROM pathway_group WHERE id = :newId")
+                .param("newId", newId).param("courseId", addedCourseId).update();
+    }
+
     /** Of the given courses, those that belong to the program. */
     public Set<UUID> coursesOfProgram(UUID programId, Collection<UUID> courseIds) {
         return jdbc.sql("SELECT id FROM course WHERE program_id = :programId AND id IN (:ids)")

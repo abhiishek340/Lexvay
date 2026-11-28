@@ -8,7 +8,7 @@ const rule: ChangeEvent = {
   id: 'c1', kind: 'RULE_VERSION', oldId: 'r1', newId: 'r2', status: 'OPEN', createdAt: '2026-11-26T10:00:00Z',
   jurisdiction: 'CO', oldLabel: 'Demo rule set - Colorado (fictional) 2026', newLabel: 'Demo rule set - Colorado (fictional) 2026 revision 2',
   newApproved: false, courseCode: null, oldCatalogYear: null, newCatalogYear: null, newVersionHasDocument: false,
-  programName: null, groupLabel: null, pathwayChange: null, reopenedDeterminationIds: ['d1'],
+  programName: null, groupLabel: null, addedCourses: null, pathwayChange: null, reopenedDeterminationIds: ['d1'],
 };
 const course: ChangeEvent = {
   ...rule, id: 'c2', kind: 'COURSE_VERSION', status: 'HANDLED', createdAt: '2026-11-27T09:00:00Z', jurisdiction: null, oldLabel: null, newLabel: null,
@@ -68,6 +68,9 @@ describe('change row', () => {
     const retired = changeRow({ ...pathway, pathwayChange: 'RETIRED', reopenedDeterminationIds: [] }, names, []);
     expect(retired.subject + retired.rest).toBe('M.S. Counseling pathway changed: Electives retired');
     expect(retired).toMatchObject({ fromFull: 'Electives', toFull: 'Retired', affects: 'No signed determination' });
+    const joined = changeRow({ ...pathway, pathwayChange: 'COURSE_ADDED', addedCourses: 'COUN 650' }, names, []);
+    expect(joined.subject + joined.rest).toBe('M.S. Counseling pathway changed: Electives, COUN 650 added');
+    expect(joined).toMatchObject({ name: 'M.S. Counseling pathway, Electives, COUN 650 added', fromFull: 'Electives', toFull: 'Electives, COUN 650 added' });
   });
 
   it('stays one plain sentence when a version has no name', () => {

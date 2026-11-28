@@ -6,7 +6,7 @@ Work item AC-1b in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestr
 created and retired, never edited (D-586), so its id names an exact version. The set is the groups of the program's catalog
 year that no row of `pathway_group_retirement` retires: the groups `PathwayRepository.ACTIVE_GROUPS` hands to the evaluator,
 so what an assessment records is what it evaluated. A group of another catalog year is not part of the set (the evaluator
-does not read it). V030 adds `assessment_pathway_group (assessment_id, pathway_group_id, tenant_id)` and
+does not read it). V032 adds `assessment_pathway_group (assessment_id, pathway_group_id, tenant_id)` and
 `determination_pathway_group`, in the shape of `determination_course_version`: primary key on the pair, `created_at` and
 `created_by`, `forbid_change()` triggers, forced row-level security with the policy and tenant index of V002. The primary
 key serves the sign-time read; no other index is needed. Rejected: recording the groups' labels and minimums (they are
@@ -41,14 +41,15 @@ the run (D-591), and inserts them in a transaction of their own before the first
 a pathway that changed in between is caught by the signing guard, which compares with the first record. A program without
 groups records no rows, and its determinations hash as before (D-664).
 
-**D-667 — A pathway change is a change event, and it reopens like a course version change.** `ChangeKind.PATHWAY`, and V030
+**D-667 — A pathway change is a change event, and it reopens like a course version change.** `ChangeKind.PATHWAY`, and V032
 widens the kind CHECK. `old_id` and `new_id` are both the id of the group (both are required), and the new column
-`pathway_change` (`ADDED`, `RETIRED`, required exactly for this kind) says what happened, because the Changes sentence
+`pathway_change` (`ADDED`, `RETIRED`, `COURSE_ADDED`, required exactly for this kind) says what happened, because the Changes sentence
 needs it. `PathwayService.add` and `retire` call `ChangeService.onPathwayGroupChanged` in their own transaction, whoever the actor
 is (a person, or the system for an export sync): it inserts the event, reopens the program's `SIGNED` determinations, audits
 each as `DETERMINATION_REOPENED` with the event id (as a course version change does), and audits `CHANGE_EVENT_CREATED` with
-`kind=PATHWAY`. Only a group of the program's own catalog year reopens determinations (D-663); one of another year is recorded and
-reopens nothing. A program that has never been assessed has nothing resting on its pathway, so setting it up (the seed does,
+`kind=PATHWAY`. Only a group of the program's own catalog year is part of the pathway (D-663), so one of another year creates no event
+(a course version of a new catalog year already has its own COURSE_VERSION event, and its new year's groups would otherwise add
+a second, empty one). A program that has never been assessed has nothing resting on its pathway, so setting it up (the seed does,
 and an export sync, and a person before the first assessment) creates no event: the audit entries `PATHWAY_GROUP_CREATED` and
 `PATHWAY_GROUP_RETIRED` still say what happened. Without that, every seeded tenant starts with open changes for the groups it
 replaced before its first assessment. This narrows the spec's "creating or retiring a group of a program creates a change event"
@@ -67,14 +68,27 @@ waits for. The new assessment records the pathway in force and its mappings are 
 the earlier assessment, as the pathway touches the downgrade of every cited course (D-591). The action reads "Re-run assessment",
 as for a rule change.
 
-**D-669 — What this does not cover, reported.** (1) Placing a course in a group when it is created (D-588) appends a member to a
-group that already exists, or makes the "Required courses" or "Electives" group when none is active. Neither raises an event: a
-course is created, not the pathway edited, and a new course never reopened a determination either (it has no earlier version).
-A group made this way is a new id, so an unsigned assessment is refused by the guard (D-665) and the next assessment records it;
-an appended member leaves the group id, and so the recorded set, as it was. A signed determination does not learn that a course
-joined a group. Closing this takes either a change event for a membership append or immutable membership per group (a new
-group per change), which is a decision for the orchestrator. (2) The report and the package name the groups as they are now
-(label, kind, minimum), which for a group never edited is what was signed.
+**D-669 — The members of a group are fixed when it is made, so a course joining a group is a replacement.** (Decision of the
+orchestrator after review.) A group id names an exact version only if its members never change, so V032 enforces it in the
+database: `pathway_group.created_tx` (`xid8`, default `pg_current_xact_id()`) records the transaction that made the group, and the
+trigger `pathway_group_course_members_fixed` refuses an insert into `pathway_group_course` unless the group's `created_tx` is the
+current transaction ("pathway_group_course is immutable: the members of a group are fixed in the transaction that creates it"). A
+transaction id is never reused, so no later transaction can append, whatever code tries it. Chosen over comparing `xmin`: an
+explicit column survives freezing and is readable in a query. `PathwayService.place` (D-588, at course creation and when a course
+version has a new catalog year) therefore no longer appends: when an active group of that label and kind exists it, in one
+transaction, makes a new group with the same program, catalog year, label, kind, minimum and citation and the old members plus the
+course, with `pathway_group.replaces_group_id` naming the old group (`PathwayRepository.insertReplacement`), retires the old group
+through the shared retire step (`PATHWAY_GROUP_RETIRED`, audited as before), audits `PATHWAY_GROUP_CREATED` with `replacesGroupId` and
+`addedCourseId`, and raises **one** PATHWAY event, `COURSE_ADDED`, for the new group (not one for the retirement and one for the
+creation): "<program> pathway changed: <label>, <code> added". The codes in the sentence are the courses the new group has and the
+replaced group has not (`ChangeEventView.addedCourses`). When no active group exists, `place` makes the group and the event is
+`ADDED`. The events obey D-667, so they exist only for a program that has been assessed, and they reopen signed determinations;
+creating a course in an assessed program is now a pathway change, as it should be. A signed determination keeps naming the old group
+id and the old members, and an unsigned assessment that recorded the old id is refused at signing (D-665). The academic export's
+`GroupApplier` (AC-2, D-601) never appended: it retires a group and adds the replacement, which is two events and stays so, because it
+is two person-visible changes (a retirement and a new statement of the pathway). The seed's active pathway is unchanged; its courses
+leave retired intermediate groups, which nothing reads. The other limit, reported earlier, is gone; what remains is that the report and
+package name a group by its label, kind and minimum, which are as signed because a group is never edited.
 
 **D-670 — The report and the package list the groups under the versions.** The evidence report's header has "Pathway groups
 locked: n" and one "Pathway group: <label>, <kind>, minimum <...>" line per group after "Course versions locked" (nothing when a

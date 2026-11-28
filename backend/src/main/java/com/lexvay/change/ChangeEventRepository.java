@@ -33,7 +33,7 @@ public class ChangeEventRepository {
             ChangeStatus.valueOf(rs.getString("status")), rs.getObject("created_at", java.time.OffsetDateTime.class),
             rs.getString("jurisdiction"), rs.getString("old_label"), rs.getString("new_label"), rs.getBoolean("approved"),
             rs.getString("course_code"), rs.getString("old_year"), rs.getString("new_year"), rs.getBoolean("has_doc"),
-            rs.getObject("program_id", UUID.class), rs.getString("program_name"), rs.getString("group_label"),
+            rs.getObject("program_id", UUID.class), rs.getString("program_name"), rs.getString("group_label"), rs.getString("added_courses"),
             rs.getString("pathway_change") == null ? null : PathwayChange.valueOf(rs.getString("pathway_change")),
             List.of((UUID[]) rs.getArray("reopened").getArray()));
 
@@ -51,7 +51,7 @@ public class ChangeEventRepository {
         return id;
     }
 
-    /** The event of a pathway group that was added or retired; both ids name the group (V030). */
+    /** The event of a pathway group that was added or retired; both ids name the group (V032). */
     public UUID insertPathway(UUID tenantId, UUID groupId, PathwayChange change, UUID createdBy) {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO change_event (id, tenant_id, kind, old_id, new_id, pathway_change, created_by) "
@@ -94,6 +94,9 @@ public class ChangeEventRepository {
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
                                WHERE d.course_version_id = cn.id) AS has_doc,
                        pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change,
+                       (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
+                        WHERE ce.pathway_change = 'COURSE_ADDED' AND m.group_id = pg.id
+                          AND NOT EXISTS (SELECT 1 FROM pathway_group_course o WHERE o.group_id = pg.replaces_group_id AND o.course_id = m.course_id)) AS added_courses,
                        ARRAY(SELECT r.id FROM (
                                  SELECT d.id, d.signed_at FROM determination d
                                  WHERE ce.kind = 'RULE_VERSION' AND d.rule_version_id = ce.old_id AND d.status = 'REOPENED'
