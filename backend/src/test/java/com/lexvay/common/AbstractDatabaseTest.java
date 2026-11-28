@@ -1,5 +1,6 @@
 package com.lexvay.common;
 
+import com.lexvay.academic.AcademicTestFiles;
 import com.lexvay.document.FakeOcrEngine;
 import com.lexvay.rule.source.FakeHostResolver;
 import com.lexvay.rule.source.FakeHttpFetcher;
@@ -81,6 +82,7 @@ public abstract class AbstractDatabaseTest {
         registry.add("lexvay.audit.sealing-enabled", () -> "false");
         registry.add("lexvay.llm.rates", () -> "fake-llm=2.00:10.00");
         registry.add("lexvay.filestore.path", () -> FILE_STORE_DIR.toString());
+        AcademicTestFiles.register(registry);
     }
 
     protected static final Path FILE_STORE_DIR = createTempDir();

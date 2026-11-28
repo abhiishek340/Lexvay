@@ -14,7 +14,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,8 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
@@ -36,26 +33,9 @@ import tools.jackson.databind.ObjectMapper;
  */
 abstract class AbstractAcademicTest extends AbstractDatabaseTest {
 
-    static final String KEY_VARIABLE = "LEXVAY_ACADEMIC_KEY_TEST";
-    static final Path DROP_ROOT = createDirectory("lexvay-drop-");
-    static final Path KEY_FILE = DROP_ROOT.resolveSibling(DROP_ROOT.getFileName() + "-key.pem");
-    static final KeyPair CLIENT_KEY = LoopbackSftpServer.newClientKeyPair();
-
-    static {
-        String body = Base64.getMimeEncoder(64, "\n".getBytes()).encodeToString(CLIENT_KEY.getPrivate().getEncoded());
-        try {
-            Files.writeString(KEY_FILE, "-----BEGIN PRIVATE KEY-----\n" + body + "\n-----END PRIVATE KEY-----\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    @DynamicPropertySource
-    static void academicProperties(DynamicPropertyRegistry registry) {
-        registry.add("lexvay.academic.drop-root", DROP_ROOT::toString);
-        registry.add("lexvay.academic.sftp-timeout", () -> "10s");
-        registry.add(KEY_VARIABLE, KEY_FILE::toString);
-    }
+    static final String KEY_VARIABLE = AcademicTestFiles.KEY_VARIABLE;
+    static final Path DROP_ROOT = AcademicTestFiles.DROP_ROOT;
+    static final KeyPair CLIENT_KEY = AcademicTestFiles.CLIENT_KEY;
 
     @Autowired protected MockMvcTester mvc;
     @Autowired protected TestTenants tenants;
@@ -69,14 +49,6 @@ abstract class AbstractAcademicTest extends AbstractDatabaseTest {
     @BeforeEach
     void academicSetUp() {
         t = tenants.create("academic");
-    }
-
-    private static Path createDirectory(String prefix) {
-        try {
-            return Files.createTempDirectory(prefix).toRealPath();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     protected Path newFolder() {
