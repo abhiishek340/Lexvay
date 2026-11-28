@@ -27,7 +27,10 @@ Results (run on this machine, 2026-11-28):
 - `make frontend-test`: exit 0, 55 files, 454 tests passed.
 - `./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true -Dtest=IndexUsageTest`: exit 0, 1 test, 0 failures; the
   planner chooses `academic_proposal_program_idx` for the proposals list.
-- `LEXVAY_E2E_SLOT=7 make e2e`: see the pull request.
+- `LEXVAY_E2E_SLOT=7 make e2e`: exit 0, 62 passed, 8 skipped. Earlier runs on this checkout failed two tests of
+  `e2e/rules.spec.ts` (the New rule version dialog closed under the test); they also failed with a no-op comment as the only
+  change to the frontend and passed once `frontend/.angular/cache` (a stale Angular dev-server cache left by switching between
+  branches on this machine) was deleted, so they are not caused by this item.
 
 ## Remaining unknowns
 - Whether a real catalog can be read this way is unknown. The layouts are invented; AC-3b (blocked: needs founder approval for
