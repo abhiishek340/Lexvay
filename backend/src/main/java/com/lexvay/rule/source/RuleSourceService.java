@@ -77,17 +77,28 @@ public class RuleSourceService {
      */
     @Transactional
     public UUID register(CreateRuleSourceRequest request) {
-        Jurisdiction jurisdiction = jurisdictions.findByCodes(List.of(request.jurisdictionCode())).stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown jurisdiction code: " + request.jurisdictionCode()));
         String host = FetchScope.hostOf(URI.create(request.url()));
         if (host.isEmpty()) {
             throw new IllegalArgumentException("The address has no host");
         }
+        return register(request, SourceGovernance.initial(host));
+    }
+
+    /**
+     * Registers a source with the governance a registry file states (RG-3), under the same conditions as
+     * {@link #register(CreateRuleSourceRequest)}: no host is resolved and no check is queued. The governance must allow
+     * the source's own address.
+     */
+    @Transactional
+    public UUID register(CreateRuleSourceRequest request, SourceGovernance governance) {
+        Jurisdiction jurisdiction = jurisdictions.findByCodes(List.of(request.jurisdictionCode())).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown jurisdiction code: " + request.jurisdictionCode()));
+        governance.requireToAllow(URI.create(request.url()));
         UUID id = UUID.randomUUID();
         String licenseType = request.licenseType().trim();
         String label = request.label().trim();
         sources.insert(id, TenantContext.require(), jurisdiction.id(), licenseType, label, request.url(),
-                request.checkIntervalHours(), SourceGovernance.initial(host), CurrentUser.idOrNull());
+                request.checkIntervalHours(), governance, CurrentUser.idOrNull());
         audit.record("RULE_SOURCE_CREATED", "rule_source", id, Map.of(
                 "jurisdiction", jurisdiction.code(), "licenseType", licenseType, "label", label, "url", request.url(),
                 "checkIntervalHours", request.checkIntervalHours()));
@@ -147,13 +158,7 @@ public class RuleSourceService {
     public SourceGovernance updateGovernance(UUID id, GovernanceRequest request) {
         RuleSource source = sources.lockById(id).orElseThrow(() -> new NotFoundException("Rule source not found"));
         SourceGovernance after = request.governance();
-        URI url = URI.create(source.url());
-        if (!after.allowedHosts().contains(FetchScope.hostOf(url))) {
-            throw new IllegalArgumentException("The allowed hosts must include " + FetchScope.hostOf(url) + ", the host of this source");
-        }
-        if (!after.allowedPathPrefixes().isEmpty() && after.allowedPathPrefixes().stream().noneMatch(FetchScope.path(url)::startsWith)) {
-            throw new IllegalArgumentException("The allowed paths must include a prefix of " + FetchScope.path(url) + ", the path of this source");
-        }
+        after.requireToAllow(URI.create(source.url()));
         if (after.ownerUserId() != null && users.findAccount(after.ownerUserId()).filter(AppUserRepository.Account::active).isEmpty()) {
             throw new IllegalArgumentException("The owner must be an active user of this organisation");
         }
