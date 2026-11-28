@@ -396,6 +396,42 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         rows.add(rawJson("pathway retire: body is not JSON", retire, HttpMethod.POST, retireUri, "{not json", 400));
         rows.add(signerRow("pathway retire: a signer is refused", retire, HttpMethod.POST, retireUri, json(Map.of("reason", "x")), JSON, 403));
 
+        // --- catalog proposals and the evidence manifest ---
+        String propose = "POST /api/v1/programs/{programId}/catalog-documents/{documentId}/propose";
+        rows.add(row("propose: program id is not a UUID", propose, HttpMethod.POST,
+                "/api/v1/programs/" + BAD_ID + "/catalog-documents/" + DOCUMENT + "/propose", null, null, 400));
+        rows.add(row("propose: document id is not a UUID", propose, HttpMethod.POST,
+                "/api/v1/programs/" + PROGRAM + "/catalog-documents/" + BAD_ID + "/propose", null, null, 400));
+        rows.add(row("propose: unknown program is not found", propose, HttpMethod.POST,
+                "/api/v1/programs/" + ID + "/catalog-documents/" + DOCUMENT + "/propose", null, null, 404));
+        rows.add(row("propose: unknown document is not found", propose, HttpMethod.POST,
+                "/api/v1/programs/" + PROGRAM + "/catalog-documents/" + ID + "/propose", null, null, 404));
+        rows.add(signerRow("propose: a signer is refused", propose, HttpMethod.POST,
+                "/api/v1/programs/" + PROGRAM + "/catalog-documents/" + DOCUMENT + "/propose", null, null, 403));
+        String proposalList = "GET /api/v1/programs/{programId}/proposals";
+        rows.add(row("proposals: program id is not a UUID", proposalList, HttpMethod.GET, "/api/v1/programs/" + BAD_ID + "/proposals", null, null, 400));
+        rows.add(row("proposals: unknown program is not found", proposalList, HttpMethod.GET, "/api/v1/programs/" + ID + "/proposals", null, null, 404));
+        rows.add(row("proposals: hostile query parameter is ignored", proposalList, HttpMethod.GET,
+                "/api/v1/programs/" + PROGRAM + "/proposals?q=%00%ff", null, null, 200));
+        String decide = "POST /api/v1/proposals/{id}/decision";
+        String decideUri = "/api/v1/proposals/" + ID + "/decision";
+        rows.add(row("proposal decision: id is not a UUID", decide, HttpMethod.POST, "/api/v1/proposals/" + BAD_ID + "/decision",
+                json(Map.of("decision", "ACCEPTED")), JSON, 400));
+        rows.add(row("proposal decision: unknown proposal is not found", decide, HttpMethod.POST, decideUri, json(Map.of("decision", "ACCEPTED")), JSON, 404));
+        rows.add(rawJson("proposal decision: decision missing", decide, HttpMethod.POST, decideUri, "{}", 400));
+        rows.add(rawJson("proposal decision: unknown decision", decide, HttpMethod.POST, decideUri, "{\"decision\":\"MAYBE\"}", 400));
+        rows.add(rawJson("proposal decision: oversized reason", decide, HttpMethod.POST, decideUri,
+                json(Map.of("decision", "REJECTED", "reason", "r".repeat(501))), 400));
+        rows.add(rawJson("proposal decision: unknown credit unit", decide, HttpMethod.POST, decideUri,
+                "{\"decision\":\"ACCEPTED\",\"creditUnit\":\"TRIMESTER\"}", 400));
+        rows.add(rawJson("proposal decision: body is not JSON", decide, HttpMethod.POST, decideUri, "{not json", 400));
+        rows.add(signerRow("proposal decision: a signer is refused", decide, HttpMethod.POST, decideUri, json(Map.of("decision", "ACCEPTED")), JSON, 403));
+        String manifest = "GET /api/v1/programs/{programId}/evidence-manifest";
+        rows.add(row("evidence manifest: program id is not a UUID", manifest, HttpMethod.GET, "/api/v1/programs/" + BAD_ID + "/evidence-manifest", null, null, 400));
+        rows.add(row("evidence manifest: unknown program is not found", manifest, HttpMethod.GET, "/api/v1/programs/" + ID + "/evidence-manifest", null, null, 404));
+        rows.add(row("evidence manifest: hostile query parameter is ignored", manifest, HttpMethod.GET,
+                "/api/v1/programs/" + PROGRAM + "/evidence-manifest?q=%00%ff", null, null, 200));
+
         // --- program facts ---
         Map<String, Object> fact = Map.of("key", "TOTAL_CREDITS", "value", 60, "documentId", DOCUMENT, "pageNumber", 1, "quote", "Total credits: 60");
         String facts = "/api/v1/programs/" + PROGRAM + "/facts";
