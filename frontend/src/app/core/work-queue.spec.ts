@@ -31,6 +31,11 @@ describe('workItemView', () => {
     expect(workItemView(change, 'p9', name)).toEqual({ title: '1 open change', detail: 'New course versions', commands: ['/programs', 'p2', 'changes'] });
   });
 
+  it('names an open pathway change', () => {
+    const change = item({ kind: 'CHANGES_OPEN', programId: null, programName: null, jurisdictionCode: null, count: 2, ids: { changeKind: 'PATHWAY', programIds: ['p2'] } });
+    expect(workItemView(change, null, name)).toEqual({ title: '2 open changes', detail: 'Pathway changes', commands: ['/programs', 'p2', 'changes'] });
+  });
+
   it('opens a failed assessment on its program overview', () => {
     const failed = item({ kind: 'ASSESSMENTS_FAILED', jurisdictionCode: null, count: 2 });
     expect(workItemView(failed, null, name)).toMatchObject({ title: '2 failed assessments', detail: 'M.S. Counseling', commands: ['/programs', 'p1', 'overview'] });

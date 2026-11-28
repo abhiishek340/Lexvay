@@ -434,7 +434,8 @@ ORDER BY s.seq;
 ## Evidence packages
 
 `POST /api/v1/determinations/{id}/package` builds one ZIP for a signed determination that has a ready report (F15,
-D-540 to D-549): the report PDF, `determination.json`, `requirements.csv`, `quotes.csv`, the original bytes of every
+D-540 to D-549): the report PDF, `determination.json`, `requirements.csv`, `quotes.csv`, `pathway-groups.csv` (the pathway groups the
+determination is locked to, AC-1b), the original bytes of every
 cited document under `documents/`, `audit.csv`, a `README.txt` and a `manifest.json` that lists every other entry with
 its size and SHA-256. A job builds it; `GET /api/v1/packages/{id}` shows QUEUED, READY or FAILED with the size and the
 SHA-256 of the ZIP, and `GET /api/v1/packages/{id}/file` streams it. Requesting, finishing and downloading are audited

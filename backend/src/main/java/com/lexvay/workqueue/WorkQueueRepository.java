@@ -5,6 +5,7 @@ import com.lexvay.assessment.MappingRepository;
 import com.lexvay.auth.Role;
 import com.lexvay.change.ChangeEventRepository;
 import com.lexvay.determination.DeterminationRepository;
+import com.lexvay.pathway.PathwayRepository;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -55,6 +56,7 @@ public class WorkQueueRepository {
                 LEFT JOIN rule_version rn ON ce.kind = 'RULE_VERSION' AND rn.id = ce.new_id
                 LEFT JOIN course_version cn ON ce.kind = 'COURSE_VERSION' AND cn.id = ce.new_id
                 LEFT JOIN course c ON c.id = cn.course_id
+                LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
                 JOIN program p ON %5$s
                 WHERE ce.status = 'OPEN'
             )
@@ -133,8 +135,9 @@ public class WorkQueueRepository {
 
     /**
      * Exactly what POST /determinations accepts (DeterminationService.sign): a target jurisdiction of the
-     * program, at least one current mapping in its latest finished assessment, none undecided, and no signed
-     * determination yet for the program and jurisdiction. Waiting since the last decision made it ready.
+     * program, at least one current mapping in its latest finished assessment, none undecided, the pathway groups the
+     * assessment recorded still in force, and no signed determination yet for the program and jurisdiction. Waiting
+     * since the last decision made it ready.
      */
     private static final String READY_TO_SIGN = """
             SELECT 6, 'READY_TO_SIGN', cm.program_id, cm.program_name, cm.jurisdiction_code, 1, max(cm.last_at),
@@ -145,9 +148,10 @@ public class WorkQueueRepository {
                           WHERE pj.program_id = cm.program_id AND pj.jurisdiction_id = cm.jurisdiction_id)
               AND NOT EXISTS (SELECT 1 FROM determination d WHERE d.program_id = cm.program_id
                               AND d.jurisdiction_id = cm.jurisdiction_id AND d.status = 'SIGNED')
+              AND %s
             GROUP BY cm.program_id, cm.program_name, cm.jurisdiction_id, cm.jurisdiction_code, cm.assessment_id
             HAVING count(*) FILTER (WHERE cm.undecided) = 0
-            """;
+            """.formatted(PathwayRepository.unchangedSince("cm.assessment_id", "cm.program_id"));
 
     /**
      * Assessments that failed after the program's latest finished one, or all of them when none finished: a

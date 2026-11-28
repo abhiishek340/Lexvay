@@ -25,7 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Pipeline stages 3 to 5 for one assessment. Each requirement is persisted in its own transaction so a
  * crash keeps the finished work and a retry continues where it stopped (D-052). Rules-engine
- * requirements never reach the model.
+ * requirements never reach the model. Before the first requirement it records the pathway groups that the whole
+ * run evaluates against (D-664).
  */
 @Component
 public class RunAssessmentHandler implements JobHandler {
@@ -75,6 +76,8 @@ public class RunAssessmentHandler implements JobHandler {
         try {
             MappingProducer.Basis basis = producer.basis(program.id());
             UUID tenantId = TenantContext.require();
+            newTransaction.executeWithoutResult(s -> assessments.recordPathway(assessmentId, tenantId, basis.pathway().groupIds(),
+                    assessment.createdBy()));
             int produced = 0;
             List<Jurisdiction> targets = jurisdictions.findByCodes(program.jurisdictions());
             Map<UUID, RuleVersion> inForce = ruleVersions.findInForce(targets.stream().map(Jurisdiction::id).toList(),

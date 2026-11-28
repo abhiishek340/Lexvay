@@ -82,7 +82,7 @@ class PackageApiTest extends AbstractAssessmentTest {
 
         Map<String, byte[]> entries = PackageFixtures.unzip(zip);
         assertThat(entries.keySet()).containsExactly("README.txt", "report.pdf", "determination.json", "requirements.csv",
-                "quotes.csv", "audit.csv", "documents/coun605.txt", "documents/degree-plan.txt", "manifest.json");
+                "quotes.csv", "pathway-groups.csv", "audit.csv", "documents/coun605.txt", "documents/degree-plan.txt", "manifest.json");
         JsonNode manifest = packages.checkedManifest(entries);
         assertThat(manifest.get("packageId").asString()).isEqualTo(packageId.toString());
         assertThat(manifest.get("determinationId").asString()).isEqualTo(determinationId.toString());
@@ -114,6 +114,14 @@ class PackageApiTest extends AbstractAssessmentTest {
         assertThat(determination.get("courseVersions")).extracting(c -> c.get("code").asString()).containsExactly("COUN 605", "COUN 650");
         assertThat(determination.get("courseVersions")).extracting(c -> c.get("id").asString())
                 .containsExactlyInAnyOrder(scenario.course605Version().toString(), scenario.course650Version().toString());
+
+        assertThat(determination.get("pathwayGroups")).extracting(g -> g.get("label").asString()).containsExactly("Required courses", "Electives");
+        assertThat(determination.get("pathwayGroups")).extracting(g -> g.get("id").asString())
+                .containsExactlyInAnyOrderElementsOf(fx.pathwayGroupIds(t, scenario.programId()).stream().map(UUID::toString).toList());
+        List<List<String>> pathwayGroups = TestCsv.parse(new String(entries.get("pathway-groups.csv"), StandardCharsets.UTF_8));
+        assertThat(pathwayGroups.get(0)).isEqualTo(PackageEntries.PATHWAY_GROUP_COLUMNS);
+        assertThat(pathwayGroups.subList(1, pathwayGroups.size())).containsExactly(
+                List.of("Required courses", "2026-27", "ALL_OF", ""), List.of("Electives", "2026-27", "CHOOSE_COUNT", "not recorded"));
 
         List<List<String>> requirements = TestCsv.parse(new String(entries.get("requirements.csv"), StandardCharsets.UTF_8));
         assertThat(requirements.get(0)).isEqualTo(PackageEntries.REQUIREMENT_COLUMNS);
