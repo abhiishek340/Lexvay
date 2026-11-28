@@ -25,7 +25,7 @@
         @for (row of list; track row.course.id) {
           <tr [attr.data-code]="row.course.code">
             <th scope="row" class="lx-code">{{ row.course.code }}</th>
-            <td class="lx-strong">{{ row.course.title }}</td>
+            <td class="lx-strong">{{ row.course.title }}@if (row.course.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }</td>
             <td class="lx-nowrap">{{ row.catalogYear }}@if (row.versions > 1) { <span class="lx-muted"> · {{ row.versions }} years</span> }</td>
             <td><lx-label>{{ row.required ? 'Required' : 'Elective' }}</lx-label></td>
             @if (store.canEdit()) {

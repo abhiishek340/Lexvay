@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Course, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView, RuleVersionView } from '../../core/models';
 import {
-  SetupDocument, assessedVersion, checkState, currentVersion, documentState, factHistory, firstOpenStep, groupRule, licenseTypes, memberCodes,
-  minimumCreditsLabel, numericFieldsUsed, programReadiness, quoteShowsValue,
+  SetupDocument, addableStates, assessedVersion, checkState, currentVersion, documentState, factHistory, firstOpenStep, groupRule, licenseTypes, memberCodes,
+  minimumCreditsLabel, notWithdrawn, numericFieldsUsed, programReadiness, quoteShowsValue,
 } from './setup-model';
 
 const TODAY = '2026-11-27';
-const program: Program = { id: 'p1', name: 'Demo M.A. School Counseling (fictional)', licenseType: 'CMHC', catalogYear: '2026-27', jurisdictions: ['AZ', 'CA'], createdAt: '' };
+const program: Program = { id: 'p1', name: 'Demo M.A. School Counseling (fictional)', licenseType: 'CMHC', catalogYear: '2026-27', jurisdictions: ['AZ', 'CA'], createdAt: '', withdrawn: null };
 
 function version(id: string, jurisdiction: string, over: Partial<RuleVersionView> = {}): RuleVersionView {
   return {
@@ -23,10 +23,10 @@ const internship = requirement('AZ-5', { type: 'SUPERVISED_HOURS', numericField:
 const practicum = requirement('CA-5', { type: 'SUPERVISED_HOURS', numericField: 'PRACTICUM_HOURS', numericOperator: '>=', numericValue: 100 });
 
 function course(code: string, versions: [string, string | null][]): Course {
-  return { id: 'c-' + code, programId: 'p1', code, title: code, versions: versions.map(([id, supersedesId]) => ({ id, courseId: 'c-' + code, programId: 'p1', catalogYear: '2026-27', required: true, credits: null, creditUnit: 'SEMESTER', supersedesId })) };
+  return { id: 'c-' + code, programId: 'p1', code, title: code, versions: versions.map(([id, supersedesId]) => ({ id, courseId: 'c-' + code, programId: 'p1', catalogYear: '2026-27', required: true, credits: null, creditUnit: 'SEMESTER', supersedesId })), withdrawn: null };
 }
 function doc(id: string, courseVersionId: string | null, pageCount = 2): ProgramDocument {
-  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '' };
+  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '', withdrawn: null };
 }
 function fact(key: ProgramFact['key'], id: string, current: boolean): ProgramFact {
   return { id, programId: 'p1', key, value: 60, evidenceSpanId: 's', documentId: 'd', filename: 'plan.pdf', pageNumber: 1, quote: '60 credits', createdAt: '', createdBy: 'u', current };
@@ -157,6 +157,34 @@ describe('programReadiness', () => {
     expect(firstOpenStep(courses, [], r([], []))).toBe('DOCUMENTS');
     expect(firstOpenStep(courses, documents, r(documents, []))).toBe('FACTS');
     expect(firstOpenStep(courses, documents, r(documents, facts))).toBe('READINESS');
+  });
+
+  it('blocks a program without target states, as an export brings one in, and offers no rules link for it', () => {
+    const r = programReadiness({ ...program, jurisdictions: [] }, courses, documents, facts, rules, requirements, TODAY);
+    expect(r.ready).toBe(false);
+    expect(r.checks[0]).toMatchObject({ id: 'RULES', ok: false, blocking: true, items: [], text: 'No target states yet' });
+  });
+
+  it('leaves withdrawn courses and documents out, as the assessment does (AC-2b)', () => {
+    const at = { exportId: 'e-2', at: '2026-11-28T02:00:00Z' };
+    const withdrawnCourse = { ...course('COUN 650', [['v650', null]]), withdrawn: at };
+    const r = programReadiness(program, [...courses, withdrawnCourse], documents, facts, rules, requirements, TODAY);
+    expect(r.checks[1]).toMatchObject({ ok: true, text: 'Every course has a ready document' });
+    const withdrawnSyllabus: SetupDocument = { document: { ...doc('s605', 'v605'), withdrawn: at }, state: 'READY' };
+    const uncovered = programReadiness(program, courses, [ready(doc('plan', null)), withdrawnSyllabus, ready(doc('s625', 'v625b'))], facts, rules, requirements, TODAY);
+    expect(uncovered.checks[1]).toMatchObject({ ok: false, items: ['COUN 605'] });
+    const stillReading: SetupDocument = { document: { ...doc('w', null, 0), withdrawn: at }, state: 'READING' };
+    expect(programReadiness(program, courses, [...documents, stillReading], facts, rules, requirements, TODAY).checks[2].ok).toBe(true);
+    expect(notWithdrawn([...courses, withdrawnCourse]).map((c) => c.code)).toEqual(['COUN 605', 'COUN 625']);
+    expect(firstOpenStep([withdrawnCourse], [], r)).toBe('COURSES');
+  });
+});
+
+describe('target states', () => {
+  it('offers the states that are not targets yet, by name', () => {
+    const all = [{ id: '1', code: 'UT', name: 'Utah' }, { id: '2', code: 'AZ', name: 'Arizona' }, { id: '3', code: 'CO', name: 'Colorado' }];
+    expect(addableStates(all, ['AZ']).map((j) => j.code)).toEqual(['CO', 'UT']);
+    expect(addableStates(all, [])).toHaveLength(3);
   });
 });
 

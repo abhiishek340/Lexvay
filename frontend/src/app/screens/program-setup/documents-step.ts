@@ -9,6 +9,7 @@ import { humanize } from '../../core/labels';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { Sheet } from '../../shared/sheet/sheet';
+import { Withdrawn } from '../../ui/withdrawn';
 import { DocumentState, currentVersion } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
 import { UploadEntry, UploadState } from './upload-queue';
@@ -47,7 +48,7 @@ const DOCUMENT_STATE: Record<DocumentState, { label: string }> = {
  */
 @Component({
   selector: 'lx-setup-documents',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, FileUpload, Select, Skeleton, DocumentViewer, Sheet],
+  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, FileUpload, Select, Skeleton, DocumentViewer, Sheet, Withdrawn],
   templateUrl: './documents-step.html',
   styleUrl: './steps.css',
 })

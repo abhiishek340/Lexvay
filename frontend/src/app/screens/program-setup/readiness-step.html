@@ -2,6 +2,35 @@
   <h2 class="lx-panel-title">Readiness</h2>
 </div>
 
+<!-- The target states the run assesses, one 40 px line each; an administrator adds one from the states not yet targets. -->
+<section class="lx-targets" aria-labelledby="targets-title" data-testid="target-states">
+  <h3 id="targets-title" class="lx-sub-title">Target states</h3>
+  @if (targets().length === 0) {
+    <p class="lx-muted lx-targets-empty">None yet. A program is assessed against its target states.</p>
+  } @else {
+    <ul class="lx-target-list" aria-labelledby="targets-title">
+      @for (t of targets(); track t.code) { <li><span>{{ t.name }}</span><span class="lx-state-code">{{ t.code }}</span></li> }
+    </ul>
+  }
+  @if (store.canAddStates() && store.program()) {
+    <div class="lx-add-state">
+      <div class="lx-field">
+        <span id="add-state-label" class="lx-field-label">Add a target state</span>
+        <div class="lx-add-state-row">
+          <p-select inputId="add-state" ariaLabelledBy="add-state-label" [options]="store.addableStates()" optionLabel="name" optionValue="code" [filter]="true"
+                    filterBy="name" placeholder="Choose a state" [ngModel]="chosen()" (ngModelChange)="chosen.set($event)" appendTo="body" class="lx-add-state-select"
+                    />
+          <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="!chosen() || adding()" [loading]="adding()" (click)="addState()">
+            <span pButtonLabel>Add state</span>
+          </button>
+        </div>
+        <p class="lx-meta" id="add-state-help">A state cannot be removed: which states a program targets is not versioned, so removing one would rewrite what its earlier assessments covered.</p>
+        @if (stateError(); as e) { <p-message severity="error" size="small" variant="simple" data-testid="add-state-error">{{ e }}</p-message> }
+      </div>
+    </div>
+  }
+</section>
+
 @if (store.readiness()) {
   <!-- Each line: a neutral check or cross (not a requirement's status mark), the check in words, and for an open line
        whether it blocks the run and where to fix it. -->
@@ -13,7 +42,7 @@
         <span class="lx-check-text">@if (check.ok) {<span class="lx-sr-only">Done: </span>}{{ check.text }}</span>
         @if (!check.ok) {
           <span class="lx-check-verdict">{{ st === 'blocking' ? 'Blocks the run' : 'Does not block' }}</span>
-          @if (check.id === 'RULES') {
+          @if (check.id === 'RULES' && check.items.length > 0) {
             <a class="lx-row-action" [routerLink]="['/programs', store.programId(), 'rules']">Open Rules</a>
           } @else if (fix[check.id]; as f) {
             <button type="button" class="lx-row-action" (click)="goTo.emit(f.step)">{{ f.label }}</button>
@@ -42,7 +71,9 @@
         }
       </div>
     }
-    @if (store.canRun() && !running()) {
+    @if (store.program()?.withdrawn) {
+      <p class="lx-muted lx-not-offered" data-testid="run-not-offered">Run assessment is not offered: an export withdrew this program.</p>
+    } @else if (store.canRun() && !running()) {
       <button pButton type="button" size="large" [disabled]="blocked() || starting()" [loading]="starting()" (click)="run()"
               [severity]="store.run()?.view.status === 'FINISHED' ? 'secondary' : 'primary'" [outlined]="store.run()?.view.status === 'FINISHED'">
         <span pButtonLabel>Run assessment</span>

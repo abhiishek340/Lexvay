@@ -20,15 +20,18 @@ import { CoursesStep } from './courses-step';
 import { DocumentsStep } from './documents-step';
 import { FactsStep } from './facts-step';
 import { ReadinessStep } from './readiness-step';
-import { SETUP_STEPS, SetupStep, firstOpenStep, licenseTypes } from './setup-model';
+import { SETUP_STEPS, SetupStep, firstOpenStep, licenseTypes, notWithdrawn } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
 import { SETUP_TOKENS } from './setup-theme';
 import { Help, HelpTerm } from '../../ui/help';
+import { ProgramWithdrawn } from '../../ui/withdrawn';
 
 /** Program setup's definitions, behind its one Help button (the workspace and its steps). */
 const HELP: readonly HelpTerm[] = [
   { term: 'Program setup', definition: 'States, courses and their catalog years, the documents that describe them, and the numbers the rules engine checks.' },
-  { term: 'Fixed once created', definition: 'Name, license type, catalog year and states. Create a new program for a different combination.' },
+  { term: 'Fixed once created', definition: 'Name, license type and catalog year. Create a new program for a different combination.' },
+  { term: 'Target states', definition: 'Chosen when the program is created; an administrator adds more in Readiness. A state is never removed.' },
+  { term: 'Withdrawn', definition: 'A record an academic export removed. It stays listed, and new assessments leave it out.' },
   { term: 'License type', definition: 'Decides which rule versions apply. Choose one the rules already use, or type another.' },
   { term: 'Required course', definition: 'Evidence found only in an elective is shown as ambiguous: not every graduate takes it.' },
   { term: 'Program facts', definition: "Numbers the rules engine compares with the rules, each backed by a passage on a document's page." },
@@ -56,7 +59,7 @@ const STEP_LABEL: Record<SetupStep, string> = {
   selector: 'lx-setup',
   imports: [
     FormsModule, ButtonDirective, ButtonLabel, InputText, Message, MultiSelect, Select, Skeleton, Step, StepList, StepPanel, StepPanels, Stepper,
-    Help, CoursesStep, DocumentsStep, FactsStep, ReadinessStep,
+    Help, ProgramWithdrawn, CoursesStep, DocumentsStep, FactsStep, ReadinessStep,
   ],
   providers: [SetupStore],
   templateUrl: './program-setup.html',
@@ -126,8 +129,8 @@ export class SetupWorkspace {
     const readiness = this.store.readiness();
     switch (step) {
       case 'DETAILS': case 'STATES': return this.store.program() !== null;
-      case 'COURSES': return (this.store.courses()?.length ?? 0) > 0;
-      case 'DOCUMENTS': return (this.store.documents()?.length ?? 0) > 0 && !!readiness?.checks.slice(1, 3).every((c) => c.ok);
+      case 'COURSES': return notWithdrawn(this.store.courses() ?? []).length > 0;
+      case 'DOCUMENTS': return notWithdrawn(this.store.documents() ?? []).length > 0 && !!readiness?.checks.slice(1, 3).every((c) => c.ok);
       case 'FACTS': return readiness?.checks[3].ok ?? false;
       case 'READINESS': return this.store.run()?.view.status === 'FINISHED';
     }
@@ -185,8 +188,8 @@ export class SetupWorkspace {
 
   private summarise(): Record<SetupStep, string> {
     const program = this.store.program();
-    const courses = this.store.courses()?.length ?? 0;
-    const documents = this.store.setupDocuments();
+    const courses = notWithdrawn(this.store.courses() ?? []).length;
+    const documents = this.store.setupDocuments().filter((d) => !d.document.withdrawn);
     const reading = documents.filter((d) => d.state === 'READING').length;
     const readiness = this.store.readiness();
     const missing = readiness?.checks[3].items.length ?? 0;

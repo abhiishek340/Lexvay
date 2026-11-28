@@ -11,6 +11,7 @@
 .lx-figures lx-figure:first-child { padding-left: 0; }
 .lx-figures lx-figure + lx-figure { border-left: 1px solid var(--p-lx-line); }
 .lx-empty { margin-top: 24px; color: var(--p-lx-ink-2); }
+.lx-withdrawn-notice { margin-top: 24px; }
 
 .lx-states { --lx-meter-width: 96px; }
 .lx-states .lx-state-name { font-weight: 500; }

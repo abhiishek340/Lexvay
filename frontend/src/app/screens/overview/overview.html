@@ -19,6 +19,7 @@
         <lx-help [terms]="help" />
       </div>
     </header>
+    @if (p.withdrawn; as w) { <lx-program-withdrawn class="lx-withdrawn-notice" [withdrawal]="w" /> }
 
     @if (context.assessment() && figures(); as f) {
       <div class="lx-figures" role="group" aria-label="Program at a glance">
