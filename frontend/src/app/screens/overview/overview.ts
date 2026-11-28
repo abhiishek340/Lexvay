@@ -16,6 +16,7 @@ import { Figure } from '../../ui/figure';
 import { Help, HelpTerm } from '../../ui/help';
 import { Meter } from '../../ui/meter';
 import { Seal } from '../../ui/seal';
+import { StatusMark } from '../../ui/status-mark';
 import { OVERVIEW_TOKENS } from './overview-theme';
 import { needsYou, overviewFigures, primaryAction, stateRows } from './overview-view';
 
@@ -33,7 +34,7 @@ const HELP: readonly HelpTerm[] = [
  */
 @Component({
   selector: 'lx-overview',
-  imports: [RouterLink, Button, ButtonDirective, ButtonLabel, Message, Skeleton, Figure, Help, Meter, Seal],
+  imports: [RouterLink, Button, ButtonDirective, ButtonLabel, Message, Skeleton, Figure, Help, Meter, Seal, StatusMark],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })
@@ -56,7 +57,7 @@ export class Overview {
   readonly rows = computed(() => {
     const program = this.context.program();
     return program
-      ? stateRows(program, this.context.assessment(), this.context.determinations(), this.context.ruleVersions(), this.session.isSigner(),
+      ? stateRows(program, this.context.assessment(), this.context.determinations(), this.context.ruleVersions(), this.context.ruleStandings(), this.session.isSigner(),
         (code) => this.context.jurisdictionName(code))
       : [];
   });

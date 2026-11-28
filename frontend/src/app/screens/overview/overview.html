@@ -47,7 +47,18 @@
           @for (row of rows(); track row.code) {
             <tr [attr.data-testid]="'state-row-' + row.code">
               <th scope="row" class="lx-state-name">{{ row.name }}</th>
-              <td class="lx-rules">{{ row.rules ?? 'None' }}</td>
+              <td class="lx-rules">
+                <span class="lx-rules-label">{{ row.rules ?? 'None' }}</span>
+                @for (n of row.notices; track n.text) {
+                  <span class="lx-rule-notice" data-testid="rule-notice">
+                    @if (n.link; as l) {
+                      <a [routerLink]="l.commands" [queryParams]="l.queryParams" [attr.aria-label]="l.label + ', ' + row.name"><lx-status-mark [status]="n.mark" [tone]="n.tone" [label]="n.text" /></a>
+                    } @else {
+                      <lx-status-mark [status]="n.mark" [tone]="n.tone" [label]="n.text" />
+                    }
+                  </span>
+                }
+              </td>
               <td class="lx-progress">
                 @if (row.total > 0) {
                   <lx-meter [segments]="row.meter" [total]="row.total" [text]="row.progress" />
