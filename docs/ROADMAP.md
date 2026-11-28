@@ -36,9 +36,9 @@ runs, sandbox, authorized real data or production.
 | RG-3b | Live replay of the Utah sources and their archived versions | RG-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | AC-1 | Academic pathway model: catalog version, credits, choice groups, substitutions, and "every valid graduation path" evaluated with three-valued logic | — | Sonnet 5.5 | V026 | merged (#61) |
 | AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V029 | merged (#66) |
-| AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | next free | in progress |
-| AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | next free | queued |
-| AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | next free | in progress |
+| AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | V032 | merged (#71) |
+| AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | V031 | merged (#70) |
+| AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | V033 | merged (#73) |
 | AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
@@ -615,7 +615,7 @@ false `EVIDENCE_FOUND`, the worst error (rule 4).
 5. **Docs:** decisions go in `docs/decisions/AC-2b.md`, progress in `docs/progress/AC-2b.md`. OPERATIONS covers
    "Assessing an exported program".
 
-### FIX-11 — A source that has never been read is not "Current" (backend and frontend; slot 5; Sonnet 5.5; no migration; D-661 to D-662)
+### FIX-11 — A source that has never been read is not "Current" (backend and frontend; slot 5; Sonnet 5.5; no migration; D-661 to D-662) — merged (#69)
 `SourceHealth.of` falls back to the source's `createdAt` when it has never had a successful read, so a new source
 whose first check failed shows a green "Current" next to "Could not fetch" (UX-1's Sources view). Health must describe
 what we have read, not how long the source has existed.
