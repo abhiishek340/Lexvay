@@ -48,7 +48,7 @@ class SourceHealthApiTest extends AbstractRuleSourceTest {
     /** Records a check as it would have been made this many hours ago. */
     private void checkMade(UUID id, int hoursAgo, CheckOutcome outcome) {
         inTenant(() -> repository.insertCheck(t.tenantId(), id, OffsetDateTime.now().minusHours(hoursAgo), AccessStatus.PERMITTED,
-                new CheckFinding(outcome, outcome == CheckOutcome.FETCH_FAILED ? 500 : 200, null, null, null, null, null)));
+                new CheckFinding(outcome, outcome == CheckOutcome.FETCH_FAILED ? 500 : 200, null, null, null, null, null, null, null)));
     }
 
     private Map<String, JsonNode> overviewRules(UUID programId) {

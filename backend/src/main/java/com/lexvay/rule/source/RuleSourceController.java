@@ -28,9 +28,21 @@ public class RuleSourceController {
     }
 
     private final RuleSourceService service;
+    private final RuleSourceImportService registryImport;
 
-    public RuleSourceController(RuleSourceService service) {
+    public RuleSourceController(RuleSourceService service, RuleSourceImportService registryImport) {
         this.service = service;
+        this.registryImport = registryImport;
+    }
+
+    /**
+     * Imports a registry file of sources (the body is the file, as JSON). Every source is created UNREVIEWED and no
+     * check is queued; one the organisation already monitors is left as it is.
+     */
+    @PostMapping("/import")
+    @PreAuthorize("hasRole('ADMIN')")
+    RuleSourceImportService.Imported importRegistry(@RequestBody byte[] file) {
+        return registryImport.importRegistry(file);
     }
 
     @PostMapping

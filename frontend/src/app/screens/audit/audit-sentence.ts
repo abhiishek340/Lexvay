@@ -143,6 +143,13 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
       ? `${actor} changed the access of a rule source from ${ACCESS_WORD[before] ?? before.toLowerCase()} to ${ACCESS_WORD[after] ?? after.toLowerCase()}`
       : `${actor} changed how a rule source is governed`;
   },
+  RULE_SOURCES_IMPORTED: ({ actor, detail }) => {
+    const imported = number(detail, 'count');
+    if (imported === null) { return `${actor} imported a registry of rule sources`; }
+    return imported === 0
+      ? `${actor} imported a registry of rule sources, and every source in it was already monitored`
+      : `${actor} imported a registry of rule sources and added ${count(imported, 'rule source')}`;
+  },
   RULE_SOURCE_CHECKED: ({ actor, detail }) => {
     const result = CHECK_RESULT[String(detail['outcome'])];
     const checked = result ? `${actor} checked a rule source: ${result}` : `${actor} checked a rule source`;
@@ -263,6 +270,7 @@ export const ACTION_LABEL: Record<string, string> = {
   RULE_SOURCE_CHECK_REQUESTED: 'Rule source check requested',
   RULE_SOURCE_ACTIVE_CHANGED: 'Rule source paused or resumed',
   RULE_SOURCE_GOVERNANCE_CHANGED: 'Rule source governance changed',
+  RULE_SOURCES_IMPORTED: 'Rule sources imported',
   RULE_SOURCE_CHECKED: 'Rule source checked',
   ACADEMIC_SOURCE_CREATED: 'Academic source added',
   ACADEMIC_SOURCE_CHANGED: 'Academic source changed',
