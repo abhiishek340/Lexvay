@@ -416,7 +416,7 @@ sequential scan of `pathway_group`, `pathway_group_course` or `course_version` (
 
 ## Academic exports (AC-2)
 
-`V028__academic_export.sql` adds the partial index `academic_source_due_idx ON academic_source (next_sync_at) WHERE active` and
+`V029__academic_export.sql` adds the partial index `academic_source_due_idx ON academic_source (next_sync_at) WHERE active` and
 `academic_sync_latest_idx ON academic_sync (source_id, finished_at DESC)`. `PerfSeed.addAcademicExports` gives every tenant five
 sources (one due) with sixty sync reports each. `IndexUsageTest` plans the scheduler's statement under the worker flag across all
 tenants and the list of the newest reports of a source, and requires both indexes in the plans:

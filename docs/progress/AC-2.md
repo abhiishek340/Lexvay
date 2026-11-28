@@ -1,11 +1,11 @@
 ## AC-2 — Governed academic export ingestion
 
-Branch `ac-academic-export`, migration V028 (V027 went to RG-2, which merged first), decisions D-596 to
+Branch `ac-academic-export`, migration V029 (V027 went to RG-2 and V028 to EV-2, which merged first), decisions D-596 to
 D-605 in `docs/decisions/AC-2.md`. Folded into `PROGRESS.md` by the orchestrator when the item merges.
 
 ## Built
 
-- **V028**: `academic_source` (kind, scope, schedule, health, checkpoint; connection fixed by a column trigger), `external_ref`,
+- **V029**: `academic_source` (kind, scope, schedule, health, checkpoint; connection fixed by a column trigger), `external_ref`,
   `academic_tombstone`, `academic_sync`; forced row-level security, the worker-flag read policy for the scheduler, append-only
   triggers, `academic_source_due_idx` and `academic_sync_latest_idx`.
 - **Manifest v1** (`schemas/academic-export-v1.json`, strict): the student-data key scan (rule 8) runs before the schema; ids are
