@@ -183,6 +183,14 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
   missing or quiet only), last check (outcome words and relative time), next check. The open row shows its actions
   (Check now, Pause, Edit governance) as secondary buttons, the governance as a definition list and the last 20 checks
   as a hairline list. Health is about the monitoring, never the law: no amber, no banner.
+- **Academic sources** (Workspace, UX-2). Title "Academic sources", a meta line ("1 source · 1 not current"), Add source as the
+  primary action for an administrator. One hairline table: label (the disclosure), kind ("Drop folder", or "SFTP" and the host
+  in Plex Mono), schedule or "Paused", last attempt and last success as relative time (absolute in the `title`), health as a mark
+  and a word (Current found, Failing missing, Stale and "Not synced yet" neutral). The open row shows Sync now and Pause or
+  Resume as secondary buttons, how the source is read as a definition list (paths, host key and key reference in Plex Mono), and
+  the last syncs as a hairline list: finished time, export id over its mode and "Checkpoint", then one line of what it created,
+  left unchanged and withdrew; a failed sync's reason behind a `<details>`. Withdrawals elsewhere are a neutral outline square
+  and "Withdrawn by export <id> on <date>" under the record's name; a withdrawn program says so above its setup and overview.
 - **Rules, Requests, Register, Setup, People.** Same system: title row, meta line, tables. Program setup's steps are
   a numbered text list on the left (number in `tnum`, the current step `ink` with the left rule), not a stepper of
   circles.
