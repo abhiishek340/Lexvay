@@ -441,6 +441,19 @@ tenants, `GET /academic-sources/{id}/syncs` (the 50 newest of 60 reports) p95 1.
 job and has no latency budget; its cost is one read of every ref of the source when it starts and one statement per record it
 writes, inside the job's transaction.
 
+## Withdrawals (AC-2b)
+
+`V031__tombstone_entity_index.sql` adds `academic_tombstone_entity_idx ON academic_tombstone (tenant_id, kind, entity_id)`. Every
+read of a withdrawn record is a join or a sub-select of a statement that already existed (the program, course and document
+views, the pathway statement, the passage search), so an assessment makes no statement it did not make before
+(`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessmentReads` counts them, and `GET /programs/{id}/courses`, `/documents`,
+`/pathway` and `/programs` still use one connection each in `EndpointLatencyTest`). `IndexUsageTest` seeds withdrawals for a third
+of every tenant's courses and documents (`PerfSeed.addAcademicExports`) and requires the index in the plan of the lookup:
+
+```
+Index Scan using academic_tombstone_entity_idx on academic_tombstone t
+```
+
 ## Audit trail seal (SEC-3)
 
 `AuditSealPerfTest` (`make perf`, `docs/decisions/SEC-3.md` D-537): 20 000 audit entries of the perf seed's volume are

@@ -30,6 +30,14 @@ public class ProgramController {
         return service.create(request);
     }
 
+    /** An administrator adds a target state; a program from an export arrives with none. Add-only (AC-2b, D-654). */
+    @PostMapping("/{id}/jurisdictions")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    Program addJurisdiction(@PathVariable UUID id, @Valid @RequestBody AddProgramJurisdictionRequest request) {
+        return service.addJurisdiction(id, request.jurisdiction());
+    }
+
     @GetMapping
     List<Program> list() {
         return service.list();

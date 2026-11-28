@@ -535,7 +535,7 @@ or a document). `relativePath` is relative to the directory that holds `manifest
 and no symbolic link on the way. Files are PDF (text-based), DOCX, UTF-8 TXT or HTML, within `LEXVAY_UPLOAD_MAX_MB`. A revised
 document gets the next `version`; the same version with other content is refused. Withdrawing deletes nothing: the record, its
 versions and its documents stay, because they are immutable, and the withdrawal is recorded with the export that made it. An id
-that was withdrawn cannot be listed again. A program in an export has no jurisdiction yet (D-599).
+that was withdrawn cannot be listed again. A program in an export has no target state; see "Assessing an exported program".
 
 A fictional sample, with the document it lists, is in `docs/samples/academic-export/`; `AcademicSyncTest` applies it, so it stays
 valid. Replace `sourceId` with the id of your source:
@@ -650,6 +650,29 @@ part of the text that is compared, so a footer that changes is not a change of t
 ("Effective 7/1/2026", a Notice of Effective Date) are kept beside the observation as proposals, each with its exact
 quote, and appear in the rule version's `datesProposed`. A reviewer records the status and dates, with their basis,
 through `POST /api/v1/rule-versions/{id}/status`; nothing is applied by the monitor.
+### Assessing an exported program
+
+An export names no target state (D-599, D-654), so a program it brings in cannot be assessed until an administrator adds
+one for each state whose rules it is measured against: `POST /api/v1/programs/{id}/jurisdictions` with
+`{"jurisdiction": "UT"}`. It works for any program, answers 201 with the program, 409 when the state is already a target and
+404 for a code that is not a known state, and is audited as `PROGRAM_JURISDICTION_ADDED`. States are only added: taking one away
+would need a versioned membership, and a determination signed for it names it. An assessment also needs a rule in force for each
+state, as for any program (Setup, rule versions).
+
+What the institution withdraws (`deletedIds`, see "The manifest") is read by every assessment started afterwards, and by the
+pathway and coverage views (AC-2b, D-655 to D-659). Nothing is deleted: the record keeps its versions and documents, the program,
+course and document views show `withdrawn: { exportId, at }`, and what was assessed or signed before is unchanged.
+
+| Withdrawn | What a new assessment does |
+|---|---|
+| A program | Is refused with 409, "Withdrawn by export <id> on <date>". Its earlier assessments and signed determinations stay |
+| A document | Its pages are not offered to the model and not found by the reviewer's search; the pages stay stored |
+| A course | It is on no graduation path. A quote from its documents is never EVIDENCE_FOUND: it is AMBIGUOUS, "Cites COUN 650, withdrawn by export <id>", with the quote kept for a person. If a group that lost it can no longer be satisfied by the courses that remain, every other course's evidence is AMBIGUOUS as well, until a person records the group again |
+| A re-run of a change | Does not carry a finding whose document or course was withdrawn since: it becomes AMBIGUOUS with the reason, keeps its quote, and needs a new decision |
+| A pathway group | It is retired by the export (`PATHWAY_GROUP_RETIRED`, reason "Withdrawn by the academic export <id>"), and stays on record |
+
+A withdrawal is not undone: a record that comes back needs a new id in the export, and a person records the group that now
+describes the program.
 
 ## Health
 

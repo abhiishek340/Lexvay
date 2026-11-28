@@ -63,11 +63,13 @@ final class SyncRefs {
         return byId.getOrDefault(externalId, List.of()).stream().findFirst().map(Ref::kind);
     }
 
-    /** Records that the institution withdrew what the id stands for. Nothing it names is deleted (product rule 5). */
-    void withdraw(String externalId, String exportId) {
+    /** Records that the institution withdrew what the id stands for, and says what that was. Nothing is deleted (product rule 5). */
+    Tombstone withdraw(String externalId, String exportId) {
         Ref newest = byId.get(externalId).get(byId.get(externalId).size() - 1);
-        repository.insertTombstone(tenantId, sourceId, new Tombstone(newest.kind(), newest.externalId(), newest.entityId()), exportId);
+        Tombstone tombstone = new Tombstone(newest.kind(), newest.externalId(), newest.entityId());
+        repository.insertTombstone(tenantId, sourceId, tombstone, exportId);
         withdrawn.add(externalId);
+        return tombstone;
     }
 
     /** One entry per id the source has brought in: its kind and id. */

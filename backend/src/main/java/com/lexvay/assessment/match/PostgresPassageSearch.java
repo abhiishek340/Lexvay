@@ -1,6 +1,7 @@
 package com.lexvay.assessment.match;
 
 import com.lexvay.document.TextSource;
+import com.lexvay.program.Withdrawal;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -83,6 +84,9 @@ public class PostgresPassageSearch implements PassageSearch {
             "CASE WHEN dp.tsv @@ to_tsquery('english', :textQuery) THEN CAST(:textSource AS text) ELSE CAST(:termsSource AS text) END",
             candidateProjection(TS_RANK_QUERY));
 
+    /** A page of a document that an academic export withdrew is never a candidate (AC-2b, D-656); the document stays stored. */
+    private static final String NOT_WITHDRAWN = "NOT EXISTS (SELECT 1 FROM academic_tombstone td WHERE td.kind = 'DOCUMENT' AND td.entity_id = d.id)";
+
     /**
      * The query lexemes are those of the title (boost 2), the text (1) and the search terms (1); a lexeme of several
      * sources keeps the highest boost and, on a tie, the source of the requirement's own words. A page is labelled with
@@ -113,7 +117,7 @@ public class PostgresPassageSearch implements PassageSearch {
                 SELECT dp.id, dp.tsv, length(dp.tsv) AS len
                 FROM document_page dp
                 JOIN document d ON d.id = dp.document_id
-                WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT'
+                WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT'""" + " AND " + NOT_WITHDRAWN + """
             ), stats AS (
                 SELECT count(*)::float8 AS n, avg(len)::float8 AS avglen FROM pages
             ), hits AS (
@@ -185,7 +189,7 @@ public class PostgresPassageSearch implements PassageSearch {
                     String page = rs.getString("text");
                     return new Passage(rs.getObject("document_id", UUID.class), rs.getString("filename"), rs.getString("kind"),
                             rs.getObject("course_version_id", UUID.class), rs.getObject("course_id", UUID.class), rs.getString("course_code"),
-                            rs.getObject("course_required", Boolean.class), rs.getInt("page_number"), page,
+                            rs.getObject("course_required", Boolean.class), rs.getString("course_withdrawn_by"), rs.getInt("page_number"), page,
                             PassageExcerpter.excerpt(page, rs.getString("headline")), rs.getDouble("rank"),
                             TextSource.valueOf(rs.getString("text_source")), rs.getObject("ocr_confidence", Double.class),
                             MatchSource.valueOf(rs.getString("matched_via")), List.of((String[]) rs.getArray("matched_terms").getArray()));
@@ -218,13 +222,14 @@ public class PostgresPassageSearch implements PassageSearch {
                     SELECT d.id AS document_id, d.filename, d.kind, d.course_version_id, c.id AS course_id, c.code AS course_code,
                            cv.required AS course_required, d.created_at, dp.page_number, dp.text,
                            dp.text_source, CAST(dp.ocr_confidence AS double precision) AS ocr_confidence,
-                           dp.id AS page_id, %4$s AS rank, %7$s AS matched_via
+                           dp.id AS page_id, %4$s AS rank, %7$s AS matched_via, wc.export_id AS course_withdrawn_by
                     FROM document_page dp
                     JOIN document d ON d.id = dp.document_id
                     %2$s
                     LEFT JOIN course_version cv ON cv.id = d.course_version_id
                     LEFT JOIN course c ON c.id = cv.course_id
-                    WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT'
+                    %8$s
+                    WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT' AND %9$s
                       AND (CAST(:kind AS text) IS NULL OR d.kind = :kind)
                       AND (CAST(:courseVersionId AS uuid) IS NULL OR d.course_version_id = :courseVersionId)
                       AND %3$s
@@ -232,10 +237,11 @@ public class PostgresPassageSearch implements PassageSearch {
                     SELECT * FROM scored ORDER BY %6$s LIMIT :limit
                 )
                 SELECT h.document_id, h.filename, h.kind, h.course_version_id, h.course_id, h.course_code, h.course_required,
-                       h.page_number, h.rank, h.text_source, h.ocr_confidence, %5$s
+                       h.course_withdrawn_by, h.page_number, h.rank, h.text_source, h.ocr_confidence, %5$s
                 FROM top h
                 ORDER BY %6$s
-                """.formatted(mode.prelude(), mode.join(), mode.match(), mode.rank(), mode.projection(), ORDER, mode.matchedVia());
+                """.formatted(mode.prelude(), mode.join(), mode.match(), mode.rank(), mode.projection(), ORDER, mode.matchedVia(),
+                Withdrawal.join("COURSE", "c.id", "wc"), NOT_WITHDRAWN);
     }
 
     static String toOrQuery(String text) {

@@ -43,7 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Proves with {@code EXPLAIN}, as the application role under row-level security, that the planner chooses
- * each index added by V008, V013, V016, V018 and V029 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
+ * each index added by V008, V013, V016, V018, V029 and V031 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
  * (about 100 tenants), so tables are large enough for the planner to prefer an index over a sequential scan.
  * Run through {@code make perf}.
  */
@@ -267,7 +267,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Path out = Path.of("target", "perf", "index-usage.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, table);
-        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018 and V029 the planner did not choose: drop them").isEmpty();
+        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018, V029 and V031 the planner did not choose: drop them").isEmpty();
         assertThat(rejectedButChosen).as("rejected candidates the planner now chooses: add them to V008").isEmpty();
         assertThat(lookupsOverBudget).as("job lookups touching more than " + JOB_LOOKUP_BUFFER_BUDGET
                 + " buffers: a lookup by one record must not walk the index of every tenant").isEmpty();
@@ -358,6 +358,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         String ruleSource = one("SELECT id FROM rule_source LIMIT 1");
         String reportHash = one("SELECT content_sha256 FROM report WHERE content_sha256 IS NOT NULL LIMIT 1");
         String academicSource = one("SELECT id FROM academic_source LIMIT 1");
+        String withdrawnDocument = one("SELECT entity_id FROM academic_tombstone WHERE kind = 'DOCUMENT' LIMIT 1");
         return List.of(
                 new Candidate("mapping_assessment_jurisdiction_idx", "mappings of one jurisdiction in an assessment (list, counts)",
                         "SELECT m.id FROM mapping m JOIN requirement r ON r.id = m.requirement_id "
@@ -403,6 +404,9 @@ class IndexUsageTest extends AbstractDatabaseTest {
                         RuleSourceRepository.ENQUEUE.formatted("rs.id = '" + ruleSource + "'").replace(":createdBy", "NULL")),
                 Candidate.eitherOf("job_claim_idx", "job_entity_idx", "is a sync of an academic source already queued (manual sync)",
                         AcademicSourceRepository.ENQUEUE.formatted("s.id = '" + academicSource + "'").replace(":createdBy", "NULL")),
+                new Candidate("academic_tombstone_entity_idx", "has an export withdrawn this document (program, course and document views, passage search; V031)",
+                        "SELECT t.export_id, t.created_at FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = '" + withdrawnDocument
+                                + "' ORDER BY t.created_at LIMIT 1"),
                 new Candidate("academic_sync_latest_idx", "the newest syncs of an academic source (V029)",
                         "SELECT id FROM academic_sync WHERE source_id = '" + academicSource + "' ORDER BY finished_at DESC, id DESC LIMIT 50"),
                 new Candidate("requirement_ordinal_key", "requirements of a rule version (existing unique index, so V008 adds none)",

@@ -14,8 +14,19 @@ import java.util.UUID;
 public record PathwayGroup(UUID id, String label, GroupKind kind, Integer minCount, BigDecimal minCredits,
                            List<Member> members, Citation citation) {
 
-    /** A course of the group. {@code credits} is null when unknown. */
-    public record Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit) {
+    /**
+     * A course of the group. {@code credits} is null when unknown. {@code withdrawnBy} is the id of the academic export that
+     * withdrew the course, null otherwise: a withdrawn course stays a member on record and counts for nothing (AC-2b, D-656).
+     */
+    public record Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit, String withdrawnBy) {
+
+        public Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit) {
+            this(courseId, code, title, credits, creditUnit, null);
+        }
+
+        public boolean withdrawn() {
+            return withdrawnBy != null;
+        }
     }
 
     public record Citation(UUID spanId, UUID documentId, String filename, int pageNumber, String quote) {

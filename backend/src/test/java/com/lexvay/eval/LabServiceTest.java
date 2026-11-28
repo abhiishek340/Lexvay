@@ -2,23 +2,42 @@ package com.lexvay.eval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 
+import com.lexvay.academic.AcademicSource;
+import com.lexvay.academic.AcademicSourceKind;
+import com.lexvay.academic.AcademicSourceRepository;
+import com.lexvay.academic.ExternalRefRepository;
+import com.lexvay.academic.RefKind;
+import com.lexvay.assessment.AssessmentRepository;
 import com.lexvay.assessment.AssessmentService;
+import com.lexvay.assessment.Finding;
+import com.lexvay.assessment.match.EvidenceMatcher;
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.TenantContext;
 import com.lexvay.common.YamlFile;
 import com.lexvay.document.DocumentService;
+import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobRunner;
+import com.lexvay.job.JobType;
 import com.lexvay.llm.FakeLlmClient;
 import com.lexvay.llm.LlmClient;
 import com.lexvay.pathway.PathwayRepository;
+import com.lexvay.pathway.Tri;
+import com.lexvay.program.CourseRepository;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +65,11 @@ class LabServiceTest extends AbstractDatabaseTest {
     @Autowired JobRunner runner;
     @Autowired ObjectMapper json;
     @Autowired Clock clock;
+    @Autowired AssessmentRepository assessmentRepository;
+    @Autowired JobRepository jobs;
+    @Autowired AcademicSourceRepository sources;
+    @Autowired ExternalRefRepository refs;
+    @Autowired CourseRepository courses;
 
     @TempDir Path dir;
     final LabThresholds thresholds = YamlFile.read(EVAL.resolve("lab-thresholds.yml"), LabThresholds.class);
@@ -189,6 +213,42 @@ class LabServiceTest extends AbstractDatabaseTest {
         assertThat(report.pipeline().score().overall().get(LabMetric.FINDING_ACCURACY)).isEqualTo(new Ratio(42, 42));
         assertThat(report.markdown()).contains("| Severe false assurance | 0 / 42, 0.0 % [0.0 %, 8.4 %] | 2 / 42, 4.8 % [1.3 %, 15.8 %] | <= 0.0 % | ok |");
         assertThat(report.passed()).as("the baseline is a comparison, never a limit").isTrue();
+    }
+
+    /**
+     * An institution withdraws every course of the demo program after the seed was assessed, and the program is assessed
+     * again through the same pipeline. A quote from a withdrawn course is never EVIDENCE_FOUND (AC-2b, D-656), so the headline
+     * metric stays at zero and every EVIDENCE_FOUND that is left cites a course that is still on every path.
+     */
+    @Test
+    void aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance() {
+        EvalService withdrawing = spy(eval);
+        doAnswer(call -> eval.assessed(call.getArgument(0), call.getArgument(1), assessed -> {
+            UUID tenantId = TenantContext.require();
+            UUID program = assessments.require(assessed.assessmentId()).programId();
+            UUID source = UUID.randomUUID();
+            sources.insert(source, tenantId, "Fictional withdrawing export", AcademicSourceKind.DROP_FOLDER, null, 60,
+                    new AcademicSource.Connection("withdrawing", null, null, null, null, null, null), null);
+            courses.findByProgram(program).forEach(course -> refs.insertTombstone(tenantId, source,
+                    new ExternalRefRepository.Tombstone(RefKind.COURSE, course.code(), course.id()), "export-withdrawing"));
+            UUID again = UUID.randomUUID();
+            assessmentRepository.insert(again, tenantId, program, llm.modelId(), EvidenceMatcher.PROMPT_VERSION, LocalDate.now(clock), null);
+            jobs.enqueue(JobType.RUN_ASSESSMENT, again, Map.of("assessmentId", again.toString()));
+            runner.runPending();
+            Function<EvalService.Assessed, ?> use = call.getArgument(2);
+            return use.apply(new EvalService.Assessed(assessed.mode(), assessed.tenant(), again, assessed.model()));
+        })).when(withdrawing).assessed(any(), any(), any());
+        LabService withdrawn = new LabService(withdrawing, assessments, repository, pathways, baseline, llm, clock);
+
+        LabReport report = withdrawn.run(SEED, AnswerKey.Split.dev, List.of(demo()), thresholds, false);
+
+        var rows = report.pipeline().rows();
+        assertThat(report.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 42));
+        assertThat(rows).filteredOn(r -> r.answer().finding() == Finding.EVIDENCE_FOUND && r.answer().cited() != null)
+                .allMatch(r -> r.answer().cited().onEveryPath() == Tri.TRUE);
+        assertThat(rows).filteredOn(r -> r.answer().finding() == Finding.AMBIGUOUS).as("the demo run answers six AMBIGUOUS; what cited a withdrawn course joins them")
+                .hasSizeGreaterThan(6);
+        assertThat(report.pipeline().score().overall().get(LabMetric.FINDING_ACCURACY).numerator()).isLessThan(42);
     }
 
     private String baselineAnswer(String finding, String document, Integer page, String quote) {
