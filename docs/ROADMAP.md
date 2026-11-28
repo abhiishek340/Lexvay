@@ -38,7 +38,8 @@ runs, sandbox, authorized real data or production.
 | AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V029 | merged (#66) |
 | AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | next free | in progress |
 | AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | next free | queued |
-| AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | — | queued |
+| AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | next free | in progress |
+| AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
@@ -664,6 +665,62 @@ exact version, and the set of active group ids is the pathway's version.
    - `IndexUsageTest`: the sign-time group read uses an index.
 7. **Docs:** decisions go in `docs/decisions/AC-1b.md`, progress in `docs/progress/AC-1b.md`. Remove the AC-1 line from
    "Follow-ups recorded from reviews" in the same PR.
+
+### AC-3 — Public catalog feasibility: proposed academic facts with citations (backend; slot 7; Sonnet 5.5; next free migration; D-606 to D-615)
+Master prompt M4: test whether a public university catalog can feed the pathway model (AC-1) without manual data
+entry, and say exactly what it cannot provide. The target is the University of Utah's CMHC program catalog and
+handbooks. As in RG-3, **nobody fetches a university host in this item.** Fixtures are synthetic pages that reproduce
+the structure of a modern catalog (program page with a requirements table, "choose N of" blocks, credit columns,
+course pages) with fictional text that opens with "SYNTHETIC FIXTURE: not the text of any university catalog".
+Live feasibility is AC-3b, **blocked: needs founder approval for live fetches**.
+1. **Parsing is deterministic. No model, and no arithmetic by a model (rule 3).** `CatalogProfile` (same pattern as
+   RG-3's `SourceProfile`; reuse its interface if RG-3 has merged, otherwise mirror it and note that in D-606) turns a
+   stored catalog document into `ProposedFact`s:
+   - `PROGRAM_TOTAL_CREDITS`;
+   - `REQUIRED_COURSE` (code, title, credits);
+   - `CHOICE_GROUP` (label, choose N, or minimum credits, with member codes);
+   - `PRACTICUM_HOURS` and `INTERNSHIP_HOURS` (number and kind);
+   - `COURSE_DESCRIPTION` (code, text).
+   Each fact carries the exact quote and offsets in the stored page text, verified by the existing quote verifier
+   (rule 2). An unverifiable fact is dropped and counted. Numbers are parsed with one shared parser and never summed by
+   the extractor. The rules engine later checks totals.
+2. **Storage.** The migration adds:
+   - `academic_proposal`: program, document, page, kind, payload `jsonb`, quote and offsets, `parser_version`. It is
+     append-only.
+   - `academic_proposal_decision`: proposal, `ACCEPTED` or `REJECTED`, reason, decided by, at. It is append-only, and
+     each proposal has at most one decision (unique).
+   Both have forced RLS.
+3. **API:**
+   - `POST /programs/{id}/catalog-documents/{documentId}/propose` (ADMIN, REVIEWER) runs the profile on an uploaded or
+     exported document as a job and stores the proposals. It is audited as `ACADEMIC_FACTS_PROPOSED` with the count
+     and the dropped count.
+   - `GET /programs/{id}/proposals` returns the proposals with their decisions.
+   - `POST /proposals/{id}/decision` (ADMIN, REVIEWER) records a decision, audited as `ACADEMIC_PROPOSAL_DECIDED`.
+     Accepting applies the fact through the existing services (`CourseService.create` with credits,
+     `PathwayService` for a choice group), in the same transaction. The created entity links back to the proposal.
+     Nothing is applied without a decision. A proposal that conflicts with an existing entity (same course code, other
+     credits) is refused with 409 naming the conflict. It is never overwritten (rule 5).
+   - Add every action to Rule 9, `InputValidationTableTest` and `audit-sentence.ts`.
+4. **Missing-evidence manifest:** `GET /programs/{id}/evidence-manifest` lists, for the program and its target states'
+   approved requirements, what evidence the stored documents and accepted facts do not yet supply. Each entry has a
+   kind, a reason and the requirement refs it blocks. Examples: no course description for a required course, no
+   practicum hours stated, no handbook supervision policy, no catalog year. It is computed in one read transaction,
+   never stored, and contains no verdict words. This is what the master prompt calls "say what we cannot get from
+   public data".
+5. **Tests:**
+   - The parser on each fixture shape: a table, a "choose N" block, a credits range ("3-4") kept as a range and never
+     averaged, and a missing credits column giving no fact.
+   - Verified quotes, and a forged quote that is dropped.
+   - Proposal, decision, accept and the created course and group.
+   - The conflict 409.
+   - The reject path.
+   - The manifest on the fictional program, before and after accepting facts.
+   - RLS and append-only on both tables.
+   - Rule 9 and the input rows.
+   - `IndexUsageTest` for the proposals list.
+6. **Docs:** OPERATIONS covers "Proposing academic facts from a catalog". Decisions go in `docs/decisions/AC-3.md`,
+   progress in `docs/progress/AC-3.md`. The PR states the evidence class "fixtures, local runs" and carries the
+   no-cost declaration.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
@@ -2486,10 +2543,7 @@ self-verifying ZIP built by a job.
 - AC-1 (rule 6): a signed determination does not yet name the pathway groups it was assessed against. Add the active
   pathway group ids to the determination's dependency snapshot and its versions hash, so a later group change marks it
   for reassessment like a course or rule change.
-- FIX-5 (rule 9): `LOGOUT` is audited after the session is cleared, so its audit entry has no actor. Capture the
-  user before the logout handler clears the context and record `LOGOUT` with that user as actor and `entity_id`;
-  `Rule9_AuditCoverageTest` asserts the actor. UI2-3's `audit-sentence.spec.ts` now fails for any new audited action
-  without a sentence and label, so backend items that add an audited action also touch that frontend file.
+
 - F5a security: any ADMIN can issue a setup code for any user, including a SIGNER, and so could sign in as them; the
   actions are audited (`USER_SETUP_CODE_ISSUED`, `PASSWORD_SET`). Without email delivery this is inherent to
   password accounts. Production deployments should use OIDC for SIGNER and ADMIN accounts; `docs/OPERATIONS.md`
