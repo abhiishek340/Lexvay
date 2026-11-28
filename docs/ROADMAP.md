@@ -797,6 +797,25 @@ only as raw fields, which UX-2 derives on the frontend (D-672).
 4. Setup shows "From <source label>, export <id>" as UX-2 drafted it.
 5. Tests: the origin on each view, the null export on a pre-AC-2c row, the health table, and the e2e provenance line.
 
+### FIX-12 — End-to-end runs always test the checkout's own code (tooling; slot 8; Sonnet 5.5; no migration; D-685 to D-687)
+Several agents saw `rules.spec.ts` fail locally while CI passed. AC-3 reproduced it with a no-op edit, and deleting
+`frontend/.angular/cache` cured it. A second hazard: `playwright.config.ts` has `reuseExistingServer: true`, so a dev
+server left on a slot's port by another checkout or an earlier run is silently reused, and the tests run against
+someone else's code.
+1. `reuseExistingServer` is `false` unless `LEXVAY_E2E_REUSE_SERVER=1` is set, for local debugging only. A busy port
+   then fails fast with Playwright's own error. `scripts/e2e.sh` names the slot and port in its failure message.
+2. An e2e run never reads a persistent Angular build cache. Find the supported Angular 22 mechanism in
+   `node_modules/@angular/cli` (the `cli.cache` options or an environment variable) and use the narrowest one:
+   disable or redirect the cache only for the e2e dev server, not for developers' `npm start`. Record the evidence in
+   D-686. Deleting the cache directory from the script is the fallback only if no supported switch exists.
+3. Prove it:
+   - Reproduce the stale-cache failure on the old setup if you can, using AC-3's no-op edit after a branch switch.
+   - Show the new setup passes on the same sequence.
+   - Show a leftover server on the slot's web port now fails fast instead of being reused.
+   - Run `make test-scripts` if the script change is covered there; add a case if not.
+4. Docs: CLAUDE.md's local-environment notes get one line on `LEXVAY_E2E_REUSE_SERVER`. Decisions go in
+   `docs/decisions/FIX-12.md`, progress in `docs/progress/FIX-12.md`.
+
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
 a comparison against a strong generic baseline. `make eval` today is a scripted regression against a single golden file.
@@ -2615,10 +2634,6 @@ self-verifying ZIP built by a job.
 
 ## Follow-ups recorded from reviews
 - OPS-3: `AuditSealPerfTest` publishing its numbers is scheduled as FIX-9.
-- AC-1 (rule 6): a signed determination does not yet name the pathway groups it was assessed against. Add the active
-  pathway group ids to the determination's dependency snapshot and its versions hash, so a later group change marks it
-  for reassessment like a course or rule change.
-
 - F5a security: any ADMIN can issue a setup code for any user, including a SIGNER, and so could sign in as them; the
   actions are audited (`USER_SETUP_CODE_ISSUED`, `PASSWORD_SET`). Without email delivery this is inherent to
   password accounts. Production deployments should use OIDC for SIGNER and ADMIN accounts; `docs/OPERATIONS.md`

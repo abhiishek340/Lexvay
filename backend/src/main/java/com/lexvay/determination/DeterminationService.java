@@ -20,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Signing a jurisdiction-level determination (product rules 1 and 6). Refused with 409 unless every
- * mapping for that jurisdiction in the latest finished assessment is current and has a human decision.
+ * mapping for that jurisdiction in the latest finished assessment is current and has a human decision, and the
+ * pathway groups in force are the ones that assessment evaluated (D-664).
  */
 @Service
 public class DeterminationService {
@@ -61,6 +62,9 @@ public class DeterminationService {
             throw new ConflictException(undecided + " of " + total + " requirements for " + request.jurisdiction()
                     + " still need a review decision or cite an outdated version");
         }
+        if (!assessments.pathwayUnchanged(assessment.id(), programId)) {
+            throw new ConflictException("The pathway changed after this assessment ran; run it again");
+        }
         if (determinations.hasSignedForProgram(programId, jurisdiction.id())) {
             throw new ConflictException("A signed determination already exists for " + request.jurisdiction()
                     + "; it is reopened only by a rule or course change");
@@ -68,15 +72,16 @@ public class DeterminationService {
         List<Mapping> jurisdictionMappings = mappings.findByAssessmentAndJurisdiction(assessment.id(), request.jurisdiction());
         UUID ruleVersionId = jurisdictionMappings.get(0).ruleVersionId();
         List<UUID> courseVersionIds = determinations.currentCourseVersionIds(programId);
-        String hash = VersionsHash.compute(ruleVersionId, courseVersionIds);
+        List<UUID> pathwayGroupIds = assessments.pathwayGroupIds(assessment.id());
+        String hash = VersionsHash.compute(ruleVersionId, courseVersionIds, pathwayGroupIds);
         UUID signer = CurrentUser.require().id();
         UUID id = UUID.randomUUID();
         determinations.insert(id, TenantContext.require(), programId, jurisdiction.id(), ruleVersionId, assessment.id(),
-                request.outcome(), signer, hash, courseVersionIds);
+                request.outcome(), signer, hash, courseVersionIds, pathwayGroupIds);
         audit.record("DETERMINATION_SIGNED", "determination", id, Map.of(
                 "programId", programId.toString(), "jurisdiction", request.jurisdiction(), "outcome", request.outcome().name(),
                 "ruleVersionId", ruleVersionId.toString(), "assessmentId", assessment.id().toString(),
-                "courseVersionCount", courseVersionIds.size(), "versionsHash", hash, "requirementCount", total));
+                "courseVersionCount", courseVersionIds.size(), "pathwayGroupCount", pathwayGroupIds.size(), "versionsHash", hash, "requirementCount", total));
         return determinations.findById(id).orElseThrow();
     }
 

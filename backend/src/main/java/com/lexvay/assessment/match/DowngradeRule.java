@@ -16,9 +16,18 @@ interface DowngradeRule {
 
     Optional<String> reason(Passage passage, QuoteVerifier.Match quote, PathwayCoverage pathway);
 
-    /** Course not on every graduation path, thin quote, then low OCR confidence. */
+    /** Course withdrawn by an export, course not on every graduation path, thin quote, then low OCR confidence. */
     static List<DowngradeRule> ordered(int minQuoteChars, double minOcrConfidence) {
-        return List.of(notOnEveryPath(), thinQuote(minQuoteChars), lowOcrConfidence(minOcrConfidence));
+        return List.of(withdrawnCourse(), notOnEveryPath(), thinQuote(minQuoteChars), lowOcrConfidence(minOcrConfidence));
+    }
+
+    /**
+     * The cited document belongs to a course that an academic export withdrew (AC-2b, D-656). The institution says the
+     * course is gone, so a quote from its syllabus cannot establish that a graduate meets anything; a person decides.
+     */
+    static DowngradeRule withdrawnCourse() {
+        return (passage, quote, pathway) -> passage.courseWithdrawnBy() == null ? Optional.empty()
+                : Optional.of("Cites " + passage.courseCode() + ", withdrawn by export " + passage.courseWithdrawnBy() + ".");
     }
 
     /**

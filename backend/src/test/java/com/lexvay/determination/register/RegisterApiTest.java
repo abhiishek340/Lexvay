@@ -147,7 +147,7 @@ class RegisterApiTest extends AbstractAssessmentTest {
         assertThat(california.get("ruleVersionId").asString()).isEqualTo(ruleVersions.get("CA").toString());
         assertThat(california.get("ruleVersionLabel").asString()).startsWith("Demo rule set CA");
         assertThat(california.get("ruleEffectiveFrom").asString()).isEqualTo("2026-01-01");
-        assertThat(california.get("versionsHash").asString()).isEqualTo(VersionsHash.compute(ruleVersions.get("CA"), List.of(courseVersion)));
+        assertThat(california.get("versionsHash").asString()).isEqualTo(VersionsHash.compute(ruleVersions.get("CA"), List.of(courseVersion), fx.pathwayGroupIds(t, program)));
         assertThat(california.get("assessmentId").isNull()).isFalse();
         assertThat(california.get("courseVersionCount").asInt()).isEqualTo(1);
     }
@@ -258,7 +258,7 @@ class RegisterApiTest extends AbstractAssessmentTest {
         assertThat(lines[3]).startsWith("\"" + signed.get("CA") + "\",\"" + program + "\",\"M.S. Clinical Mental Health Counseling\",")
                 .contains(",\"CA\",\"California\",\"Determined to meet\",\"Signed\",\"" + t.signer().id() + "\",\""
                         + t.signer().displayName() + "\",")
-                .contains("\"2026-01-01\",\"" + VersionsHash.compute(ruleVersions.get("CA"), List.of(courseVersion)) + "\"")
+                .contains("\"2026-01-01\",\"" + VersionsHash.compute(ruleVersions.get("CA"), List.of(courseVersion), fx.pathwayGroupIds(t, program)) + "\"")
                 .endsWith(",\"1\"");
         assertThat(lines[4]).contains("\"Colorado\",\"Determined to meet\",\"Reopened\"");
         assertThat(lines[2]).contains("\"No determination made\"");

@@ -62,7 +62,8 @@ class DeterminationApiTest extends AbstractAssessmentTest {
         List<String> courseVersions = new java.util.ArrayList<>();
         d.get("courseVersionIds").forEach(n -> courseVersions.add(n.asString()));
         assertThat(courseVersions).containsExactlyInAnyOrder(s.course605Version().toString(), s.course650Version().toString());
-        String expectedHash = VersionsHash.compute(s.ruleVersionId(), List.of(s.course605Version(), s.course650Version()));
+        String expectedHash = VersionsHash.compute(s.ruleVersionId(), List.of(s.course605Version(), s.course650Version()),
+                fx.pathwayGroupIds(t, s.programId()));
         assertThat(d.get("versionsHash").asString()).isEqualTo(expectedHash);
         UUID id = UUID.fromString(d.get("id").asString());
 

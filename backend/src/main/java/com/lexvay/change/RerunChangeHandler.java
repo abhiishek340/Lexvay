@@ -1,7 +1,9 @@
 package com.lexvay.change;
 
 import com.lexvay.assessment.EvidenceSpanRepository;
+import com.lexvay.assessment.Finding;
 import com.lexvay.assessment.Mapping;
+import com.lexvay.assessment.MappingMethod;
 import com.lexvay.assessment.MappingProducer;
 import com.lexvay.assessment.MappingRepository;
 import com.lexvay.audit.AuditService;
@@ -14,6 +16,7 @@ import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
+import com.lexvay.program.Course;
 import com.lexvay.program.CourseRepository;
 import com.lexvay.program.CourseVersion;
 import com.lexvay.review.ReviewKind;
@@ -92,6 +95,7 @@ public class RerunChangeHandler implements JobHandler {
         UUID tenantId = TenantContext.require();
         int carried = 0;
         int reevaluated = 0;
+        int downgraded = 0;
         int assessments = 0;
         for (Map<String, Object> target : mappings.latestAssessmentsUsing(oldVersion.id())) {
             assessments++;
@@ -104,9 +108,18 @@ public class RerunChangeHandler implements JobHandler {
                     continue;
                 }
                 Requirement previous = oldByRef.get(requirement.ref());
-                Optional<Mapping> oldMapping = previous == null ? Optional.empty() : mappings.findByAssessmentAndRequirement(assessmentId, previous.id());
+                Optional<MappingRepository.Carryable> oldMapping = previous == null ? Optional.empty()
+                        : mappings.findCarryable(assessmentId, previous.id());
                 if (previous != null && oldMapping.isPresent() && RequirementComparison.sameForEvaluation(previous, requirement)) {
-                    Mapping old = oldMapping.get();
+                    Mapping old = oldMapping.get().mapping();
+                    String withdrawn = oldMapping.get().withdrawalReason();
+                    if (withdrawn != null && old.finding() == Finding.EVIDENCE_FOUND && old.method() == MappingMethod.MATCH) {
+                        // What it cites was withdrawn since: it is not carried as found, and no decision is carried with it.
+                        mappings.insertIfAbsent(tenantId, assessmentId, requirement.id(), newVersion.jurisdictionId(), Finding.AMBIGUOUS, old.method(),
+                                old.rationale() + " Downgraded to ambiguous: " + withdrawn + ".", old.evidence().spanId(), actor);
+                        downgraded++;
+                        continue;
+                    }
                     mappings.insertIfAbsent(tenantId, assessmentId, requirement.id(), newVersion.jurisdictionId(), old.finding(), old.method(),
                             old.rationale(), old.evidence() == null ? null : old.evidence().spanId(), actor);
                     if (old.decision() != null) {
@@ -119,19 +132,20 @@ public class RerunChangeHandler implements JobHandler {
                     MappingProducer.Produced p = producer.produce(assessmentId, programId, requirement, basis, actor);
                     mappings.insertIfAbsent(tenantId, assessmentId, requirement.id(), newVersion.jurisdictionId(), p.finding(), p.method(),
                             p.rationale(), p.evidenceSpanId(), actor);
-                    oldMapping.ifPresent(old -> reviews.insert(tenantId, old.id(), ReviewKind.REOPENED,
+                    oldMapping.ifPresent(old -> reviews.insert(tenantId, old.mapping().id(), ReviewKind.REOPENED,
                             "Requirement " + requirement.ref() + " changed in " + newVersion.label(), null));
                     reevaluated++;
                 }
             }
         }
-        return Map.of("assessments", assessments, "carriedOver", carried, "reevaluated", reevaluated);
+        return Map.of("assessments", assessments, "carriedOver", carried, "reevaluated", reevaluated, "downgradedForWithdrawal", downgraded);
     }
 
     /** Re-verify each stale quote against the new course version's documents. */
     private Map<String, Object> rerunCourseVersion(ChangeEvent event) {
         CourseVersion newVersion = courses.findVersion(event.newId()).orElseThrow(() -> new PermanentJobFailure("New course version missing"));
-        String courseCode = courses.findById(newVersion.courseId()).map(c -> c.code()).orElse("course");
+        Course course = courses.findById(newVersion.courseId()).orElseThrow(() -> new PermanentJobFailure("Course missing"));
+        String courseCode = course.code();
         List<Document> newDocuments = documents.findByCourseVersion(newVersion.id());
         if (newDocuments.isEmpty()) {
             throw new PermanentJobFailure("The new course version has no documents yet");
@@ -140,12 +154,14 @@ public class RerunChangeHandler implements JobHandler {
         for (Document d : newDocuments) {
             pagesByDocument.put(d, documents.pages(d.id()));
         }
+        // A course an export withdrew is no evidence: nothing is re-cited, whatever its new documents say (AC-2b, D-660).
+        Map<Document, List<DocumentPage>> citable = course.withdrawn() != null ? Map.of() : pagesByDocument;
         UUID tenantId = TenantContext.require();
         int kept = 0;
         int returned = 0;
         for (Mapping mapping : mappings.findStaleCitingCourseVersion(event.oldId())) {
             boolean found = false;
-            for (var entry : pagesByDocument.entrySet()) {
+            for (var entry : citable.entrySet()) {
                 for (DocumentPage page : entry.getValue()) {
                     Optional<QuoteVerifier.Match> match = QuoteVerifier.find(page.text(), mapping.evidence().quote());
                     if (match.isPresent()) {
@@ -163,7 +179,9 @@ public class RerunChangeHandler implements JobHandler {
             if (found) {
                 kept++;
             } else {
-                String reason = "The quoted passage no longer appears in " + courseCode + " (" + newVersion.catalogYear() + "); the earlier evidence cited an outdated version";
+                String reason = course.withdrawn() != null
+                        ? "Cites " + courseCode + ", withdrawn by export " + course.withdrawn().exportId()
+                        : "The quoted passage no longer appears in " + courseCode + " (" + newVersion.catalogYear() + "); the earlier evidence cited an outdated version";
                 mappings.updateToMissing(mapping.id(), reason);
                 reviews.insert(tenantId, mapping.id(), ReviewKind.REOPENED, reason, null);
                 returned++;

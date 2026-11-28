@@ -7,6 +7,7 @@ import java.util.BitSet;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,11 @@ import java.util.stream.Collectors;
  * <p>Whatever is not recorded is {@link Tri#UNKNOWN}, never TRUE: a minimum, a member's credits, a course that no group
  * places, credits in two units (there is no conversion, D-587). The reasons come back with the answer so that a person
  * can see what to record. The class is pure: no database, no clock, no model (product rules 3 and 4).
+ *
+ * <p>A course that an academic export withdrew is not available (AC-2b, D-656): it is on no path, so a question about only
+ * withdrawn courses is FALSE, and it counts for nothing in the groups it is still a member of on record. A group that has
+ * lost members and can no longer be satisfied with those that remain breaks the pathway: every other question is then
+ * UNKNOWN, never TRUE, because the program no longer says how a graduate satisfies it.
  */
 public final class PathwayCoverage {
 
@@ -63,16 +69,46 @@ public final class PathwayCoverage {
         }
     }
 
+    /** The groups with the members that are available: the withdrawn ones are left out. */
     private final List<PathwayGroup> groups;
+    private final Set<UUID> withdrawn;
+    /** Why the pathway is broken, one reason per group that lost members and cannot be satisfied with the rest. */
+    private final List<String> broken;
 
     public PathwayCoverage(List<PathwayGroup> groups) {
-        this.groups = List.copyOf(groups);
+        Set<UUID> gone = new HashSet<>();
+        List<PathwayGroup> available = new ArrayList<>();
+        List<String> reasons = new ArrayList<>();
+        for (PathwayGroup group : groups) {
+            List<PathwayGroup.Member> remaining = group.members().stream().filter(m -> !m.withdrawn()).toList();
+            group.members().stream().filter(PathwayGroup.Member::withdrawn).forEach(m -> gone.add(m.courseId()));
+            PathwayGroup effective = new PathwayGroup(group.id(), group.label(), group.kind(), group.minCount(), group.minCredits(),
+                    remaining, group.citation());
+            available.add(effective);
+            if (remaining.size() < group.members().size() && satisfiable(effective).value() == Tri.FALSE) {
+                reasons.add(group.label() + ": "
+                        + group.members().stream().filter(PathwayGroup.Member::withdrawn).map(PathwayGroup.Member::code).collect(Collectors.joining(", "))
+                        + " withdrawn by an academic export, so the courses that remain no longer satisfy it");
+            }
+        }
+        this.groups = List.copyOf(available);
+        this.withdrawn = Set.copyOf(gone);
+        this.broken = List.copyOf(reasons);
+    }
+
+    /** The ids of the groups this answers for: the pathway as an assessment evaluated it (D-664). */
+    public List<UUID> groupIds() {
+        return groups.stream().map(PathwayGroup::id).toList();
     }
 
     /** TRUE when every valid path contains at least one of the courses; FALSE when some valid path contains none of them. */
-    public Verdict onEveryPath(Collection<Course> courses) {
+    public Verdict onEveryPath(Collection<Course> asked) {
+        List<Course> courses = notWithdrawn(asked);
         if (courses.isEmpty()) {
             return new Verdict(Tri.FALSE, List.of());
+        }
+        if (!broken.isEmpty()) {
+            return new Verdict(Tri.UNKNOWN, broken);
         }
         Set<UUID> chosen = ids(courses);
         Tri result = Tri.FALSE;
@@ -96,9 +132,13 @@ public final class PathwayCoverage {
     }
 
     /** TRUE when a valid path contains at least one of the courses; FALSE when no path does, or no path exists. */
-    public Verdict onSomePath(Collection<Course> courses) {
+    public Verdict onSomePath(Collection<Course> asked) {
+        List<Course> courses = notWithdrawn(asked);
         if (courses.isEmpty()) {
             return new Verdict(Tri.FALSE, List.of());
+        }
+        if (!broken.isEmpty()) {
+            return new Verdict(Tri.UNKNOWN, broken);
         }
         Set<UUID> chosen = ids(courses);
         boolean placed = groups.stream().anyMatch(g -> g.members().stream().anyMatch(m -> chosen.contains(m.courseId())));
@@ -286,6 +326,11 @@ public final class PathwayCoverage {
         Set<UUID> placed = groups.stream().flatMap(g -> g.members().stream()).map(PathwayGroup.Member::courseId).collect(Collectors.toSet());
         return courses.stream().filter(c -> !placed.contains(c.id())).map(c -> c.code() + " is not placed in a graduation group")
                 .distinct().toList();
+    }
+
+    /** The courses a withdrawal has not taken off every path. */
+    private List<Course> notWithdrawn(Collection<Course> courses) {
+        return courses.stream().filter(c -> !withdrawn.contains(c.id())).toList();
     }
 
     private static Set<UUID> ids(Collection<Course> courses) {

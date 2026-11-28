@@ -80,6 +80,8 @@ class SourceHealthApiTest extends AbstractRuleSourceTest {
         UUID stale = permitted("NM", newUrl("html"));
         checkMade(stale, 60, CheckOutcome.UNCHANGED);
 
+        UUID neverRead = permitted("WA", newUrl("html"));
+
         String disallowed = "https://" + FakeHostResolver.OTHER_PUBLIC_HOST + "/" + UUID.randomUUID() + ".html";
         fetcher.robots(disallowed, 200, "User-agent: *\nDisallow: /\n");
         UUID robots = permitted("OR", disallowed);
@@ -95,6 +97,20 @@ class SourceHealthApiTest extends AbstractRuleSourceTest {
         assertThat(healthOf(suspect)).isEqualTo("SUSPECT");
         assertThat(healthOf(stale)).as("its last good reading is 60 hours old and it is checked every 24").isEqualTo("STALE");
         assertThat(healthOf(robots)).isEqualTo("BLOCKED");
+        assertThat(healthOf(neverRead)).as("permitted and new, but never read").isEqualTo("STALE");
+        assertThat(listed(neverRead).get("lastSuccessAt").isNull()).isTrue();
+    }
+
+    @Test
+    void aSourceWhoseFirstCheckFailedIsStaleNotCurrent() {
+        String down = newUrl("html");
+        fetcher.reject(down, "The board's server is down");
+        UUID id = permitted("CO", down);
+
+        runner.runPending();
+
+        assertThat(listed(id).get("latestCheck").get("outcome").asString()).isEqualTo("FETCH_FAILED");
+        assertThat(healthOf(id)).isEqualTo("STALE");
     }
 
     @Test
@@ -120,7 +136,7 @@ class SourceHealthApiTest extends AbstractRuleSourceTest {
     @Test
     void theOverviewShowsSourceStaleOnlyForStatesWhoseSourceIsNotHealthy() {
         UUID program = fx.program(t, List.of("CA", "UT", "TX", "CO"));
-        permitted("CA", newUrl("html"));
+        checkMade(permitted("CA", newUrl("html")), 1, CheckOutcome.UNCHANGED);
         UUID aged = permitted("UT", newUrl("html"));
         checkMade(aged, 60, CheckOutcome.UNCHANGED);
         UUID oldAndPaused = permitted("CO", newUrl("html"));
@@ -138,9 +154,41 @@ class SourceHealthApiTest extends AbstractRuleSourceTest {
     }
 
     @Test
-    void anyUnhealthySourceOfTheStateIsEnough() {
+    void theOverviewShowsSourceStaleForAStateWhoseOnlySourceWasNeverRead() {
         UUID program = fx.program(t, List.of("CA"));
         permitted("CA", newUrl("html"));
+
+        assertThat(overviewRules(program).get("CA").get("sourceNotice").asString()).isEqualTo("Source stale");
+    }
+
+    @Test
+    void theOverviewNoticeAgreesWithTheListedHealthOfEachSource() {
+        List<String> states = List.of("CA", "UT", "CO", "NM", "WA", "TX");
+        UUID program = fx.program(t, states);
+        UUID read = permitted("CA", newUrl("html"));
+        checkMade(read, 1, CheckOutcome.UNCHANGED);
+        UUID aged = permitted("UT", newUrl("html"));
+        checkMade(aged, 60, CheckOutcome.UNCHANGED);
+        UUID neverRead = permitted("CO", newUrl("html"));
+        UUID failedFirst = permitted("NM", newUrl("html"));
+        checkMade(failedFirst, 1, CheckOutcome.FETCH_FAILED);
+        UUID unreviewed = register("WA", newUrl("html"));
+
+        var rules = overviewRules(program);
+
+        for (UUID id : List.of(read, aged, neverRead, failedFirst, unreviewed)) {
+            JsonNode source = listed(id);
+            boolean healthy = source.get("health").asString().equals("HEALTHY");
+            assertThat(rules.get(source.get("jurisdiction").asString()).get("sourceNotice").isNull())
+                    .as("%s is %s", source.get("jurisdiction").asString(), source.get("health").asString()).isEqualTo(healthy);
+        }
+        assertThat(rules.get("TX").get("sourceNotice").isNull()).as("no source").isTrue();
+    }
+
+    @Test
+    void anyUnhealthySourceOfTheStateIsEnough() {
+        UUID program = fx.program(t, List.of("CA"));
+        checkMade(permitted("CA", newUrl("html")), 1, CheckOutcome.UNCHANGED);
         assertThat(overviewRules(program).get("CA").get("sourceNotice").isNull()).isTrue();
 
         register("CA", newUrl("html"));

@@ -37,7 +37,8 @@ function roleWithArticle(role: unknown): string {
 const ref = (d: Record<string, unknown>): string => text(d, 'requirementRef') ?? 'a requirement';
 const email = (d: Record<string, unknown>): string => text(d, 'email') ?? 'a user';
 const withCount = (base: string, n: string | null): string => (n ? `${base} (${n})` : base);
-const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION';
+const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION' && d['kind'] !== 'PATHWAY';
+const isPathway = (d: Record<string, unknown>): boolean => d['kind'] === 'PATHWAY';
 
 const JOB_NOUN: Record<string, string> = {
   INGEST_DOCUMENT: 'reading a document',
@@ -115,6 +116,8 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   USER_DEACTIVATED: ({ actor, detail }) => `${actor} withdrew access for ${email(detail)}`,
   USER_REACTIVATED: ({ actor, detail }) => `${actor} restored access for ${email(detail)}`,
   PROGRAM_CREATED: ({ actor, detail }) => `${actor} created the program${text(detail, 'name') ? ` ${text(detail, 'name')}` : ''}`,
+  PROGRAM_JURISDICTION_ADDED: ({ actor, detail, jurisdictionName }) =>
+    text(detail, 'jurisdiction') ? `${actor} added ${jurisdictionName(text(detail, 'jurisdiction')!)} as a target state of a program` : `${actor} added a target state of a program`,
   COURSE_CREATED: ({ actor, detail }) => `${actor} added the course${text(detail, 'code') ? ` ${text(detail, 'code')}` : ''}`,
   COURSE_VERSION_ADDED: ({ actor, detail }) =>
     text(detail, 'catalogYear') ? `${actor} added catalog year ${text(detail, 'catalogYear')} of a course` : `${actor} added a course version`,
@@ -220,12 +223,14 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     return `${base}: broken${entry === null ? '' : ` at entry ${entry}`}`;
   },
   CHANGE_EVENT_CREATED: ({ actor, detail }) => {
-    const base = `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
+    const base = isPathway(detail) ? `${actor} recorded a pathway change` : `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
     const reopened = number(detail, 'reopenedDeterminations');
     return reopened ? `${base}, reopening ${count(reopened, 'signed determination')}` : base;
   },
-  CHANGE_RERUN_REQUESTED: ({ actor, detail }) =>
-    isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`,
+  CHANGE_RERUN_REQUESTED: ({ actor, detail }) => {
+    if (isPathway(detail)) { return `${actor} re-ran the assessment for a pathway change`; }
+    return isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`;
+  },
   CHANGE_RERUN: ({ actor, detail }) => {
     if (isRule(detail)) {
       const carried = number(detail, 'carriedOver');
@@ -272,6 +277,7 @@ export const ACTION_LABEL: Record<string, string> = {
   USER_DEACTIVATED: 'Access withdrawn',
   USER_REACTIVATED: 'Access restored',
   PROGRAM_CREATED: 'Program created',
+  PROGRAM_JURISDICTION_ADDED: 'Target state added',
   COURSE_CREATED: 'Course created',
   COURSE_VERSION_ADDED: 'Course version added',
   PATHWAY_GROUP_CREATED: 'Graduation group added',

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class MappingRepository {
 
-    private static final String SELECT = """
+    private static final String SELECT_TEMPLATE = """
             SELECT m.id, m.assessment_id, m.jurisdiction_id, j.code AS jurisdiction, r.rule_version_id,
                    r.id AS requirement_id, r.ref, r.title, r.text, r.type, r.numeric_field, r.numeric_operator, r.numeric_value,
                    m.finding, m.method, m.rationale, m.stale, m.evidence_span_id,
@@ -22,7 +22,7 @@ public class MappingRepository {
                    es.page_number, es.char_start, es.char_end, es.quote, dp.text_source, CAST(dp.ocr_confidence AS double precision) AS ocr_confidence,
                    le.kind AS decision_kind, le.note AS decision_note, le.user_id AS decision_user_id,
                    le.created_at AS decision_at, u.display_name AS decision_user_name,
-                   (SELECT count(*) FROM evidence_response er WHERE er.mapping_id = m.id) AS response_count
+                   (SELECT count(*) FROM evidence_response er WHERE er.mapping_id = m.id) AS response_count%s
             FROM mapping m
             JOIN jurisdiction j ON j.id = m.jurisdiction_id
             JOIN requirement r ON r.id = m.requirement_id
@@ -36,6 +36,19 @@ public class MappingRepository {
                 WHERE re.mapping_id = m.id ORDER BY re.created_at DESC, re.id DESC LIMIT 1) le ON true
             LEFT JOIN app_user u ON u.id = le.user_id
             """;
+
+    private static final String SELECT = SELECT_TEMPLATE.formatted("");
+
+    /**
+     * Whether an academic export withdrew what the mapping cites: its document, or the course of its document (AC-2b). Two
+     * lookups on {@code academic_tombstone_entity_idx} inside the statement that reads the mapping, so asking costs no
+     * statement. Only the re-run reads it: the list of an assessment is the hot read and does not need it.
+     */
+    private static final String SELECT_CARRYABLE = SELECT_TEMPLATE.formatted(", "
+            + "(SELECT t.export_id FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = es.document_id "
+            + "ORDER BY t.created_at LIMIT 1) AS document_withdrawn_by, "
+            + "(SELECT t.export_id FROM academic_tombstone t WHERE t.kind = 'COURSE' AND t.entity_id = c.id "
+            + "ORDER BY t.created_at LIMIT 1) AS course_withdrawn_by");
 
     /**
      * D-066: a mapping is "current" unless its rule version has a successor whose mappings already exist in
@@ -148,6 +161,27 @@ public class MappingRepository {
     }
 
     /** Lookup without the current-mappings filter, for change handling. */
+    /**
+     * A mapping that a re-run may carry to a new rule version, with the reason it must not be when an academic export has
+     * withdrawn what it cites: "Cites COUN 650, withdrawn by export e-2" for a course, the file name for a document alone
+     * (AC-2b, D-660). The reason is null when nothing withdrawn is cited.
+     */
+    public record Carryable(Mapping mapping, String withdrawalReason) {
+    }
+
+    public Optional<Carryable> findCarryable(UUID assessmentId, UUID requirementId) {
+        return jdbc.sql(SELECT_CARRYABLE + " WHERE m.assessment_id = :a AND m.requirement_id = :r")
+                .param("a", assessmentId).param("r", requirementId)
+                .query((rs, i) -> {
+                    Mapping mapping = ROW.mapRow(rs, i);
+                    String course = rs.getString("course_withdrawn_by");
+                    String document = rs.getString("document_withdrawn_by");
+                    String reason = course != null ? "Cites " + mapping.evidence().courseCode() + ", withdrawn by export " + course
+                            : document != null ? "Cites " + mapping.evidence().filename() + ", withdrawn by export " + document : null;
+                    return new Carryable(mapping, reason);
+                }).optional();
+    }
+
     public Optional<Mapping> findByAssessmentAndRequirement(UUID assessmentId, UUID requirementId) {
         return jdbc.sql(SELECT + " WHERE m.assessment_id = :a AND m.requirement_id = :r")
                 .param("a", assessmentId).param("r", requirementId).query(ROW).optional();

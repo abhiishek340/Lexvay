@@ -73,7 +73,7 @@ class SourceGovernanceApiTest extends AbstractRuleSourceTest {
         assertThat(governance.get("accessStatus").asString()).isEqualTo("PERMITTED");
         assertThat(governance.get("accessNote").asString()).startsWith("Terms read").endsWith("/rules/.");
         assertThat(governance.get("ownerUserId").asString()).isEqualTo(t.reviewer().id().toString());
-        assertThat(listed(id).get("health").asString()).isEqualTo("HEALTHY");
+        assertThat(listed(id).get("health").asString()).as("permitted now, but nothing has been read").isEqualTo("STALE");
 
         var entry = inTenant(() -> audit.forEntity(id)).stream().filter(e -> e.action().equals("RULE_SOURCE_GOVERNANCE_CHANGED")).findFirst().orElseThrow();
         assertThat(entry.userId()).isEqualTo(t.admin().id());

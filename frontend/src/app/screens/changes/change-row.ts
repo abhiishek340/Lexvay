@@ -6,7 +6,7 @@ import { rerunBlocker } from './change-rules';
 export interface ChangeRow {
   id: string;
   event: ChangeEvent;
-  /** The sentence's subject, set in 500: "Colorado rules", "COUN 625". */
+  /** The sentence's subject, set in 500: "Colorado rules", "COUN 625", "M.S. Counseling". */
   subject: string;
   /** The sentence after its subject: " changed from 2026 to 2026 revision 2". */
   rest: string;
@@ -17,7 +17,7 @@ export interface ChangeRow {
   toFull: string;
   versionNoun: string;
   open: boolean;
-  /** "Re-run assessment" or "Re-run matching". */
+  /** "Re-run assessment" or "Re-run matching" (CHANGE_KIND). */
   action: string;
   /** Why the action cannot run yet; null when it can (or the change is handled). */
   blocker: string | null;
@@ -76,6 +76,22 @@ export function changeRow(e: ChangeEvent, jurisdictionName: (code: string) => st
       ...base, subject, rest: diff ? ` changed from ${diff.from} to ${diff.to}` : ' have a new version',
       name: `${subject}, ${diff?.added || 'new version'}`,
       fromFull: e.oldLabel ?? 'Previous rule version', toFull: e.newLabel ?? 'New rule version', versionNoun: 'Rule version',
+    };
+  }
+  if (e.kind === 'PATHWAY') {
+    const subject = e.programName ?? 'A program';
+    const label = e.groupLabel ?? 'A group';
+    if (e.pathwayChange === 'COURSE_ADDED') {
+      const what = `${label}, ${e.addedCourses ?? 'a course'}`;
+      return {
+        ...base, subject, rest: ` pathway changed: ${what} added`, name: `${subject} pathway, ${what} added`,
+        fromFull: label, toFull: `${what} added`, versionNoun: 'Pathway group',
+      };
+    }
+    const change = e.pathwayChange === 'RETIRED' ? 'retired' : 'added';
+    return {
+      ...base, subject, rest: ` pathway changed: ${label} ${change}`, name: `${subject} pathway, ${label} ${change}`,
+      fromFull: change === 'added' ? 'Not in the pathway' : label, toFull: change === 'added' ? label : 'Retired', versionNoun: 'Pathway group',
     };
   }
   const subject = e.courseCode ?? 'A course';

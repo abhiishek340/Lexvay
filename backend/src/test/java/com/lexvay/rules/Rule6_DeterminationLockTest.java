@@ -30,8 +30,12 @@ class Rule6_DeterminationLockTest extends AbstractAssessmentTest {
                 "SELECT rule_version_id, versions_hash FROM determination WHERE id = :id").param("id", id).query().singleRow());
         List<UUID> courseVersions = TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
                 "SELECT course_version_id FROM determination_course_version WHERE determination_id = :id").param("id", id).query(UUID.class).list());
+        List<UUID> pathwayGroups = TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
+                "SELECT pathway_group_id FROM determination_pathway_group WHERE determination_id = :id").param("id", id).query(UUID.class).list());
         assertThat(courseVersions).hasSize(2);
-        assertThat(VersionsHash.compute((UUID) row.get("rule_version_id"), courseVersions)).isEqualTo(row.get("versions_hash"));
+        assertThat(pathwayGroups).as("the groups the determination was assessed against").containsExactlyInAnyOrderElementsOf(fx.pathwayGroupIds(t, s.programId()))
+                .isNotEmpty();
+        assertThat(VersionsHash.compute((UUID) row.get("rule_version_id"), courseVersions, pathwayGroups)).isEqualTo(row.get("versions_hash"));
 
         assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
                 "UPDATE determination SET outcome = 'DOES_NOT_MEET' WHERE id = :id").param("id", id).update()))
@@ -41,6 +45,9 @@ class Rule6_DeterminationLockTest extends AbstractAssessmentTest {
                 .hasMessageContaining("only status may change");
         assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
                 "DELETE FROM determination_course_version WHERE determination_id = :id").param("id", id).update()))
+                .hasMessageContaining("immutable");
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
+                "DELETE FROM determination_pathway_group WHERE determination_id = :id").param("id", id).update()))
                 .hasMessageContaining("immutable");
         assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql(
                 "DELETE FROM determination WHERE id = :id").param("id", id).update()))

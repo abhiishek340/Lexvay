@@ -12,11 +12,13 @@ import org.springframework.stereotype.Repository;
 public class ChangeEventRepository {
 
     /**
-     * Change event {@code ce} touches program {@code p}: a new version of one of its courses ({@code c}), or a
-     * new rule version ({@code rn}) for one of its target jurisdictions and its license type.
+     * Change event {@code ce} touches program {@code p}: a new version of one of its courses ({@code c}), a
+     * new rule version ({@code rn}) for one of its target jurisdictions and its license type, or a pathway group of
+     * it ({@code pg}) that was added or retired.
      */
     public static final String AFFECTS_PROGRAM = """
             ((ce.kind = 'COURSE_VERSION' AND c.program_id = p.id)
+             OR (ce.kind = 'PATHWAY' AND pg.program_id = p.id)
              OR (ce.kind = 'RULE_VERSION' AND rn.license_type = p.license_type
                  AND rn.jurisdiction_id IN (SELECT pj.jurisdiction_id FROM program_jurisdiction pj WHERE pj.program_id = p.id)))
             """;
@@ -31,6 +33,8 @@ public class ChangeEventRepository {
             ChangeStatus.valueOf(rs.getString("status")), rs.getObject("created_at", java.time.OffsetDateTime.class),
             rs.getString("jurisdiction"), rs.getString("old_label"), rs.getString("new_label"), rs.getBoolean("approved"),
             rs.getString("course_code"), rs.getString("old_year"), rs.getString("new_year"), rs.getBoolean("has_doc"),
+            rs.getObject("program_id", UUID.class), rs.getString("program_name"), rs.getString("group_label"), rs.getString("added_courses"),
+            rs.getString("pathway_change") == null ? null : PathwayChange.valueOf(rs.getString("pathway_change")),
             List.of((UUID[]) rs.getArray("reopened").getArray()));
 
     private final JdbcClient jdbc;
@@ -43,6 +47,16 @@ public class ChangeEventRepository {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO change_event (id, tenant_id, kind, old_id, new_id, created_by) VALUES (:id, :tenantId, :kind, :oldId, :newId, :createdBy)")
                 .param("id", id).param("tenantId", tenantId).param("kind", kind.name()).param("oldId", oldId).param("newId", newId)
+                .param("createdBy", createdBy).update();
+        return id;
+    }
+
+    /** The event of a pathway group that was added or retired; both ids name the group (V032). */
+    public UUID insertPathway(UUID tenantId, UUID groupId, PathwayChange change, UUID createdBy) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO change_event (id, tenant_id, kind, old_id, new_id, pathway_change, created_by) "
+                        + "VALUES (:id, :tenantId, 'PATHWAY', :groupId, :groupId, :change, :createdBy)")
+                .param("id", id).param("tenantId", tenantId).param("groupId", groupId).param("change", change.name())
                 .param("createdBy", createdBy).update();
         return id;
     }
@@ -79,13 +93,22 @@ public class ChangeEventRepository {
                        c.code AS course_code, co.catalog_year AS old_year, cn.catalog_year AS new_year,
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
                                WHERE d.course_version_id = cn.id) AS has_doc,
+                       pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change,
+                       (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
+                        WHERE ce.pathway_change = 'COURSE_ADDED' AND m.group_id = pg.id
+                          AND NOT EXISTS (SELECT 1 FROM pathway_group_course o WHERE o.group_id = pg.replaces_group_id AND o.course_id = m.course_id)) AS added_courses,
                        ARRAY(SELECT r.id FROM (
                                  SELECT d.id, d.signed_at FROM determination d
                                  WHERE ce.kind = 'RULE_VERSION' AND d.rule_version_id = ce.old_id AND d.status = 'REOPENED'
                                  UNION ALL
                                  SELECT d.id, d.signed_at FROM determination d
                                  JOIN determination_course_version dcv ON dcv.determination_id = d.id
-                                 WHERE ce.kind = 'COURSE_VERSION' AND dcv.course_version_id = ce.old_id AND d.status = 'REOPENED') r
+                                 WHERE ce.kind = 'COURSE_VERSION' AND dcv.course_version_id = ce.old_id AND d.status = 'REOPENED'
+                                 UNION ALL
+                                 SELECT d.id, d.signed_at FROM determination d
+                                 WHERE ce.kind = 'PATHWAY' AND d.program_id = pg.program_id AND d.status = 'REOPENED'
+                                   AND EXISTS (SELECT 1 FROM audit_log a WHERE a.entity_id = d.id AND a.action = 'DETERMINATION_REOPENED'
+                                               AND a.detail ->> 'changeEventId' = CAST(ce.id AS text))) r
                              ORDER BY r.signed_at) AS reopened
                 FROM change_event ce
                 LEFT JOIN rule_version ro ON ce.kind = 'RULE_VERSION' AND ro.id = ce.old_id
@@ -94,6 +117,8 @@ public class ChangeEventRepository {
                 LEFT JOIN course_version co ON ce.kind = 'COURSE_VERSION' AND co.id = ce.old_id
                 LEFT JOIN course_version cn ON ce.kind = 'COURSE_VERSION' AND cn.id = ce.new_id
                 LEFT JOIN course c ON c.id = cn.course_id
+                LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
+                LEFT JOIN program pr ON pr.id = pg.program_id
                 """ + where + " ORDER BY ce.created_at DESC, ce.id DESC");
         params.forEach(spec::param);
         return spec.query(VIEW).list();

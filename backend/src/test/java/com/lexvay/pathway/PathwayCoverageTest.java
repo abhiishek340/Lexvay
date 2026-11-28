@@ -284,4 +284,58 @@ class PathwayCoverageTest {
         assertThat(Tri.UNKNOWN.and(Tri.TRUE)).isEqualTo(Tri.UNKNOWN);
         assertThat(Tri.TRUE.and(Tri.TRUE)).isEqualTo(Tri.TRUE);
     }
+
+    /** The course as a group still lists it after an export withdrew it. */
+    static PathwayGroup.Member withdrawn(PathwayGroup.Member m) {
+        return new PathwayGroup.Member(m.courseId(), m.code(), m.title(), m.credits(), m.creditUnit(), "export-2");
+    }
+
+    @Test
+    void aWithdrawnCourseIsOnNoPath() {
+        var pathway = of(allOf("Required courses", A, withdrawn(B)), chooseCount("Electives", 1, C, D));
+
+        var verdict = pathway.onEveryPath(List.of(ref(B)));
+
+        assertThat(verdict.value()).isEqualTo(Tri.FALSE);
+        assertThat(verdict.unknowns()).isEmpty();
+        assertThat(pathway.onSomePath(List.of(ref(B))).value()).isEqualTo(Tri.FALSE);
+        assertThat(pathway.onEveryPath(List.of(ref(B), ref(A))).value()).as("a course that is available still decides").isEqualTo(Tri.TRUE);
+    }
+
+    @Test
+    void aWithdrawnCourseCountsForNothingInItsGroup() {
+        var pathway = of(chooseCount("Electives", 2, B, C, withdrawn(D)));
+
+        assertThat(pathway.onEveryPath(List.of(ref(B))).value()).as("two of the two that remain are asked for").isEqualTo(Tri.TRUE);
+        assertThat(pathway.minimumCredits().credits()).isEqualByComparingTo("6");
+    }
+
+    @Test
+    void aGroupThatFallsBelowItsMinimumBreaksThePathwayAndNothingIsTrue() {
+        var pathway = of(allOf("Required courses", A), chooseCount("Electives: choose 2", 2, B, withdrawn(C)));
+
+        var required = pathway.onEveryPath(List.of(ref(A)));
+        var elective = pathway.onEveryPath(List.of(ref(B)));
+
+        assertThat(required.value()).as("TRUE before the withdrawal").isEqualTo(Tri.UNKNOWN);
+        assertThat(required.unknowns()).singleElement().asString().contains("Electives: choose 2").contains("COUN 655").contains("withdrawn");
+        assertThat(elective.value()).isEqualTo(Tri.UNKNOWN);
+        assertThat(pathway.onSomePath(List.of(ref(A))).value()).isEqualTo(Tri.UNKNOWN);
+        assertThat(pathway.minimumCredits().known()).isFalse();
+    }
+
+    @Test
+    void aGroupThatStillCanBeSatisfiedIsEvaluatedOnWhatRemains() {
+        var pathway = of(allOf("Required courses", A), chooseCount("Electives: choose 1", 1, B, C, withdrawn(D)));
+
+        assertThat(pathway.onEveryPath(List.of(ref(A))).value()).isEqualTo(Tri.TRUE);
+        assertThat(pathway.onEveryPath(List.of(ref(B))).value()).isEqualTo(Tri.FALSE);
+    }
+
+    @Test
+    void aCreditsGroupThatFallsShortAfterAWithdrawalBreaksThePathway() {
+        var pathway = of(chooseCredits("Electives: 6 credits", "6", B, withdrawn(C)));
+
+        assertThat(pathway.onEveryPath(List.of(ref(B))).value()).isEqualTo(Tri.UNKNOWN);
+    }
 }
