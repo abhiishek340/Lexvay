@@ -3,6 +3,7 @@ package com.lexvay.pathway;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lexvay.program.CreditUnit;
+import com.lexvay.program.Withdrawal;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -287,7 +288,7 @@ class PathwayCoverageTest {
 
     /** The course as a group still lists it after an export withdrew it. */
     static PathwayGroup.Member withdrawn(PathwayGroup.Member m) {
-        return new PathwayGroup.Member(m.courseId(), m.code(), m.title(), m.credits(), m.creditUnit(), "export-2");
+        return new PathwayGroup.Member(m.courseId(), m.code(), m.title(), m.credits(), m.creditUnit(), new Withdrawal("export-2", java.time.OffsetDateTime.parse("2026-11-28T12:00:00Z")));
     }
 
     @Test

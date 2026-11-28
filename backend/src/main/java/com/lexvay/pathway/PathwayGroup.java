@@ -1,6 +1,7 @@
 package com.lexvay.pathway;
 
 import com.lexvay.program.CreditUnit;
+import com.lexvay.program.Withdrawal;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -15,17 +16,13 @@ public record PathwayGroup(UUID id, String label, GroupKind kind, Integer minCou
                            List<Member> members, Citation citation) {
 
     /**
-     * A course of the group. {@code credits} is null when unknown. {@code withdrawnBy} is the id of the academic export that
-     * withdrew the course, null otherwise: a withdrawn course stays a member on record and counts for nothing (AC-2b, D-656).
+     * A course of the group. {@code credits} is null when unknown. {@code withdrawn} says which academic export withdrew
+     * the course and when, null otherwise: a withdrawn course stays a member on record and counts for nothing (AC-2b, D-656).
      */
-    public record Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit, String withdrawnBy) {
+    public record Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit, Withdrawal withdrawn) {
 
         public Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit) {
             this(courseId, code, title, credits, creditUnit, null);
-        }
-
-        public boolean withdrawn() {
-            return withdrawnBy != null;
         }
     }
 

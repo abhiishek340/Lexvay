@@ -27,6 +27,9 @@ application `Clock` and computes it in the row mapper, so no caller can forget i
 so a list is still one statement however many records it holds. `external_ref_entity_idx (tenant_id, kind, entity_id, seq)` (V034)
 serves it; the unique index of V029 starts with the source and cannot. The single document view used to ask the tombstone in a
 statement of its own; `DocumentRepository.provenance` now reads the withdrawal and the origin together, in one statement.
+The pathway view's member carries `withdrawn: { exportId, at } | null` too, which UX-2 found missing: the pathway statement already
+read the course's oldest tombstone for `PathwayGroup.Member.withdrawnBy`, so it now returns the export and the time together
+(`PathwayGroup.Member.withdrawn`, a `Withdrawal`) and `PathwayView.Member` passes it on; no statement is added.
 
 **D-682 — The sync id is chosen before the export is applied.** `SyncAcademicSourceHandler` generates the id, passes it down to
 `ExportApplier` and `SyncRefs`, and `AcademicSyncRepository.insert` takes it instead of returning one. An export that is already the
