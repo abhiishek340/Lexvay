@@ -1,13 +1,37 @@
 import { formatDate } from '@angular/common';
 import { Params } from '@angular/router';
-import { AssessmentView, Determination, JurisdictionSummary, Outcome, Program, RuleVersionView, WorkItem, WorkQueueKind } from '../../core/models';
+import { AssessmentView, Determination, JurisdictionSummary, Outcome, Program, RuleStanding, RuleVersionView, WorkItem, WorkQueueKind } from '../../core/models';
 import { JurisdictionState, jurisdictionRows, overviewCounts } from '../../core/overview';
 import { comparableVersions } from '../../core/rules';
 import { WorkItemView, workItemView } from '../../core/work-queue';
 import { MeterSegment } from '../../ui/meter';
+import { MarkTone, Status } from '../../ui/status-mark';
 
 /** A link to another screen: where it goes and the words on it. */
 export interface ScreenLink { readonly label: string; readonly commands: readonly unknown[]; readonly queryParams?: Params }
+
+/**
+ * A quiet line under a state's rules (UX-1): no rule in force (a `missing` mark: the assessment does not run for the
+ * state), an upcoming rule, or a stale source, which links to the state's sources. A mark and words, never a banner.
+ */
+export interface RuleNotice { readonly mark: Status; readonly tone: MarkTone; readonly text: string; readonly link: ScreenLink | null }
+
+/** The notices of one state's rule standing, in that order. */
+export function ruleNotices(standing: RuleStanding | undefined, programId: string): RuleNotice[] {
+  if (!standing) { return []; }
+  const notices: RuleNotice[] = [];
+  if (standing.noRuleInForce) {
+    notices.push({ mark: 'EVIDENCE_MISSING', tone: 'missing', text: `${standing.noRuleInForce}: the assessment does not run for this state`, link: null });
+  }
+  if (standing.upcomingNotice) { notices.push({ mark: 'EVIDENCE_REQUESTED', tone: 'neutral', text: standing.upcomingNotice, link: null }); }
+  if (standing.sourceNotice) {
+    notices.push({
+      mark: 'OUTDATED', tone: 'neutral', text: standing.sourceNotice,
+      link: { label: standing.sourceNotice, commands: ['/programs', programId, 'rules', 'sources'], queryParams: { state: standing.jurisdiction } },
+    });
+  }
+  return notices;
+}
 
 /** A state's current signature, as its row shows it. */
 export interface Signature { readonly outcome: Outcome; readonly signer: string; readonly signedAt: string }
@@ -21,8 +45,9 @@ export interface StateRow {
   readonly code: string;
   readonly name: string;
   readonly stage: JurisdictionState;
-  /** The rule version: the one signed, else the newest approved for the program's license; null when there is none. */
+  /** The rule version: the one signed, else the one in force today, else (without a standing) the newest approved; null when there is none. */
   readonly rules: string | null;
+  readonly notices: readonly RuleNotice[];
   readonly decided: number;
   readonly total: number;
   readonly meter: readonly MeterSegment[];
@@ -38,8 +63,14 @@ export interface StateRow {
 
 const percent = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 100) : 0);
 
-function rulesLabel(program: Program, code: string, signed: Determination | null, versions: readonly RuleVersionView[]): string | null {
-  return signed?.ruleVersionLabel ?? comparableVersions(versions, code, program.licenseType, null)[0]?.label ?? null;
+/**
+ * The rule a state's row names: the version its signature rests on; else the one in force today by the overview's
+ * standing (none when no rule is in force, which its notice says); else, without a standing, the newest approved one.
+ */
+function rulesLabel(program: Program, code: string, signed: Determination | null, versions: readonly RuleVersionView[], standing: RuleStanding | undefined): string | null {
+  if (signed) { return signed.ruleVersionLabel; }
+  if (standing) { return standing.inForce?.label ?? null; }
+  return comparableVersions(versions, code, program.licenseType, null)[0]?.label ?? null;
 }
 
 function progressOf(s: JurisdictionSummary | null): Pick<StateRow, 'decided' | 'total' | 'meter' | 'progress' | 'foundPercent'> {
@@ -54,8 +85,9 @@ function progressOf(s: JurisdictionSummary | null): Pick<StateRow, 'decided' | '
 
 /** The program's target states in its own order, as rows of the States table. */
 export function stateRows(program: Program, assessment: AssessmentView | null, determinations: Determination[], versions: readonly RuleVersionView[],
-  signer: boolean, name: (code: string) => string): StateRow[] {
+  standings: readonly RuleStanding[], signer: boolean, name: (code: string) => string): StateRow[] {
   return jurisdictionRows(program, assessment, determinations).map((row) => {
+    const standing = standings.find((s) => s.jurisdiction === row.code);
     const at = { jurisdiction: row.code };
     const review: ScreenLink = { label: 'Review', commands: ['/programs', program.id, 'review'], queryParams: at };
     const signed = row.signed;
@@ -63,7 +95,8 @@ export function stateRows(program: Program, assessment: AssessmentView | null, d
       : row.state === 'READY' ? (signer ? { ...review, label: 'Sign' } : review)
       : row.state === 'IN_REVIEW' ? review : null;
     return {
-      code: row.code, name: name(row.code), stage: row.state, rules: rulesLabel(program, row.code, signed, versions), ...progressOf(row.summary),
+      code: row.code, name: name(row.code), stage: row.state, rules: rulesLabel(program, row.code, signed, versions, standing),
+      notices: ruleNotices(standing, program.id), ...progressOf(row.summary),
       signature: signed ? { outcome: signed.outcome, signer: signed.signedByName, signedAt: signed.signedAt } : null,
       determination: signed ? `Signed by ${signed.signedByName}, ${formatDate(signed.signedAt, 'd MMM', 'en-US')}`
         : row.reopened ? 'Reopened, not signed' : 'Not signed',

@@ -42,13 +42,18 @@ export function groupRuleVersions(all: readonly RuleVersionView[], targets: read
     rows.push({ view, status: ruleVersionStatus(view, all) });
     byCode.set(view.jurisdiction, rows);
   }
-  const others = [...byCode.keys()].filter((code) => !targets.includes(code)).sort();
-  return [...targets.filter((code) => byCode.has(code)), ...others].map((code) => ({
+  return stateOrder(byCode.keys(), targets).map((code) => ({
     code,
     name: name(code),
     target: targets.includes(code),
     rows: byCode.get(code)!.sort(newestFirst),
   }));
+}
+
+/** The order every list of states follows: the program's target states in the program's order, then the others by code. */
+export function stateOrder(codes: Iterable<string>, targets: readonly string[]): string[] {
+  const present = new Set(codes);
+  return [...targets.filter((code) => present.has(code)), ...[...present].filter((code) => !targets.includes(code)).sort()];
 }
 
 /** Newest effective date first; a version with no recorded date has none to compare and comes before the dated ones. */

@@ -8,6 +8,7 @@ import { REQUESTS_ICONS } from '../screens/requests/requests';
 import { REPORT_CHECK_ICONS } from '../screens/report/report-check-dialog';
 import { REVIEW_ICONS } from '../screens/review/review';
 import { RULES_ICONS } from '../screens/rules/rules';
+import { SOURCES_ICONS } from '../screens/rules/sources/sources';
 import { PROGRAM_SETUP_ICONS } from '../screens/program-setup/program-setup';
 import { SETUP_ICONS } from '../screens/setup/setup';
 import { WORK_QUEUE_ICONS } from '../shell/work-queue-menu';
@@ -42,6 +43,7 @@ const UNITS: Unit[] = [
   { name: 'coverage', entries: ['screens/coverage/coverage.ts'], registered: {} },
   { name: 'requests', entries: ['screens/requests/requests.ts'], registered: REQUESTS_ICONS },
   { name: 'rules', entries: ['screens/rules/rules.ts'], registered: RULES_ICONS },
+  { name: 'rule sources', entries: ['screens/rules/sources/sources.ts'], registered: SOURCES_ICONS },
   { name: 'program setup', entries: ['screens/program-setup/program-setup.ts'], registered: PROGRAM_SETUP_ICONS },
   { name: 'register', entries: ['screens/register/register.ts'], registered: REGISTER_ICONS },
   { name: 'audit', entries: ['screens/audit/audit.ts'], registered: AUDIT_ICONS },

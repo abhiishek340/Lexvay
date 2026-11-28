@@ -1,0 +1,115 @@
+:host { display: block; }
+.lx-sources { display: block; }
+.lx-error { display: block; margin-top: 16px; }
+:host ::ng-deep .lx-panels.p-tabpanels { padding: 0; background: transparent; }
+
+/* The states as a filter row on the table's top edge: it has no hairline of its own, the table's header rule is the line. */
+.lx-state-filter { display: block; margin-top: 24px; }
+:host ::ng-deep .lx-state-filter .p-tablist { border-width: 0; }
+
+/*
+ * The sources: one hairline table, a group per state under a meta heading. The label is the disclosure: a caret that
+ * turns down when the row is open, then the label. Columns after it are plain text; the host in Plex Mono.
+ */
+.lx-source-table { table-layout: auto; }
+.lx-source-table thead th:first-child { padding-left: 24px; }
+.lx-group-row th {
+  height: 40px; padding: 16px 0 0; vertical-align: bottom; border-bottom-color: var(--p-lx-line);
+  font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2);
+}
+.lx-source-row { transition: background-color var(--lx-t-fast) var(--lx-ease); }
+.lx-source-row:hover { background: var(--p-lx-sunken); }
+.lx-source-row.lx-open > * { border-bottom-color: transparent; }
+.lx-source-label { width: 32%; }
+.lx-disclose {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 0; border: 0; background: none;
+  font: inherit; font-weight: 500; color: var(--p-lx-ink); text-align: left; cursor: pointer;
+}
+.lx-disclose:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; border-radius: 2px; }
+.lx-label-text { overflow-wrap: anywhere; }
+.lx-caret { flex: none; color: var(--p-lx-ink-2); transform: rotate(-90deg); transition: transform var(--lx-t) var(--lx-ease); }
+.lx-disclose[aria-expanded='true'] .lx-caret { transform: none; }
+.lx-host a { line-height: 20px; overflow-wrap: anywhere; }
+.lx-class, .lx-next { white-space: nowrap; }
+.lx-last-check { flex-wrap: wrap; row-gap: 0; }
+
+/* A source just added fades in once, without rising; under reduced motion it is simply there. */
+.lx-added { animation: lx-fade-in 160ms var(--lx-ease) both; }
+@keyframes lx-fade-in { from { opacity: 0; } }
+
+/*
+ * The open row's detail, aligned with the label's text: its actions, then governance and the last checks side by side,
+ * divided by space only. It ends on the row's own hairline.
+ */
+.lx-detail-row > td { height: auto; padding: 4px 0 24px 24px; }
+.lx-detail { display: flex; flex-direction: column; gap: 16px; }
+.lx-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lx-unreviewed { margin-left: 4px; }
+.lx-detail-columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+
+.lx-governance { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; font-size: 13px; line-height: 20px; }
+.lx-governance div { display: contents; }
+.lx-governance dt { color: var(--p-lx-ink-2); }
+.lx-governance dd { min-width: 0; overflow-wrap: anywhere; }
+.lx-governance .lx-mono { line-height: 20px; }
+.lx-list { display: flex; flex-direction: column; }
+.lx-note { display: block; margin-top: 4px; color: var(--p-lx-ink-2); }
+
+.lx-history-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lx-history-title { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-history { list-style: none; padding: 0; border-top: 1px solid var(--p-lx-line); }
+.lx-check {
+  display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 9.5rem; align-items: center; gap: 12px;
+  min-height: 32px; padding: 6px 0; box-sizing: border-box; border-bottom: 1px solid var(--p-lx-line); font-size: 13px; line-height: 20px;
+}
+.lx-check-time, .lx-check-status { color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lx-check-outcome { overflow-wrap: anywhere; }
+.lx-check-hash { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.lx-copy {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--lx-r-control);
+  background: transparent; color: var(--p-lx-ink-2); cursor: pointer; transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease);
+}
+.lx-copy:hover { background: var(--p-lx-sunken); color: var(--p-lx-ink); }
+.lx-copy:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; }
+.lx-no-checks { font-size: 13px; line-height: 20px; }
+.lx-history-loading { display: flex; flex-direction: column; gap: 8px; }
+
+.lx-technical summary { cursor: pointer; width: max-content; max-width: 100%; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--p-lx-ink-2); }
+.lx-technical p { margin-top: 8px; padding: 8px 12px; background: var(--p-lx-sunken); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+
+.lx-loading { display: flex; flex-direction: column; gap: 1px; margin-top: 24px; }
+
+/* Under 1024 px governance sits above the checks. */
+@media (max-width: 1023px) {
+  .lx-detail-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+
+/* Under 720 px each source is a block: the label, its health, the host and class, then when it was and will be checked. */
+@media (max-width: 719px) {
+  .lx-source-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lx-source-table, .lx-source-table tbody { display: block; }
+  .lx-source-table tbody:first-of-type { border-top: 1px solid var(--p-lx-line-strong); }
+  .lx-group-row { display: block; }
+  .lx-group-row th { display: block; height: auto; padding: 16px 0 8px; }
+  .lx-source-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 8px 0 12px; border-bottom: 1px solid var(--p-lx-line);
+    grid-template-areas: 'label label' 'health health' 'host class' 'last next';
+  }
+  .lx-source-row.lx-open { border-bottom-color: transparent; }
+  .lx-source-table .lx-source-row > * { height: auto; padding: 0; border: 0; }
+  .lx-source-table .lx-source-row > :is(.lx-health, .lx-host, .lx-last) { padding-left: 24px; }
+  .lx-source-label { grid-area: label; width: auto; }
+  .lx-health { grid-area: health; }
+  .lx-host { grid-area: host; }
+  .lx-class { grid-area: class; text-align: right; }
+  .lx-last { grid-area: last; }
+  .lx-next { grid-area: next; text-align: right; }
+  .lx-class, .lx-last, .lx-next { font-size: 13px; color: var(--p-lx-ink-2); }
+  .lx-detail-row { display: block; border-bottom: 1px solid var(--p-lx-line); }
+  .lx-detail-row > td { display: block; padding: 0 0 16px 24px; border: 0; }
+  .lx-check { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'time hash' 'outcome status'; gap: 2px 12px; }
+  .lx-check-time { grid-area: time; }
+  .lx-check-outcome { grid-area: outcome; }
+  .lx-check-status { grid-area: status; text-align: right; }
+  .lx-check-hash { grid-area: hash; }
+}

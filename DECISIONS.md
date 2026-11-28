@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2; later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2; later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -5861,3 +5861,148 @@ row-level security (`Rule7_AcademicIsolationTest`) and `forbid_change()` or the 
 Not done, on purpose: a screen (a later item), conditional GET or change detection by file time (the manifest is small and
 the checkpoint decides), resuming a transfer, encrypted private keys, `known_hosts` files, host key rotation (a new fingerprint
 is a new source, D-598), and the pathway or assessment treatment of a withdrawn record (D-604).
+
+# UX-1 — Source health, legal status and the change queue in v3 (D-631 to D-640)
+
+**D-631 — Sources is the second view of the Rules workspace, with its own address and chunk.** `/programs/:id/rules/sources`
+is a lazy route (`screens/rules/sources/sources.routes.ts`, chunk `sources-routes`) declared before the rules matcher,
+which would otherwise read "sources" as a rule version id (`app.routes.spec.ts` proves the order). Both views keep the
+title "Rules" and show the views as an underlined link row under it (`RulesViews`: Versions, Sources, `aria-current` on
+the one shown), on the hairline where each view's content starts. Links rather than tabs: each view has its own address,
+history entry and document title ("Rule sources · Lexvay"). The states are a filter tab row with counts above the table
+("All states 1", then every target state in the program's order, then any other state that has a source), the shared
+`StateTabs` with a plain count: `StateProgress.total` may now be null and the tab then shows "2" instead of "2 of 8". The
+filter lives in `?state=CO`, so the overview's "Source stale" opens the view on its state. The filter row has no hairline
+of its own; the table's header rule is the line under it. Rejected: two stacked hairline rows (views and states), which
+read as three rules in 100 px; a state select in the title row (DESIGN.md filters are text tab rows).
+
+**D-632 — One hairline table, grouped by state, the label as the disclosure; actions live in the open row.** Under "All
+states" each state is a `tbody` under a meta heading row (`th scope="rowgroup"`), in the order of the state tabs; paused
+sources come last in their group, each part by label (`groupSources`, `stateOrder` shared with the Versions list). The
+label is a `button` with `aria-expanded` and a leading caret that turns down, so the label text aligns at 24 px with the
+header "Source" and the detail below. Columns: label, host (Plex Mono, `target="_blank" rel="noopener noreferrer"` and
+"(opens in a new tab)"), class, health, last check, next check. Check now, Pause or Resume and Edit governance are
+secondary buttons at the top of the open row, not row actions: a row has one text action at most (DESIGN.md), and a
+contributor's row has none. The open row shows governance (a definition list) beside the last 20 checks (a hairline
+list), one column under 1024 px; under 720 px each source is a block (label, health, host and class, last and next).
+
+**D-633 — The rule source calls load with the Sources chunk.** The six `/rule-sources` calls are `core/rule-sources-api.ts`
+(`RuleSourcesApi`, as thin as `ApiService`, `providedIn: 'root'` but imported only by the Sources chunk), and the
+problem-to-field lookup the four dialogs share is `core/problem-field.ts`, apart from `problem.ts` which the shell
+imports. With both in `ApiService`/`problem.ts` the initial bundle grew by 1 037 bytes; now it grows by 435 bytes (main
+582 341 to 582 776 raw: the route, `recordRuleStatus`, `ProgramContext.ruleStandings` and `stateOrder`), inside the
+0.5 kB budget. `recordRuleStatus` stays in `ApiService` beside the other rule version calls.
+
+**D-634 — Health is a mark and a word in found, missing or quiet, each with its own shape.** The spec's table, with the
+shapes chosen so no two healths share one: Current a filled disc (`found`), Stale a dashed ring (quiet), Failing a filled
+square with the count ("Failing, 4 in a row", `missing`), Blocked an outline square (`missing`), Suspect content a half
+disc (`missing`), Not reviewed an outline ring (quiet). "Neutral ink-3" in the spec is StatusMark's `quiet` tone: an
+ink-3 mark beside an ink-2 word, since ink-3 is never text. Blocked is `missing` as the spec says, where DESIGN.md's
+mark table draws "Blocked" in ink-2; the roadmap is the higher source and a source the monitor may not read is something
+a person must act on. The orchestrator accepted this, and DESIGN.md's mark table now says so beside "Blocked" (ink-2,
+`missing` for a source the monitor may not read), so the two agree. Unit tests prove the words, the tones and that the
+six shapes differ.
+
+**D-635 — Outcome words, and where they show.** The spec's words for the enum names of `CheckOutcome.java`, which match
+it, plus one the spec does not list: `DRAFT_EXISTS` (written before V025, still in old histories) reads "Changed while a
+draft waited, not kept". "draft created" and "the waiting draft" link to the rule version the check made or waits
+behind. The last check column shows the latest outcome's words before the relative time ("Could not fetch · Just now",
+the absolute time in the `title`), because health alone can read "Current" after a failed check (D-640) and the spec's
+own end-to-end step expects the row to end at "Could not fetch". For a failed fetch the HTTP status and the server's
+detail sit behind one `<details>` disclosure in the open row ("Why the last check could not fetch"), the pattern of the
+version's "Technical detail"; the screen's one Help affordance stays the "?" in the title row.
+
+**D-636 — One poller for the screen.** Check now posts, then records a pending check (the source, the time of its latest
+check when asked, a deadline 60 s on). While any is pending one interval re-reads `GET /rule-sources` every 2 s; each
+answer settles the list (`settleChecks`, pure and unit-tested): a source whose latest check time changed (or that is
+gone) is finished, one past its deadline has timed out and its row says "Still checking · Refresh", the rest wait. The
+effect that owns the interval is torn down when nothing is pending and when the screen is destroyed. A source just added
+is pending from the start, since its first check is queued with it. Check now stays enabled while a check runs (a
+disabled button would drop keyboard focus); a second press is ignored and the row says "Checking".
+
+**D-637 — The two source dialogs mirror the server's rules and put its refusals beside their field.** Edit governance is
+a PrimeNG Dialog of selects and textareas, each list one entry per line (`parseLines`: lines trimmed, blanks dropped,
+order kept). Before sending it checks what `GovernanceRequest` checks: at least one host, at most 20 entries a list, a
+host without scheme, path or port, a path from "/", the length limits. The server's own refusals (the source's host or
+path not allowed, an inactive owner) are matched to their field by their words (`GOVERNANCE_WORDS`), any other message
+shows above the form. Owners are the tenant's active people (an administrator's `GET /users` says which). Focus returns
+to the button that opened each dialog. The forms share `form-dialog.css` (the new-rule-version stylesheet, renamed).
+
+**D-638 — Add source has no authority class: the API takes none (gap).** `CreateRuleSourceRequest` has state, license
+type, label, URL and interval only; the server starts every source as class Other with its own host allowed and access
+not reviewed, and only an administrator may change governance. A reviewer, who may add a source, could not set a class
+at all, and setting it for an administrator would take a second request that can fail after the first succeeded. So the
+dialog asks for what the endpoint takes, says under the address that "Allowed hosts start as this page's host", and the
+class is set with Edit governance. Reported to the orchestrator as an API gap. A second gap shapes the end-to-end test:
+`POST /rule-sources` resolves the host first (`SsrfGuard`), so `https://example.invalid/rules` is refused with "The host
+example.invalid cannot be resolved" and no source is made. The test asserts that refusal, shown beside the address, and
+runs the rest of the spec's steps (permit, check, pause, history, governance, audit) on the seeded Colorado source,
+whose address is the same unresolvable host. The new row's 160 ms fade is in place but no seeded stack can show it.
+
+**D-639 — The version's legal position, Record status and the change queue.** The one-line meta keeps state, license and
+the Source link; the legal facts move to a definition list under it, short facts side by side, term over value: legal
+status, effective from, effective to, published and adopted (only when set), text observed, then the source of the dates
+on its own line in Source Serif 4. Every unknown value reads "Not recorded", and `UNKNOWN` reads "Not recorded", never
+anything with "in force" (tested). Record status (REVIEWER, ADMIN; `canRecordStatus`) opens a Dialog that starts from
+the current position: status, the four dates, the source of the dates, which is required once any date is set and an end
+date must follow the start, as `LegalPosition` requires. It appends; nothing in the UI edits a status. The queued
+observations replace the "N later changes" sentence with a hairline list "Changes kept behind this draft", oldest first:
+"Observed <date time>", the hash's first 12 characters in Plex Mono, and "Stored text" linking the document's file. The
+seeded stack cannot produce a queued observation offline, so the list is its own component (`ChangeQueue`) with a
+component test that renders two observations, given newest first, in order with their hashes and links; it has no
+end-to-end test or screenshot.
+
+**D-640 — Overview notices, and the rule each state names.** `ProgramContext` keeps the overview's `rules` (it read and
+dropped them before); `RuleStanding` gains `sourceNotice` in the model. Each state's Rules cell shows its notices as 12 px
+meta lines under the version, a mark and the server's words: "No rule in force on <date>: the assessment does not run
+for this state" (filled square, `missing`), "Upcoming from <date>" (ring with a dot, neutral) and "Source stale"
+(dashed ring, neutral) linking to the state's sources. A row grows by 20 px a notice, on the 4 px grid; the overview's
+spacing test now allows exactly that. The Rules cell now names the version in force today from the standing, not the
+newest approved one: Colorado read "2026 revision 2" beside "Upcoming from 2027-01-01". Without a standing (none loaded)
+it falls back to the newest approved as before. Observation for the orchestrator, not changed (no backend change): a
+source's health counts from its creation until its first success, so a new source whose first check failed reads
+"Current" for twice its interval; the row's outcome words (D-635) keep that honest.
+
+# FIX-10 — "New rule version" dialog closes mid-fill (D-651 to D-653)
+
+**D-651 — An Escape that the date picker takes must not reach the dialog.** `rules.spec.ts:171` (and `:236`, which needs the
+version it creates) failed intermittently: partway through `fillVersion` the character count or the "Supersedes" combobox
+was not found because the "New rule version" dialog was gone (2 of 18 runs of the real test with ten CPU hogs; the other
+runs that did not pass failed only on the server's 409 for the repeated content, after the fill had finished). The traces of
+both failures end the same way: `pressSequentially('2027-01-01')` and `press('Escape')` on the Effective date field 25 ms
+apart, then the next step finds no dialog. The cause is a race between PrimeNG's `DatePicker` and PrimeNG's `Dialog`.
+Focusing the date field sets the picker's `overlayVisible` at once, but the calendar panel is drawn, appended to the body and
+given its layer (`z-index`, set in `onOverlayBeforeEnter`) only after the next render. The picker's own Escape handler
+closes the calendar and marks the key handled (`preventDefault`) but lets it travel on. The dialog listens for Escape on the
+document (`closeOnEscape`) and closes itself unless the layer on top is not its own (`ZIndexUtils.getCurrent()` against its
+container's `z-index`). With the calendar drawn, the panel's layer is above the dialog's (probe: panel 2108, dialog 1102, in
+20 of 20 runs under 40 CPU hogs) and the dialog stays; with the calendar not yet drawn, nothing is above the dialog and the
+same key closes it. Probe, run on the old code: focus on the field and an Escape keydown in the same task logged
+`overlay: false` (no panel in the DOM) at the key and `dialog visible after 500 ms: false`; the same probe on the fixed code
+logged `true`. A person who presses Escape to dismiss a calendar they have just opened, on a slow machine or with fast
+fingers, loses everything they entered, so the product is at fault and the fix is in the product, not in the test.
+The fix is one handler: `(keydown.escape)` on the picker stops the key when the picker has already taken it
+(`event.defaultPrevented`), so the key never reaches the dialog's listener and does not depend on whether a layer exists
+yet. An Escape in any other field still closes the dialog, as before. `Select` needs nothing: it already stops propagation
+of the Escape it takes. Rejected: waiting for the calendar before pressing Escape in the test (it would hide the defect and
+leave the user's loss); `closeOnEscape=false` with an own document listener (a second Escape mechanism that must repeat the
+dialog's layering rules); the Rules screen's `UnsavedChanges` guard (it tracks the requirement list editor, not this form,
+and asking before closing would still close the dialog on a key that was meant for the calendar); any timeout or retry.
+
+**D-652 — The deterministic test is a unit test of the dialog.** `new-rule-version.spec.ts` renders `NewRuleVersionDialog`,
+opens it, focuses the date field and dispatches Escape in the same task, so the calendar cannot exist, then asserts the
+dialog is still open. It fails on the old code (`expected false to be true`) and passes with the fix. A second test asserts
+that Escape in a field without an overlay (Label) still closes the dialog. A unit test is used instead of an end-to-end one
+because the dialog's leave animation keeps it visible for a while after it has closed, so an end-to-end assertion that the
+dialog is "still visible" passes on the old code unless it waits for the animation's end, which is a timing guess; the unit
+test reads the dialog's `visible` signal, which the closing key sets synchronously. `rules.spec.ts` is unchanged: its fast
+Escape after typing now exercises the fixed path on every run.
+
+**D-653 — A flake with a race of a few milliseconds is proved by its cause, then by repetition.** The race window is the
+time between the key and the next render, so it opens or closes with machine load that cannot be reproduced on demand: in
+later runs the old code passed 20 of 20 even with 40 CPU hogs and with CDP CPU throttling at rates 1, 4 and 8, because the
+calendar was drawn before the key. The cause is therefore shown directly (the synchronous probe and the unit test above),
+and the repetition (the fill steps of `fillVersion` repeated 20 times with 40 CPU hogs, and then the whole of
+`rules.spec.ts`) shows that the fix does not break the path that was failing. `--repeat-each` cannot be used on the real
+test itself, because its second pass enters the same rule text and the server answers 409 ("A document with the same content
+was already uploaded"); the repetition therefore ran a copy of the fill steps that does not submit.

@@ -20,6 +20,7 @@ import { NewRuleVersionDialog } from './new-rule-version';
 import { Notice, RuleVersionDetail } from './rule-version-detail';
 import { RULES_TOKENS } from './rules-theme';
 import { RULE_STATUS } from './rule-status';
+import { RulesViews } from './rules-views';
 import { UnsavedChanges, leaveNeedsConfirmation } from './unsaved-changes';
 import { Help, HelpTerm } from '../../ui/help';
 import { StatusMark } from '../../ui/status-mark';
@@ -44,7 +45,7 @@ interface VersionGroup { label: string; code: string; name: string; items: Versi
 
 @Component({
   selector: 'lx-rules',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, ConfirmDialog, Listbox, Message, Skeleton, NewRuleVersionDialog, RuleVersionDetail, Help, StatusMark],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, ConfirmDialog, Listbox, Message, Skeleton, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
   providers: [UnsavedChanges, ConfirmationService],
   templateUrl: './rules.html',
   styleUrl: './rules.css',

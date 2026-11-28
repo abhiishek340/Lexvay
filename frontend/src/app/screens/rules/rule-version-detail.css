@@ -4,9 +4,18 @@
 .lx-detail-title { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.012em; overflow-wrap: anywhere; text-wrap: balance; }
 .lx-detail-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
 .lx-detail-meta a { font-weight: 500; }
+/* The legal position: short facts side by side, term over value, then the source of the dates in Document type. */
+.lx-legal { display: flex; flex-wrap: wrap; gap: 12px 32px; align-self: stretch; margin-top: 16px; }
+.lx-legal div { display: flex; flex-direction: column; gap: 2px; min-width: 7rem; }
+.lx-legal dt { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-legal dd { font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.lx-legal .lx-legal-basis { flex-basis: 100%; }
+.lx-legal .lx-legal-basis dd.lx-doc { max-width: 72ch; }
+.lx-record-status { margin-top: 12px; }
 .lx-detail-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; }
 .lx-extraction-failed { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .lx-technical summary { cursor: pointer; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--p-lx-ink-2); width: max-content; }
 .lx-technical p { margin-top: 8px; padding: 8px 12px; background: var(--p-lx-sunken); overflow-wrap: anywhere; }
 .lx-tab-count { margin-left: 6px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; }
 .lx-rule-text { padding-top: 24px; }
+

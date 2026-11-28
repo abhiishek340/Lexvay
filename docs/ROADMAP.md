@@ -41,7 +41,7 @@ runs, sandbox, authorized real data or production.
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | — | queued |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
-| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | in progress |
+| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
 | DOM-1 | Expert review of the Utah pathway and source checklist | a qualified licensure expert | — | — | **blocked: needs a person** |
 
@@ -559,7 +559,7 @@ the API service and models, and `audit-sentence.ts` if a sentence is missing. Do
 8. **Docs:** add a "Sources" screen entry to DESIGN.md's screen list (a few lines). Decisions go in
    `docs/decisions/UX-1.md`, progress in `docs/progress/UX-1.md`, with screenshots in light, dark and 400 px.
 
-### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653)
+### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653) — merged (#68)
 `e2e/rules.spec.ts:171`, and `:236` which depends on it, fail under machine load. Partway through `fillVersion`, the
 character count or the "Supersedes" combobox is not found, as if the dialog had closed. The test waits 90 s for the
 "Enter rule version" button. It was seen in 3 of 4 local full runs during FIX-9 and twice during EV-2. Main's CI is green.
