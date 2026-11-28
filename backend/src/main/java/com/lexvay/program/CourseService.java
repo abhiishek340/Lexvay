@@ -36,6 +36,12 @@ public class CourseService {
     /** A new catalog-year version of a course (spec section 7). Defaults to superseding the newest version (D-068). */
     @Transactional
     public Course addVersion(UUID courseId, AddCourseVersionRequest request) {
+        return addVersion(courseId, request, GroupPlacement.AUTOMATIC);
+    }
+
+    /** {@link #addVersion(UUID, AddCourseVersionRequest)} for a caller that places the course itself; the actor may be the system. */
+    @Transactional
+    public Course addVersion(UUID courseId, AddCourseVersionRequest request, GroupPlacement placement) {
         Course course = courses.findById(courseId).orElseThrow(() -> new NotFoundException("Course not found"));
         CourseVersion previous;
         if (request.supersedesId() != null) {
@@ -48,7 +54,7 @@ public class CourseService {
             throw new IllegalArgumentException("That version has already been superseded");
         }
         UUID tenantId = TenantContext.require();
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         UUID versionId = UUID.randomUUID();
         courses.insertVersion(versionId, tenantId, courseId, request.catalogYear().trim(), request.required(), request.credits(),
                 request.creditUnit(), previous.id(), actor);
@@ -57,7 +63,9 @@ public class CourseService {
                 "supersedesId", previous.id().toString(), "catalogYear", request.catalogYear().trim(), "required", request.required(),
                 "changeEventId", eventId.toString()));
         putCredits(detail, request.credits(), request.creditUnit());
-        putPlacement(detail, pathways.place(course.programId(), request.catalogYear().trim(), courseId, request.required()));
+        if (placement == GroupPlacement.AUTOMATIC) {
+            putPlacement(detail, pathways.place(course.programId(), request.catalogYear().trim(), courseId, request.required()));
+        }
         audit.record("COURSE_VERSION_ADDED", "course", courseId, detail);
         return courses.findById(courseId).orElseThrow();
     }
@@ -65,19 +73,31 @@ public class CourseService {
     /** Creates a course and its first version for the program's catalog year (D-039). */
     @Transactional
     public Course create(UUID programId, CreateCourseRequest request) {
-        Program program = programs.get(programId);
+        return create(programId, programs.get(programId).catalogYear(), request, GroupPlacement.AUTOMATIC);
+    }
+
+    /**
+     * Creates a course whose first version is for {@code catalogYear}, which an export may state differently from the
+     * program's own. A caller that places the course in the pathway groups itself passes {@link GroupPlacement#NONE}. The
+     * actor is the signed-in user, or the system when an export sync creates it.
+     */
+    @Transactional
+    public Course create(UUID programId, String catalogYear, CreateCourseRequest request, GroupPlacement placement) {
+        programs.get(programId);
         UUID tenantId = TenantContext.require();
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         UUID courseId = UUID.randomUUID();
         UUID versionId = UUID.randomUUID();
         courses.insertCourse(courseId, tenantId, programId, request.code().trim(), request.title().trim(), actor);
-        courses.insertVersion(versionId, tenantId, courseId, program.catalogYear(), request.required(), request.credits(),
+        courses.insertVersion(versionId, tenantId, courseId, catalogYear, request.required(), request.credits(),
                 request.creditUnit(), null, actor);
         Map<String, Object> detail = new LinkedHashMap<>(Map.of(
                 "programId", programId.toString(), "code", request.code().trim(), "title", request.title().trim(),
                 "required", request.required(), "courseVersionId", versionId.toString()));
         putCredits(detail, request.credits(), request.creditUnit());
-        putPlacement(detail, pathways.place(programId, program.catalogYear(), courseId, request.required()));
+        if (placement == GroupPlacement.AUTOMATIC) {
+            putPlacement(detail, pathways.place(programId, catalogYear, courseId, request.required()));
+        }
         audit.record("COURSE_CREATED", "course", courseId, detail);
         return courses.findById(courseId).orElseThrow();
     }

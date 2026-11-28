@@ -27,6 +27,7 @@ public class ProgramService {
         this.audit = audit;
     }
 
+    /** Creates a program as the signed-in user, or as the system (no user) when an export sync does. */
     @Transactional
     public Program create(CreateProgramRequest request) {
         var codes = new LinkedHashSet<>(request.jurisdictions());
@@ -38,7 +39,7 @@ public class ProgramService {
         }
         UUID id = UUID.randomUUID();
         UUID tenantId = TenantContext.require();
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         programs.insert(id, tenantId, request.name().trim(), request.licenseType().trim(), request.catalogYear().trim(), actor);
         for (Jurisdiction j : found) {
             programs.insertJurisdiction(id, j.id(), tenantId, actor);
