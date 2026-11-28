@@ -10,11 +10,10 @@ import org.junit.jupiter.api.Test;
 class SourceHealthTest {
 
     private static final OffsetDateTime NOW = OffsetDateTime.of(2026, 12, 1, 12, 0, 0, 0, ZoneOffset.UTC);
-    private static final OffsetDateTime CREATED = NOW.minusDays(30);
 
     /** A permitted source with a 24 hour interval, last read an hour ago, whose last check was UNCHANGED. */
     private static SourceHealth.Facts healthy() {
-        return new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.UNCHANGED, 0, NOW.minusHours(1), CREATED, 24);
+        return new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.UNCHANGED, 0, NOW.minusHours(1), 24);
     }
 
     private static SourceHealth of(SourceHealth.Facts facts) {
@@ -23,7 +22,7 @@ class SourceHealthTest {
 
     private static SourceHealth.Facts with(SourceHealth.Facts base, AccessStatus access, CheckOutcome latest, int failures,
                                            OffsetDateTime lastSuccess) {
-        return new SourceHealth.Facts(access, latest, failures, lastSuccess, base.createdAt(), base.checkIntervalHours());
+        return new SourceHealth.Facts(access, latest, failures, lastSuccess, base.checkIntervalHours());
     }
 
     @Test
@@ -68,12 +67,19 @@ class SourceHealthTest {
     }
 
     @Test
-    void aSourceNeverReadIsStaleOnlyOnceItIsOlderThanTwiceItsInterval() {
-        var fresh = new SourceHealth.Facts(AccessStatus.PERMITTED, null, 0, null, NOW.minusHours(5), 24);
-        var old = new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.FETCH_FAILED, 1, null, NOW.minusHours(60), 24);
+    void aSourceNeverReadIsStaleHoweverNewItIsAndWhetherOrNotItWasChecked() {
+        var unchecked = new SourceHealth.Facts(AccessStatus.PERMITTED, null, 0, null, 24);
+        var checkedAndFailed = new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.FETCH_FAILED, 1, null, 24);
 
-        assertThat(of(fresh)).isEqualTo(SourceHealth.HEALTHY);
-        assertThat(of(old)).isEqualTo(SourceHealth.STALE);
+        assertThat(of(unchecked)).as("never read and never checked").isEqualTo(SourceHealth.STALE);
+        assertThat(of(checkedAndFailed)).as("never read and its first check failed").isEqualTo(SourceHealth.STALE);
+    }
+
+    @Test
+    void aSourceNeverReadStillShowsTheMoreSpecificProblemsFirst() {
+        assertThat(of(new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.FETCH_FAILED, 3, null, 24))).isEqualTo(SourceHealth.FAILING);
+        assertThat(of(new SourceHealth.Facts(AccessStatus.PERMITTED, CheckOutcome.SUSPECT_CONTENT, 0, null, 24))).isEqualTo(SourceHealth.SUSPECT);
+        assertThat(of(new SourceHealth.Facts(AccessStatus.UNREVIEWED, null, 0, null, 24))).isEqualTo(SourceHealth.UNREVIEWED);
     }
 
     @Test

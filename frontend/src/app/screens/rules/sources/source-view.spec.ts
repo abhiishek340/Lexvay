@@ -21,12 +21,27 @@ describe('health', () => {
       ['BLOCKED', 'Blocked', 'missing'], ['SUSPECT', 'Suspect content', 'missing'], ['UNREVIEWED', 'Not reviewed', 'quiet'],
     ];
     for (const [health, label, tone] of cases) {
-      expect(healthView({ health, consecutiveFailures: 4 })).toMatchObject({ label, tone });
+      expect(healthView({ health, consecutiveFailures: 4, lastSuccessAt: '2026-11-20T00:00:00Z' })).toMatchObject({ label, tone });
     }
   });
 
+  it('says a stale source that was never read is not read yet, in the same neutral tone and mark', () => {
+    const stale = healthView({ health: 'STALE', consecutiveFailures: 0, lastSuccessAt: '2026-11-20T00:00:00Z' });
+    const neverRead = healthView({ health: 'STALE', consecutiveFailures: 1, lastSuccessAt: null });
+
+    expect(stale.label).toBe('Stale');
+    expect(neverRead).toEqual({ ...stale, label: 'Not read yet' });
+    expect(neverRead.tone).toBe('quiet');
+  });
+
+  it('keeps every other health as it is when nothing was ever read', () => {
+    expect(healthView({ health: 'FAILING', consecutiveFailures: 3, lastSuccessAt: null }).label).toBe('Failing, 3 in a row');
+    expect(healthView({ health: 'UNREVIEWED', consecutiveFailures: 0, lastSuccessAt: null }).label).toBe('Not reviewed');
+    expect(healthView({ health: 'HEALTHY', consecutiveFailures: 0, lastSuccessAt: null }).label).toBe('Current');
+  });
+
   it('gives every health its own shape, so the word and the shape both carry it', () => {
-    const marks = (['HEALTHY', 'STALE', 'FAILING', 'BLOCKED', 'SUSPECT', 'UNREVIEWED'] as const).map((health) => healthView({ health, consecutiveFailures: 3 }).mark);
+    const marks = (['HEALTHY', 'STALE', 'FAILING', 'BLOCKED', 'SUSPECT', 'UNREVIEWED'] as const).map((health) => healthView({ health, consecutiveFailures: 3, lastSuccessAt: '2026-11-20T00:00:00Z' }).mark);
     expect(new Set(marks).size).toBe(marks.length);
   });
 });

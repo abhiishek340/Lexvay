@@ -3497,3 +3497,180 @@ sentence spec. Existing tests were adapted, none weakened: `CheckFinding` and th
 - Most addresses in the registry are patterns; the State Bulletin source is the commerce.utah.gov upload directory, not a
   document. DOM-1 confirms or replaces each before any source is `PERMITTED`.
 - No screen shows `datesProposed` yet (UX-1); it is API-only.
+
+## FIX-9 — Report-check focus flake and audit-seal perf summary (PR #74)
+
+Branch `fix-focus-perf-summary`, decisions D-648 to D-650 in `docs/decisions/FIX-9.md`. No migration. Branched from
+`origin/main` at 743d528; merged `origin/main` twice (design v3 screens, then AC-1), both clean.
+
+### Spec points
+1. **The flake** (D-648, D-650). Root cause: PrimeNG's `Dialog.onAfterEnter` focuses the first control of the content
+   when the opening animation ends; the dialog focused the result heading as soon as the answer rendered, so an answer
+   that came before the animation's end lost focus to "Copy SHA-256". Reproduced on the old code: 2 of 20 runs failed
+   `toBeFocused` with ten CPU hogs on a ten-core machine (`Received: inactive`), and a focus probe under CDP CPU
+   throttling logged heading focus at 103 ms, dialog `animationend` at 208 ms and focus on the copy button at 208 ms.
+   The same assertion failed on an idle CI runner for PR #64 (coordinator note). Fix: the dialog's `onShow` sets an
+   `entered` signal and an `afterRenderEffect` focuses the heading when the dialog has entered and the phase is `done`.
+   Proof: 20 of 20 passes under the same load after the fix (twice: before and after the first merge of main), and a new
+   deterministic e2e test (slowed animation) that fails on the old code and passes now.
+2. **The perf summary** (D-649). `AuditSealPerfTest` writes `backend/target/perf/audit-seal.md` (batch seal and verify
+   median and p95, run counts, total seal time); the CI `perf` job summary prints it under "Audit trail seal". Ran
+   locally: sealing one batch of 500, median 12.87 ms, p95 19.14 ms (41 batches); verifying 20 005 entries, median
+   106 ms, p95 113 ms (five runs).
+3. **Docs.** `docs/PERF.md` names the new report file; decisions and this file.
+
+### Evidence
+`LEXVAY_E2E_SLOT=7 make test`: backend 1316 tests, 0 failures; frontend unit 408 passed; end to end 57 passed, 8 skipped.
+Two earlier full runs failed two `rules.spec.ts` tests (the New rule version dialog's character count not found); a fresh
+stack run of the whole suite then passed, and the final run passed. Those tests and files are not touched by this item.
+
+## FIX-11 — A source that has never been read is not "Current" (PR #69)
+
+Branch `fix-source-health`, decisions D-661 and D-662 in `docs/decisions/FIX-11.md`. No migration. Branched from
+`origin/ux-sources` (PR #67) and merged with `origin/main` once #67 had merged. End-to-end slot 7.
+
+### Spec points
+1. HEALTHY needs `lastSuccessAt`; none is STALE after BLOCKED, UNREVIEWED, SUSPECT and FAILING. The `createdAt` fallback
+   and `Facts.createdAt` are removed, and the overview query no longer selects `created_at`.
+2. The overview notice follows, because it calls the same `SourceHealth.of` (the rule was never duplicated in SQL). The
+   seeded Colorado source stays "Source stale" (D-661).
+3. The Sources view says "Not read yet" for STALE with no `lastSuccessAt` (D-662).
+4. Tests: `SourceHealthTest` (never read and checked, never read and unchecked, read within and outside twice the
+   interval, never read with the more specific problems), `SourceHealthApiTest` (list, first check failed, overview
+   notice for a never-read source, notice and list agree), `source-view.spec.ts` (the word table), and
+   `e2e/sources.spec.ts` (the seeded source reads "Not read yet" once permitted).
+   Existing API tests that counted a freshly registered source as current now record a read first.
+
+## AC-2b — Assess exported programs safely: target states and withdrawals (PR #70)
+
+Branch `ac-exported-assessment`, migration V031, decisions D-654 to D-660 in `docs/decisions/AC-2b.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges.
+
+## Built
+
+- **V031**: `academic_tombstone_entity_idx (tenant_id, kind, entity_id)`.
+- **Target states**: `POST /programs/{id}/jurisdictions` (ADMIN, add-only, 201, 409 for a state already a target, 404 for an
+  unknown code), audited `PROGRAM_JURISDICTION_ADDED`; Rule 9, `InputValidationTableTest` and `audit-sentence.ts` and its spec.
+- **Withdrawals read where the record is read**: the program, course and document statements join the tombstone
+  (`Withdrawal.join`) and carry `withdrawn: { exportId, at } | null`; the pathway statement marks a withdrawn member
+  (`PathwayGroup.Member.withdrawnBy`); the passage search leaves out the pages of a withdrawn document and tells which course
+  of a passage was withdrawn.
+- **Assessment**: `AssessmentService.start` refuses a withdrawn program with 409; `DowngradeRule.withdrawnCourse` turns evidence
+  from a withdrawn course into AMBIGUOUS; `PathwayCoverage` leaves withdrawn courses out of every group, answers FALSE for a
+  question about only withdrawn courses, and UNKNOWN (never TRUE) once a group that lost members cannot be satisfied.
+- **Re-runs**: `RerunChangeHandler` does not carry an EVIDENCE_FOUND whose document or course was withdrawn since (AMBIGUOUS, no decision
+  carried, reason "Cites ..., withdrawn by export ..."); a course-version re-run does not re-cite a withdrawn course or document (D-660).
+- **Export sync**: a withdrawn pathway group is retired through `PathwayService.retire` when its tombstone is written (D-655).
+- **Docs**: OPERATIONS "Assessing an exported program", RULES.md, this file and the decisions.
+
+## Tests added or changed
+
+`ProgramJurisdictionApiTest` (4), `WithdrawnEvidenceRerunTest` (3), `ExportedAssessmentTest` (9: the state, every tombstone kind, the signed determination, the
+minimum-count case, the group retirement, the statement count), `PathwayCoverageTest` (5 withdrawn cases),
+`LabServiceTest.aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance`, `Rule9_AuditCoverageTest`,
+`InputValidationTableTest` (8 rows), `IndexUsageTest` (the tombstone lookup), `PerfSeed` (withdrawals), `CountingDataSource`
+(counts statements), frontend `audit-sentence.spec.ts`.
+
+## Departures from the spec
+
+- The program's withdrawn ids are not one extra query: each kind rides the statement that already reads it (D-656), which adds no
+  statement to an assessment and keeps the pathway view and the coverage matrix consistent with it.
+
+## AC-1b — A signed determination names its pathway (PR #71)
+
+Work item AC-1b in `docs/ROADMAP.md`; decisions D-663 to D-670 in `docs/decisions/AC-1b.md`. Folded into `PROGRESS.md` by the
+orchestrator when the item merges.
+
+## Built
+
+- **V032**: `assessment_pathway_group` and `determination_pathway_group` (primary key on the pair, `forbid_change()`, forced row-level
+  security, tenant index), `PATHWAY` in the `change_event` kind CHECK and the column `pathway_change` (`ADDED`, `RETIRED`).
+- **Recording**: `RunAssessmentHandler` stores the group ids of its one pathway read before the first requirement
+  (`AssessmentRepository.recordPathway`, one statement).
+- **Signing**: `DeterminationService.sign` refuses with 409 "The pathway changed after this assessment ran; run it again" next to
+  the clause for outdated versions, using `PathwayRepository.unchangedSince`; the work queue's `READY_TO_SIGN` embeds the same
+  expression. It snapshots the recorded set into `determination_pathway_group` and names `pathwayGroupCount` in the audit entry.
+- **Hash**: `VersionsHash.compute(rule, courses, groups)`, groups appended only when there are some.
+- **Immutable membership**: `pathway_group.created_tx` and `replaces_group_id`, the trigger, `PathwayRepository.insertReplacement`,
+  `PathwayService.place` as a replacement (D-669).
+- **Reopening**: `ChangeKind.PATHWAY`; `PathwayService.add` and `retire` call `ChangeService.onPathwayGroupChanged`, which creates the
+  event, reopens the program's signed determinations (own catalog year) and audits `DETERMINATION_REOPENED` and `CHANGE_EVENT_CREATED`
+  (`kind=PATHWAY`). Re-running a PATHWAY change assesses the program again.
+- **Report and package**: "Pathway groups locked" and one line per group in the report header; `pathway-groups.csv` and `pathwayGroups`
+  in `determination.json`; README text.
+- **Frontend**: `change-kind.ts` ("Pathway"), the sentence "<program> pathway changed: <label> added|retired" in `change-row.ts`, the
+  `ChangeEvent` model, the work queue's change detail and the audit sentences for `kind=PATHWAY`.
+- **Docs**: the AC-1 follow-up is removed from ROADMAP; RULES (rule 6 row) and OPERATIONS (package contents) name the new pieces.
+
+## Tests added or changed
+
+`PathwayDeterminationTest` (9: the assessment stores its groups; signing refused after a group is added or retired; snapshot and hash;
+a program without groups hashes exactly as the earlier code did; retiring reopens and creates the event with its audit entries; the
+re-run; a group of another catalog year creates no event; the report), `Rule6_PathwayLockTablesTest` (append-only, isolation, forced RLS for both
+tables), `Rule6_VersionsHashTest` (values computed outside the code base for the pre-AC-1b material), `WorkQueueApiTest` (a changed
+pathway leaves ready-to-sign and opens a change), `PackageApiTest` and `PackageSeedTest` (`pathway-groups.csv`, `pathwayGroups`),
+`IndexUsageTest` (the sign-time guard has no sequential scan and uses a `pathway_group` index), `DeterminationApiTest`,
+`RegisterApiTest` and `Rule6_DeterminationLockTest` (the hash with groups); frontend `change-row.spec.ts`, `work-queue.spec.ts`,
+`audit-sentence.spec.ts`.
+
+## Test results
+
+`make backend-test`: 1814 tests, 0 failures, BUILD SUCCESS. `make eval-lab`: severe false assurance 0 / 42, RESULT: pass. `make frontend-test`: 55 files, 456 tests passed (after rebasing on main).
+`LEXVAY_E2E_SLOT=8 make e2e`: 62 passed, 8 skipped (as before), exit 0. `IndexUsageTest` (perf group): passed; the sign-time guard's plan is in
+`backend/target/perf/sign-pathway-guard-plan.txt`.
+
+## Reported to the orchestrator
+
+- The spec's "creating or retiring a group creates a change event" is narrowed to programs that have an assessment (D-667): without
+  that, the seed and every export sync start with open changes, and no determination can exist for such a program.
+- A pathway is the groups of the program's own catalog year, the ones the evaluator reads (D-663); a group of another year creates no
+  event (D-667).
+- Membership is immutable (the orchestrator's decision, D-669): a trigger in V032 refuses an append to a group made by an earlier
+  transaction, and placing a course makes a replacement group, retires the old one and raises one `COURSE_ADDED` event.
+- The spec does not say what re-running a pathway change does; it starts an assessment (D-668).
+- Assessments that ran before AC-1b recorded nothing and cannot be signed for a program with groups until they run again (D-665).
+- The frontend changed in more places than `change-kind.ts` (model, work-queue wording, audit sentences), because a PATHWAY event
+  would otherwise be called a rule version there.
+
+## AC-3 — Public catalog feasibility: proposed academic facts with citations (PR #73)
+
+Branch `ac-catalog-proposals`. Evidence class: fixtures, local runs (invented catalog pages, `FakeLlmClient`, no network, no paid
+service, no university host or any other fetched, no model in the reader). Decisions: `docs/decisions/AC-3.md` (D-606 to D-615).
+
+## Done
+- `com.lexvay.catalog`: `CatalogProfile` (mirrors RG-3's `SourceProfile`, which has not merged, D-606), `CatalogProfiles`,
+  `ModernCatalogProfile` (`modern-catalog-1`), `CatalogReader` (rows, "required" and "choose" sections, descriptions),
+  `ProgramStatements` (total credits, practicum and internship hours), `CatalogNumbers` (the one number parser, ranges kept).
+- `ProposalVerifier`: every quote is found by `QuoteVerifier` in the stored page, or the proposal is dropped and counted (rule 2).
+- V033: `academic_proposal`, `academic_proposal_decision`, `academic_proposal_entity` (append-only, forced RLS), index
+  `academic_proposal_program_idx`.
+- API: `POST /programs/{id}/catalog-documents/{documentId}/propose` (job `PROPOSE_ACADEMIC_FACTS`, audited
+  `ACADEMIC_FACTS_PROPOSED`), `GET /programs/{id}/proposals`, `POST /proposals/{id}/decision` (audited
+  `ACADEMIC_PROPOSAL_DECIDED`; accepting goes through `CourseService`, `PathwayService`, `ProgramFactService`; conflicts are 409
+  and change nothing), `GET /programs/{id}/evidence-manifest` (computed per read, never stored).
+- `RuleVersionRepository.requirementsOf` (one statement for several versions). Audit sentences in the frontend. OPERATIONS
+  "Proposing academic facts from a catalog".
+
+## Tests
+New: `CatalogProfileTest`, `ProposalVerifierTest`, `ProposalApiTest`, `EvidenceManifestApiTest`,
+`Rule5_ProposalImmutabilityTest`, `Rule7_ProposalIsolationTest`; rows in `InputValidationTableTest`, `Rule9_AuditCoverageTest`,
+`ReadPathConnectionsTest`; a candidate and a volume in `IndexUsageTest`; rows in `audit-sentence.spec.ts`. Fixtures in
+`backend/src/test/resources/catalog/`, each opening "SYNTHETIC FIXTURE: not the text of any university catalog".
+Results (run on this machine, 2026-11-28):
+- `make backend-test`: exit 0, Tests run: 1872, Failures: 0, Errors: 0.
+- `make frontend-test`: exit 0, 55 files, 454 tests passed.
+- `./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true -Dtest=IndexUsageTest`: exit 0, 1 test, 0 failures; the
+  planner chooses `academic_proposal_program_idx` for the proposals list.
+- `LEXVAY_E2E_SLOT=7 make e2e`: exit 0, 62 passed, 8 skipped. Earlier runs on this checkout failed two tests of
+  `e2e/rules.spec.ts` (the New rule version dialog closed under the test); they also failed with a no-op comment as the only
+  change to the frontend and passed once `frontend/.angular/cache` (a stale Angular dev-server cache left by switching between
+  branches on this machine) was deleted, so they are not caused by this item.
+
+## Remaining unknowns
+- Whether a real catalog can be read this way is unknown. The layouts are invented; AC-3b (blocked: needs founder approval for
+  live fetches) measures it.
+- Choices the spec did not make, for the orchestrator (D-610, D-611): a credits range creates a course with credits not
+  recorded; the credit unit is the person's, default `SEMESTER`; a third table links entities back; differing credits or facts
+  are a 409 and never a new version.
+- No screen yet; the API is what a later UX item builds on.
+- The migration is V033: RG-3 (V030), AC-2b (V031) and AC-1b (V032) merge first, as the orchestrator decided.

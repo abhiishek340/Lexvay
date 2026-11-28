@@ -3,6 +3,8 @@ package com.lexvay.pathway;
 import com.lexvay.assessment.ProgramCitationService;
 import com.lexvay.audit.AuditService;
 import com.lexvay.auth.CurrentUser;
+import com.lexvay.change.ChangeService;
+import com.lexvay.change.PathwayChange;
 import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
@@ -19,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A program's graduation paths (AC-1). Groups are added and retired, never edited (product rule 5); every change is
- * audited (rule 9). The numbers it shows come from {@link PathwayCoverage}, not from a model (rule 3).
+ * audited (rule 9) and recorded as a change event that reopens the program's signed determinations (D-667). The numbers
+ * it shows come from {@link PathwayCoverage}, not from a model (rule 3).
  */
 @Service
 public class PathwayService {
@@ -35,12 +38,15 @@ public class PathwayService {
     private final PathwayRepository pathways;
     private final ProgramService programs;
     private final ProgramCitationService citations;
+    private final ChangeService changes;
     private final AuditService audit;
 
-    public PathwayService(PathwayRepository pathways, ProgramService programs, ProgramCitationService citations, AuditService audit) {
+    public PathwayService(PathwayRepository pathways, ProgramService programs, ProgramCitationService citations, ChangeService changes,
+                          AuditService audit) {
         this.pathways = pathways;
         this.programs = programs;
         this.citations = citations;
+        this.changes = changes;
         this.audit = audit;
     }
 
@@ -93,6 +99,7 @@ public class PathwayService {
                 request.minCredits(), spanId, actor);
         pathways.insertMembers(id, tenantId, courseIds);
         audit.record("PATHWAY_GROUP_CREATED", "pathway_group", id, detail);
+        changes.onPathwayGroupChanged(programId, id, catalogYear, request.label().trim(), PathwayChange.ADDED);
         return id;
     }
 
@@ -112,8 +119,10 @@ public class PathwayService {
      * Puts a course that a person has just created, or given a new catalog year, in the group its flag names, as V026's
      * backfill would: a required course in the ALL_OF "Required courses" group, any other in the CHOOSE_COUNT "Electives"
      * group, whose minimum stays unknown until a person records it. A group that does not exist, or that was retired, is
-     * made first. Membership rows are only ever added (D-586), so a new member is an append. A course that an active group
-     * of that catalog year already holds stays where a person put it. Call it inside the transaction that creates the course.
+     * made first. The members of a group are fixed when it is made (V032), so a course joins an existing group by a
+     * replacement: a new group with the same label, kind and minimum and the old members and the course, and the old group
+     * retired, in this transaction and as one change event (D-669). A course that an active group of that catalog year
+     * already holds stays where a person put it. Call it inside the transaction that creates the course.
      */
     public Optional<Placement> place(UUID programId, String catalogYear, UUID courseId, boolean required) {
         if (pathways.isPlaced(programId, catalogYear, courseId)) {
@@ -122,28 +131,43 @@ public class PathwayService {
         String label = required ? REQUIRED_LABEL : ELECTIVES_LABEL;
         GroupKind kind = required ? GroupKind.ALL_OF : GroupKind.CHOOSE_COUNT;
         UUID tenantId = TenantContext.require();
-        Optional<UUID> existing = pathways.findActiveGroup(programId, catalogYear, label, kind);
-        UUID groupId = existing.orElseGet(UUID::randomUUID);
+        UUID actor = CurrentUser.idOrNull();
+        UUID groupId = UUID.randomUUID();
+        Optional<PathwayRepository.Stored> existing = pathways.findActiveGroup(programId, catalogYear, label, kind).flatMap(pathways::findGroup);
         if (existing.isEmpty()) {
-            pathways.insertGroup(groupId, tenantId, programId, catalogYear, label, kind, null, null, null, CurrentUser.idOrNull());
+            pathways.insertGroup(groupId, tenantId, programId, catalogYear, label, kind, null, null, null, actor);
+            pathways.insertMembers(groupId, tenantId, List.of(courseId));
             audit.record("PATHWAY_GROUP_CREATED", "pathway_group", groupId, Map.of("programId", programId.toString(),
                     "catalogYear", catalogYear, "label", label, "kind", kind.name(), "courseIds", List.of(courseId.toString())));
+            changes.onPathwayGroupChanged(programId, groupId, catalogYear, label, PathwayChange.ADDED);
+        } else {
+            UUID replaced = existing.get().id();
+            pathways.insertReplacement(groupId, replaced, actor, courseId);
+            retireAndAudit(existing.get(), "Replaced by a group with one more course");
+            audit.record("PATHWAY_GROUP_CREATED", "pathway_group", groupId, Map.of("programId", programId.toString(),
+                    "catalogYear", catalogYear, "label", label, "kind", kind.name(), "replacesGroupId", replaced.toString(),
+                    "addedCourseId", courseId.toString()));
+            changes.onPathwayGroupChanged(programId, groupId, catalogYear, label, PathwayChange.COURSE_ADDED);
         }
-        pathways.insertMembers(groupId, tenantId, List.of(courseId));
         return Optional.of(new Placement(groupId, label, existing.isEmpty()));
     }
 
     @Transactional
     public PathwayView retire(UUID groupId, RetirePathwayGroupRequest request) {
         PathwayRepository.Stored group = pathways.findGroup(groupId).orElseThrow(() -> new NotFoundException("Pathway group not found"));
+        retireAndAudit(group, request.reason().trim());
+        changes.onPathwayGroupChanged(group.programId(), groupId, group.catalogYear(), group.label(), PathwayChange.RETIRED);
+        return read(group.programId(), group.catalogYear());
+    }
+
+    /** Retires the group and audits it; the change event is the caller's, because a replacement is one event, not two. */
+    private void retireAndAudit(PathwayRepository.Stored group, String reason) {
         if (group.retired()) {
             throw new ConflictException("This pathway group is already retired");
         }
-        pathways.retire(groupId, TenantContext.require(), CurrentUser.idOrNull(), request.reason().trim());
-        audit.record("PATHWAY_GROUP_RETIRED", "pathway_group", groupId, Map.of(
-                "programId", group.programId().toString(), "catalogYear", group.catalogYear(), "label", group.label(),
-                "reason", request.reason().trim()));
-        return read(group.programId(), group.catalogYear());
+        pathways.retire(group.id(), TenantContext.require(), CurrentUser.idOrNull(), reason);
+        audit.record("PATHWAY_GROUP_RETIRED", "pathway_group", group.id(), Map.of(
+                "programId", group.programId().toString(), "catalogYear", group.catalogYear(), "label", group.label(), "reason", reason));
     }
 
     /** The members as a list without repeats, once the request is known to be consistent with its kind and the program. */
