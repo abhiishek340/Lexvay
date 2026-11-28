@@ -57,6 +57,27 @@ public class PathwayRepository {
             + "FROM program p WHERE p.id = :program), " + ACTIVE_GROUPS
             + " SELECT (SELECT year FROM pathway_year) AS catalog_year, " + GROUPS_AS_JSON + " AS groups FROM pathway_year";
 
+    /**
+     * The ids of the groups in force for the program that the SQL expression {@code programId} names, in its own catalog
+     * year: the groups {@link #ACTIVE_GROUPS} reads for an assessment, as a sorted array.
+     */
+    private static String activeGroupIds(String programId) {
+        return "ARRAY(SELECT g.id FROM pathway_group g JOIN program p ON p.id = g.program_id AND p.catalog_year = g.catalog_year "
+                + "WHERE g.program_id = " + programId
+                + " AND NOT EXISTS (SELECT 1 FROM pathway_group_retirement r WHERE r.group_id = g.id) ORDER BY g.id)";
+    }
+
+    /**
+     * True when the program's groups in force are exactly the ones the assessment recorded when it ran (D-664). The
+     * single definition behind the signing guard and the work queue's "ready to sign", so the two cannot drift (D-192).
+     * The arguments are SQL expressions: the columns of the row it is tested for, or bind parameters. Served by
+     * {@code pathway_group_program_idx} and the primary key of {@code assessment_pathway_group}.
+     */
+    public static String unchangedSince(String assessmentId, String programId) {
+        return "(" + activeGroupIds(programId) + " = ARRAY(SELECT apg.pathway_group_id FROM assessment_pathway_group apg "
+                + "WHERE apg.assessment_id = " + assessmentId + " ORDER BY apg.pathway_group_id))";
+    }
+
     private static final String GROUP = """
             SELECT g.id, g.program_id, g.catalog_year, g.label, EXISTS (SELECT 1 FROM pathway_group_retirement r WHERE r.group_id = g.id) AS retired
             FROM pathway_group g WHERE g.id = :id""";

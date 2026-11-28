@@ -69,6 +69,11 @@ public final class PathwayCoverage {
         this.groups = List.copyOf(groups);
     }
 
+    /** The ids of the groups this answers for: the pathway as an assessment evaluated it (D-664). */
+    public List<UUID> groupIds() {
+        return groups.stream().map(PathwayGroup::id).toList();
+    }
+
     /** TRUE when every valid path contains at least one of the courses; FALSE when some valid path contains none of them. */
     public Verdict onEveryPath(Collection<Course> courses) {
         if (courses.isEmpty()) {

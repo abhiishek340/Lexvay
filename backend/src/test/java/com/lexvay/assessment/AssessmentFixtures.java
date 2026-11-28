@@ -122,6 +122,13 @@ public class AssessmentFixtures {
         return read(mvc.get().uri("/api/v1/programs/" + programId + "/pathway").with(user(t.reviewer())).exchange());
     }
 
+    /** The ids of the groups in force for the program's own catalog year: the pathway an assessment records. */
+    public List<UUID> pathwayGroupIds(TestTenants.TenantWithUsers t, UUID programId) {
+        List<UUID> ids = new java.util.ArrayList<>();
+        pathway(t, programId).get("groups").forEach(g -> ids.add(UUID.fromString(g.get("id").asString())));
+        return ids;
+    }
+
     public MvcTestResult retirePathwayGroup(TestTenants.TenantWithUsers t, UUID groupId, String reason) {
         return mvc.post().uri("/api/v1/pathway-groups/" + groupId + "/retire").with(user(t.contributor())).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("reason", reason))).exchange();

@@ -1,5 +1,6 @@
 package com.lexvay.determination;
 
+import com.lexvay.pathway.GroupKind;
 import com.lexvay.report.ReportRepository;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +20,8 @@ public class DeterminationRepository {
                    d.assessment_id, d.outcome, d.signed_by, u.display_name AS signed_by_name, d.signed_at, d.status, d.versions_hash,
                    ARRAY(SELECT dcv.course_version_id FROM determination_course_version dcv
                          WHERE dcv.determination_id = d.id ORDER BY dcv.course_version_id) AS course_version_ids,
+                   ARRAY(SELECT dpg.pathway_group_id FROM determination_pathway_group dpg
+                         WHERE dpg.determination_id = d.id ORDER BY dpg.pathway_group_id) AS pathway_group_ids,
                    lr.id AS latest_ready_report_id, lr.created_at AS latest_ready_report_at
             FROM determination d
             JOIN jurisdiction j ON j.id = d.jurisdiction_id
@@ -53,7 +56,7 @@ public class DeterminationRepository {
     }
 
     public void insert(UUID id, UUID tenantId, UUID programId, UUID jurisdictionId, UUID ruleVersionId, UUID assessmentId,
-                       Outcome outcome, UUID signedBy, String versionsHash, List<UUID> courseVersionIds) {
+                       Outcome outcome, UUID signedBy, String versionsHash, List<UUID> courseVersionIds, List<UUID> pathwayGroupIds) {
         jdbc.sql("INSERT INTO determination (id, tenant_id, program_id, jurisdiction_id, rule_version_id, assessment_id, outcome, signed_by, versions_hash, created_by) "
                         + "VALUES (:id, :tenantId, :programId, :jurisdictionId, :ruleVersionId, :assessmentId, :outcome, :signedBy, :hash, :signedBy)")
                 .param("id", id).param("tenantId", tenantId).param("programId", programId).param("jurisdictionId", jurisdictionId)
@@ -64,6 +67,24 @@ public class DeterminationRepository {
                             + "VALUES (:d, :cv, :tenantId, :by)")
                     .param("d", id).param("cv", courseVersionId).param("tenantId", tenantId).param("by", signedBy).update();
         }
+        if (!pathwayGroupIds.isEmpty()) {
+            jdbc.sql("INSERT INTO determination_pathway_group (determination_id, pathway_group_id, tenant_id, created_by) "
+                            + "SELECT :d, g, :tenantId, :by FROM unnest(CAST(:groupIds AS uuid[])) AS g")
+                    .param("d", id).param("tenantId", tenantId).param("by", signedBy)
+                    .param("groupIds", pathwayGroupIds.stream().map(UUID::toString).toArray(String[]::new)).update();
+        }
+    }
+
+    /** The groups the determination is locked to, ALL_OF first and then by label, as the pathway shows them. */
+    public List<LockedPathwayGroup> lockedPathwayGroups(UUID determinationId) {
+        return jdbc.sql("""
+                SELECT g.id, g.catalog_year, g.label, g.kind, g.min_count, g.min_credits
+                FROM determination_pathway_group dpg JOIN pathway_group g ON g.id = dpg.pathway_group_id
+                WHERE dpg.determination_id = :d ORDER BY g.kind <> 'ALL_OF', g.label, g.id
+                """).param("d", determinationId)
+                .query((rs, i) -> new LockedPathwayGroup(rs.getObject("id", UUID.class), rs.getString("catalog_year"), rs.getString("label"),
+                        GroupKind.valueOf(rs.getString("kind")), rs.getObject("min_count", Integer.class), rs.getBigDecimal("min_credits")))
+                .list();
     }
 
     public boolean hasSigned(UUID assessmentId, UUID jurisdictionId) {
@@ -87,11 +108,12 @@ public class DeterminationRepository {
 
     private Determination map(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
         List<UUID> courseVersions = List.of((UUID[]) rs.getArray("course_version_ids").getArray());
+        List<UUID> pathwayGroups = List.of((UUID[]) rs.getArray("pathway_group_ids").getArray());
         return new Determination(rs.getObject("id", UUID.class), rs.getObject("program_id", UUID.class), rs.getString("jurisdiction"),
                 rs.getObject("jurisdiction_id", UUID.class), rs.getObject("rule_version_id", UUID.class), rs.getString("rule_version_label"),
                 rs.getObject("assessment_id", UUID.class), Outcome.valueOf(rs.getString("outcome")), rs.getObject("signed_by", UUID.class),
                 rs.getString("signed_by_name"), rs.getObject("signed_at", java.time.OffsetDateTime.class),
-                DeterminationStatus.valueOf(rs.getString("status")), rs.getString("versions_hash"), courseVersions,
+                DeterminationStatus.valueOf(rs.getString("status")), rs.getString("versions_hash"), courseVersions, pathwayGroups,
                 rs.getObject("latest_ready_report_id", UUID.class), rs.getObject("latest_ready_report_at", java.time.OffsetDateTime.class));
     }
 
