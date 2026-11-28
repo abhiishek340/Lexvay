@@ -21,43 +21,15 @@
 .lx-source-row:hover { background: var(--p-lx-sunken); }
 .lx-source-row.lx-open > * { border-bottom-color: transparent; }
 .lx-source-label { width: 32%; }
-.lx-disclose {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 0; border: 0; background: none;
-  font: inherit; font-weight: 500; color: var(--p-lx-ink); text-align: left; cursor: pointer;
-}
-.lx-disclose:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; border-radius: 2px; }
-.lx-label-text { overflow-wrap: anywhere; }
-.lx-caret { flex: none; color: var(--p-lx-ink-2); transform: rotate(-90deg); transition: transform var(--lx-t) var(--lx-ease); }
-.lx-disclose[aria-expanded='true'] .lx-caret { transform: none; }
 .lx-host a { line-height: 20px; overflow-wrap: anywhere; }
 .lx-class, .lx-next { white-space: nowrap; }
 .lx-last-check { flex-wrap: wrap; row-gap: 0; }
 
-/* A source just added fades in once, without rising; under reduced motion it is simply there. */
-.lx-added { animation: lx-fade-in 160ms var(--lx-ease) both; }
-@keyframes lx-fade-in { from { opacity: 0; } }
-
-/*
- * The open row's detail, aligned with the label's text: its actions, then governance and the last checks side by side,
- * divided by space only. It ends on the row's own hairline.
- */
-.lx-detail-row > td { height: auto; padding: 4px 0 24px 24px; }
-.lx-detail { display: flex; flex-direction: column; gap: 16px; }
-.lx-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The open row's detail (ui/disclosure.css): governance and the last checks side by side. */
 .lx-unreviewed { margin-left: 4px; }
-.lx-detail-columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
-
-.lx-governance { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; font-size: 13px; line-height: 20px; }
-.lx-governance div { display: contents; }
-.lx-governance dt { color: var(--p-lx-ink-2); }
-.lx-governance dd { min-width: 0; overflow-wrap: anywhere; }
-.lx-governance .lx-mono { line-height: 20px; }
 .lx-list { display: flex; flex-direction: column; }
 .lx-note { display: block; margin-top: 4px; color: var(--p-lx-ink-2); }
 
-.lx-history-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.lx-history-title { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
-.lx-history { list-style: none; padding: 0; border-top: 1px solid var(--p-lx-line); }
 .lx-check {
   display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 4.5rem 9.5rem; align-items: center; gap: 12px;
   min-height: 32px; padding: 6px 0; box-sizing: border-box; border-bottom: 1px solid var(--p-lx-line); font-size: 13px; line-height: 20px;
@@ -72,17 +44,8 @@
 .lx-copy:hover { background: var(--p-lx-sunken); color: var(--p-lx-ink); }
 .lx-copy:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; }
 .lx-no-checks { font-size: 13px; line-height: 20px; }
-.lx-history-loading { display: flex; flex-direction: column; gap: 8px; }
-
-.lx-technical summary { cursor: pointer; width: max-content; max-width: 100%; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--p-lx-ink-2); }
-.lx-technical p { margin-top: 8px; padding: 8px 12px; background: var(--p-lx-sunken); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 
 .lx-loading { display: flex; flex-direction: column; gap: 1px; margin-top: 24px; }
-
-/* Under 1024 px governance sits above the checks. */
-@media (max-width: 1023px) {
-  .lx-detail-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-}
 
 /* Under 720 px each source is a block: the label, its health, the host and class, then when it was and will be checked. */
 @media (max-width: 719px) {

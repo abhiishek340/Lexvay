@@ -1,4 +1,4 @@
-/* The form of every Rules dialog: new rule version, record status, add source, edit governance. */
+/* The form of the dialogs that edit a record: new rule version, record status, add source, edit governance, add academic source. */
 .lx-form { display: flex; flex-direction: column; gap: 16px; }
 .lx-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lx-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem); gap: 16px; }

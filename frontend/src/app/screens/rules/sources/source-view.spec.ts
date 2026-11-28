@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CheckOutcome, RuleSourceView, SourceHealth } from '../../../core/models';
 import {
-  POLL_TIMEOUT_MS, checkOffered, groupSources, healthView, hostOf, lastCheckText, nextCheckText, outcomeSentence, outcomeWords, pendingCheck, settleChecks,
+  checkOffered, groupSources, healthView, hostOf, lastCheckText, nextCheckText, outcomeSentence, outcomeWords, pendingCheck, settleChecks,
   sourceActions, sourceStates,
 } from './source-view';
+import { POLL_TIMEOUT_MS } from '../../../ui/pending';
 
 const NOW = Date.parse('2026-11-28T12:00:00Z');
 

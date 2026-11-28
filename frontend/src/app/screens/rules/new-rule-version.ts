@@ -23,7 +23,7 @@ const FIELD_ORDER: RuleVersionField[] = ['jurisdiction', 'licenseType', 'label',
   selector: 'lx-new-rule-version',
   imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, Dialog, InputText, Message, Select, Textarea],
   templateUrl: './new-rule-version.html',
-  styleUrl: './form-dialog.css',
+  styleUrl: '../../ui/form-dialog.css',
 })
 export class NewRuleVersionDialog {
   private readonly api = inject(ApiService);
