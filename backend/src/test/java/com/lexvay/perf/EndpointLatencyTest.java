@@ -71,9 +71,12 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         api.login(SIGNER_EMAIL, PASSWORD);
         Fixture fixture = new Fixture(api, json, northfield.programId(), northfield.assessmentId());
         fixture.decideAndSignCurrentJurisdictions();
+        addAcademicExports();
+        fixture.academicSourceId = UUID.fromString(fixture.read(api.get("/api/v1/academic-sources")).get(0).get("id").asString());
 
         List<Result> seedOnly = measureAll(api, fixture);
         PerfSeed.loadCopies(loader, SEED_DIR, PASSWORD, model, EXTRA_TENANTS);
+        addAcademicExports();
         analyze();
         List<Result> scaled = measureAll(api, fixture);
 
@@ -95,6 +98,14 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
             results.add(measure(api, scenario));
         }
         return results;
+    }
+
+    /** Sources that receive exports, with the reports of their syncs, for the tenants that have none. */
+    private static void addAcademicExports() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = connection.createStatement()) {
+            PerfSeed.addAcademicExports(statement);
+        }
     }
 
     /** Fresh planner statistics, as autovacuum would have after the load. */
@@ -140,6 +151,8 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
                 new Scenario("GET /work-queue/count", "/api/v1/work-queue/count"),
                 new Scenario("GET /rule-sources", "/api/v1/rule-sources"),
                 new Scenario("GET /rule-sources/{id}/checks", "/api/v1/rule-sources/" + f.ruleSourceId + "/checks"),
+                new Scenario("GET /academic-sources", "/api/v1/academic-sources"),
+                new Scenario("GET /academic-sources/{id}/syncs", "/api/v1/academic-sources/" + f.academicSourceId + "/syncs"),
                 new Scenario("GET /determinations/register", "/api/v1/determinations/register"),
                 new Scenario("GET /determinations/register?programId=&current=false", "/api/v1/determinations/register?current=false&programId=" + f.programId),
                 new Scenario("GET /programs/{id}/determination-lists", program + "/determination-lists"),
@@ -205,6 +218,7 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         UUID reviewedMappingId;
         UUID supersedingRuleVersionId;
         UUID ruleSourceId;
+        UUID academicSourceId;
 
         Fixture(TestHttpClient api, ObjectMapper json, UUID programId, UUID assessmentId) {
             this.api = api;
@@ -261,7 +275,7 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
             ruleSourceId = UUID.fromString(read(api.get("/api/v1/rule-sources")).get(0).get("id").asString());
         }
 
-        private JsonNode read(TestHttpClient.Reply reply) {
+        JsonNode read(TestHttpClient.Reply reply) {
             ok(reply);
             return json.readTree(reply.body());
         }

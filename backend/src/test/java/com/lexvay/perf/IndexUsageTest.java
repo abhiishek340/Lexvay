@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lexvay.common.AbstractDatabaseTest;
 import com.lexvay.common.TenantContext;
+import com.lexvay.academic.AcademicSourceRepository;
 import com.lexvay.assessment.MappingRepository;
 import com.lexvay.audit.AuditFilter;
 import com.lexvay.audit.AuditRepository;
@@ -42,7 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Proves with {@code EXPLAIN}, as the application role under row-level security, that the planner chooses
- * each index added by V008, V013, V016 and V018 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
+ * each index added by V008, V013, V016, V018 and V027 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
  * (about 100 tenants), so tables are large enough for the planner to prefer an index over a sequential scan.
  * Run through {@code make perf}.
  */
@@ -112,6 +113,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         try (Connection admin = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
              Statement statement = admin.createStatement()) {
             PerfSeed.addHistoryVolume(statement);
+            PerfSeed.addAcademicExports(statement);
             large = PerfSeed.addLargeAssessments(statement, tenantId);
             PerfSeed.addAuditVolume(statement, tenantId, AUDIT_ROWS_PER_TENANT, AUDIT_ROWS_OF_MEASURED_TENANT);
             for (String ddl : REJECTED_DDL) {
@@ -171,6 +173,17 @@ class IndexUsageTest extends AbstractDatabaseTest {
         }
         if (scheduler.stream().anyMatch(JOB_SEQUENTIAL_SCAN)) {
             jobSequentialScans.add("scheduler");
+        }
+        List<String> academicScheduler = workerPlan("EXPLAIN " + AcademicSourceRepository.ENQUEUE.formatted(AcademicSourceRepository.DUE)
+                .replace(":createdBy", "NULL"));
+        boolean academicDueUsesIndex = academicScheduler.stream().anyMatch(line -> line.contains("academic_source_due_idx"));
+        report.add("| `academic_source_due_idx` | which active academic sources are due (scheduler, worker flag, all tenants; V027) | yes | "
+                + scans(academicScheduler) + " | " + (academicDueUsesIndex ? "yes" : "no") + " | |");
+        if (!academicDueUsesIndex) {
+            keptButIgnored.add("academic_source_due_idx (scheduler)");
+        }
+        if (academicScheduler.stream().anyMatch(JOB_SEQUENTIAL_SCAN)) {
+            jobSequentialScans.add("academic scheduler");
         }
         List<String> workQueue = new ArrayList<>();
         for (Role role : Role.values()) {
@@ -254,7 +267,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Path out = Path.of("target", "perf", "index-usage.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, table);
-        assertThat(keptButIgnored).as("indexes of V008, V013, V016 and V018 the planner did not choose: drop them").isEmpty();
+        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018 and V027 the planner did not choose: drop them").isEmpty();
         assertThat(rejectedButChosen).as("rejected candidates the planner now chooses: add them to V008").isEmpty();
         assertThat(lookupsOverBudget).as("job lookups touching more than " + JOB_LOOKUP_BUFFER_BUDGET
                 + " buffers: a lookup by one record must not walk the index of every tenant").isEmpty();
@@ -344,6 +357,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         String otherRuleVersion = one("SELECT id FROM rule_version OFFSET 1 LIMIT 1");
         String ruleSource = one("SELECT id FROM rule_source LIMIT 1");
         String reportHash = one("SELECT content_sha256 FROM report WHERE content_sha256 IS NOT NULL LIMIT 1");
+        String academicSource = one("SELECT id FROM academic_source LIMIT 1");
         return List.of(
                 new Candidate("mapping_assessment_jurisdiction_idx", "mappings of one jurisdiction in an assessment (list, counts)",
                         "SELECT m.id FROM mapping m JOIN requirement r ON r.id = m.requirement_id "
@@ -387,6 +401,10 @@ class IndexUsageTest extends AbstractDatabaseTest {
                                 + ruleVersion + "', '" + otherRuleVersion + "') ORDER BY entity_id, created_at DESC"),
                 Candidate.eitherOf("job_claim_idx", "job_entity_idx", "is a check of a rule source already queued (manual check: the queued jobs of V001 or the one source of V013)",
                         RuleSourceRepository.ENQUEUE.formatted("rs.id = '" + ruleSource + "'").replace(":createdBy", "NULL")),
+                Candidate.eitherOf("job_claim_idx", "job_entity_idx", "is a sync of an academic source already queued (manual sync)",
+                        AcademicSourceRepository.ENQUEUE.formatted("s.id = '" + academicSource + "'").replace(":createdBy", "NULL")),
+                new Candidate("academic_sync_latest_idx", "the newest syncs of an academic source (V027)",
+                        "SELECT id FROM academic_sync WHERE source_id = '" + academicSource + "' ORDER BY finished_at DESC, id DESC LIMIT 50"),
                 new Candidate("requirement_ordinal_key", "requirements of a rule version (existing unique index, so V008 adds none)",
                         "SELECT id FROM requirement WHERE rule_version_id = '" + ruleVersion + "' ORDER BY ordinal"),
                 new Candidate(REPORT_CHECK_INDEX, "the report with the content of a checked file (V018)", reportCheck(reportHash)));

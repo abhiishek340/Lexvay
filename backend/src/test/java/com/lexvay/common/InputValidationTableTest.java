@@ -657,6 +657,65 @@ class InputValidationTableTest extends AbstractDatabaseTest {
                 "{\"active\":\"maybe\"}", 400));
         rows.add(rawJson("rule source active: body is not JSON", putActive, HttpMethod.PUT, ruleSources + "/" + ID + "/active", "{not json", 400));
 
+        // --- academic sources (AC-2) ---
+        Map<String, Object> academicFolder = Map.of("label", "Fictional registrar export", "kind", "DROP_FOLDER", "scheduleMinutes", 60,
+                "dropPath", "northfield");
+        Map<String, Object> academicSftp = Map.of("label", "Fictional SFTP export", "kind", "SFTP", "scheduleMinutes", 60,
+                "host", "files.example.test", "user", "lexvay-export", "remoteDirectory", "/exports",
+                "hostKeyFingerprint", "SHA256:NJQCSRhTKPjKLMnK0YsP82gv6H8fp2CmWi+laCpaZOs", "privateKeyEnv", "LEXVAY_ACADEMIC_KEY_FICTIONAL");
+        String academic = "/api/v1/academic-sources";
+        String postAcademic = "POST /api/v1/academic-sources";
+        bodies.post("academic sources create: label missing", postAcademic, academic, without(academicFolder, "label"));
+        bodies.post("academic sources create: oversized label", postAcademic, academic, with(academicFolder, "label", "l".repeat(151)));
+        bodies.post("academic sources create: control character in label", postAcademic, academic, with(academicFolder, "label", "a\u0000b"));
+        bodies.post("academic sources create: kind missing", postAcademic, academic, without(academicFolder, "kind"));
+        bodies.post("academic sources create: unknown kind", postAcademic, academic, with(academicFolder, "kind", "FTP"));
+        bodies.post("academic sources create: schedule below fifteen minutes", postAcademic, academic, with(academicFolder, "scheduleMinutes", 14));
+        bodies.post("academic sources create: schedule above a week", postAcademic, academic, with(academicFolder, "scheduleMinutes", 10081));
+        bodies.post("academic sources create: schedule is not a number", postAcademic, academic, with(academicFolder, "scheduleMinutes", "hourly"));
+        bodies.post("academic sources create: drop path missing", postAcademic, academic, without(academicFolder, "dropPath"));
+        bodies.post("academic sources create: drop path climbs out of the root", postAcademic, academic, with(academicFolder, "dropPath", "../outside"));
+        bodies.post("academic sources create: drop path is absolute", postAcademic, academic, with(academicFolder, "dropPath", "/etc"));
+        bodies.post("academic sources create: control character in drop path", postAcademic, academic, with(academicFolder, "dropPath", "a\u0000b"));
+        bodies.post("academic sources create: oversized drop path", postAcademic, academic, with(academicFolder, "dropPath", "d".repeat(301)));
+        bodies.post("academic sources create: scope entry is blank", postAcademic, academic, with(academicFolder, "programScope", List.of(" ")));
+        bodies.post("academic sources create: scope is not a list", postAcademic, academic, with(academicFolder, "programScope", "P1"));
+        bodies.post("academic sources create: SFTP settings on a drop folder", postAcademic, academic, with(academicFolder, "host", "files.example.test"));
+        bodies.post("academic sources create: SFTP host missing", postAcademic, academic, without(academicSftp, "host"));
+        bodies.post("academic sources create: SFTP host with a space", postAcademic, academic, with(academicSftp, "host", "files example"));
+        bodies.post("academic sources create: SFTP port out of range", postAcademic, academic, with(academicSftp, "port", 70000));
+        bodies.post("academic sources create: SFTP user with a slash", postAcademic, academic, with(academicSftp, "user", "a/b"));
+        bodies.post("academic sources create: SFTP directory is relative", postAcademic, academic, with(academicSftp, "remoteDirectory", "exports"));
+        bodies.post("academic sources create: SFTP directory climbs", postAcademic, academic, with(academicSftp, "remoteDirectory", "/exports/../etc"));
+        bodies.post("academic sources create: host key fingerprint is not SHA-256", postAcademic, academic, with(academicSftp, "hostKeyFingerprint", "MD5:aa"));
+        bodies.post("academic sources create: host key fingerprint missing", postAcademic, academic, without(academicSftp, "hostKeyFingerprint"));
+        bodies.post("academic sources create: key variable of another name", postAcademic, academic, with(academicSftp, "privateKeyEnv", "PATH"));
+        bodies.post("academic sources create: drop path on an SFTP source", postAcademic, academic, with(academicSftp, "dropPath", "northfield"));
+        rows.add(rawJson("academic sources create: body is not JSON", postAcademic, HttpMethod.POST, academic, "{not json", 400));
+        rows.add(signerRow("academic sources create: only an administrator", postAcademic, HttpMethod.POST, academic, json(academicFolder), JSON, 403));
+        rows.add(row("academic sources list: hostile query parameter is ignored", "GET /api/v1/academic-sources", HttpMethod.GET,
+                academic + "?q=%00%ff", null, null, 200));
+        rows.add(anonymousRow("academic sources list: no session", "GET /api/v1/academic-sources", HttpMethod.GET, academic, 401));
+        String putAcademic = "PUT /api/v1/academic-sources/{id}";
+        Map<String, Object> academicRun = Map.of("active", true, "scheduleMinutes", 60);
+        rows.add(row("academic source update: id is not a UUID", putAcademic, HttpMethod.PUT, academic + "/" + BAD_ID, json(academicRun), JSON, 400));
+        rows.add(row("academic source update: unknown source", putAcademic, HttpMethod.PUT, academic + "/" + ID, json(academicRun), JSON, 404));
+        rows.add(rawJson("academic source update: flag missing", putAcademic, HttpMethod.PUT, academic + "/" + ID, json(without(academicRun, "active")), 400));
+        rows.add(rawJson("academic source update: schedule below fifteen minutes", putAcademic, HttpMethod.PUT, academic + "/" + ID,
+                json(with(academicRun, "scheduleMinutes", 1)), 400));
+        rows.add(rawJson("academic source update: body is not JSON", putAcademic, HttpMethod.PUT, academic + "/" + ID, "{not json", 400));
+        rows.add(signerRow("academic source update: only an administrator", putAcademic, HttpMethod.PUT, academic + "/" + ID, json(academicRun), JSON, 403));
+        String postSync = "POST /api/v1/academic-sources/{id}/sync";
+        rows.add(row("academic source sync: id is not a UUID", postSync, HttpMethod.POST, academic + "/" + BAD_ID + "/sync", null, null, 400));
+        rows.add(row("academic source sync: unknown source", postSync, HttpMethod.POST, academic + "/" + ID + "/sync", null, null, 404));
+        rows.add(signerRow("academic source sync: only an administrator", postSync, HttpMethod.POST, academic + "/" + ID + "/sync", null, null, 403));
+        String getSyncs = "GET /api/v1/academic-sources/{id}/syncs";
+        rows.add(row("academic source syncs: id is not a UUID", getSyncs, HttpMethod.GET, academic + "/" + BAD_ID + "/syncs", null, null, 400));
+        rows.add(row("academic source syncs: unknown source", getSyncs, HttpMethod.GET, academic + "/" + ID + "/syncs", null, null, 404));
+        rows.add(row("academic source syncs: limit below minimum", getSyncs, HttpMethod.GET, academic + "/" + ID + "/syncs?limit=0", null, null, 400));
+        rows.add(row("academic source syncs: limit above maximum", getSyncs, HttpMethod.GET, academic + "/" + ID + "/syncs?limit=201", null, null, 400));
+        rows.add(row("academic source syncs: limit is not a number", getSyncs, HttpMethod.GET, academic + "/" + ID + "/syncs?limit=many", null, null, 400));
+
         // --- reports ---
         rows.add(row("report request: determination id is not a UUID", "POST /api/v1/determinations/{id}/report", HttpMethod.POST,
                 "/api/v1/determinations/" + BAD_ID + "/report", null, null, 400));
