@@ -5,16 +5,16 @@ it not provide? Evidence class: fixtures, local runs. No university or other hos
 no model is called by the reader; no paid service was used. Every fixture is invented and opens with "SYNTHETIC FIXTURE: not the
 text of any university catalog"; no real catalog text is committed. No dependency was added (nothing to record in D-002).
 
-**D-606 — `CatalogProfile` mirrors RG-3's `SourceProfile`, because RG-3 has not merged.** At the time of writing RG-3 is on
-`origin/rg-utah-sources` and `SourceProfile` is not on `main`. Its shape is a `name()` that is stored with what the profile made
+**D-606 — `CatalogProfile` mirrors RG-3's `SourceProfile`, because their inputs differ.** When this item was written RG-3 was
+on `origin/rg-utah-sources` and `SourceProfile` was not on `main`; RG-3 has merged since (before this item), and the choice below
+stands: its interface takes a URL and fetched pages, so it is not reused. Its shape is a `name()` that is stored with what the profile made
 (the baseline label there, `parser_version` here), a `handles(...)` that decides by what the input is, and a method that reads
 the stored text. This item mirrors that shape in `com.lexvay.catalog` and does not import from `com.lexvay.rule.source.profile`:
 `CatalogProfile.handles(Document)` decides by document kind (a profile for URLs makes no sense for a stored document) and
 `profile(List<DocumentPage>)` reads the stored pages. `CatalogProfiles.select` picks the first handling profile in a fixed order and
 refuses a kind nobody handles with 400. There is one profile today, `ModernCatalogProfile` (label `modern-catalog-1`), for
 `DEGREE_PLAN` and `HANDBOOK` documents. The two interfaces are not merged because their inputs differ (a URL and fetched pages,
-against a stored document); if RG-3 and this item both merge, unifying the name and the selection is a small follow-up for the
-orchestrator. Rejected: reading `SYLLABUS` and `ACCREDITATION` documents too (they are course or accreditor documents; a
+against a stored document); unifying the name and the selection is a small follow-up for the orchestrator. Rejected: reading `SYLLABUS` and `ACCREDITATION` documents too (they are course or accreditor documents; a
 syllabus is already linked to its course version).
 
 **D-607 — What the reader reads, as a grammar over cells.** A page becomes a stream of cells: its lines, cut at tabs and bars.
