@@ -155,7 +155,9 @@ async function fillVersion(page: Page, version: NewVersion): Promise<void> {
   await dialog.getByLabel('Source URL').fill(`https://example.invalid/demo/${version.state.toLowerCase()}`);
   // The date picker reads typed keys (it ignores a value set without them).
   await dialog.getByLabel('Effective date').pressSequentially('2027-01-01');
-  await dialog.getByLabel('Effective date').press('Escape');
+  // Tab leaves the field and closes the calendar if it is open. Escape would close the dialog when the calendar has not
+  // opened yet, which is what a dev server without the Angular cache (every e2e run) gives.
+  await dialog.getByLabel('Effective date').press('Tab');
   await dialog.getByLabel('Rule text').fill(version.ruleText);
 }
 
