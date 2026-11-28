@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /** End-to-end tests run against the isolated, seeded stack started by scripts/e2e.sh; ports come from its slot. */
 const webPort = process.env['LEXVAY_E2E_WEB_PORT'] ?? '4300';
+/** Debugging only: reuse a dev server already listening on the slot's web port instead of failing fast. */
+const reuseServer = process.env['LEXVAY_E2E_REUSE_SERVER'] === '1';
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,7 +31,12 @@ export default defineConfig({
   webServer: {
     command: `npm start -- --port ${webPort} --proxy-config proxy.e2e.conf.mjs`,
     url: `http://localhost:${webPort}`,
-    reuseExistingServer: true,
+    // A server left on this port by an earlier run or another checkout would serve that checkout's code, so a busy port is an error.
+    reuseExistingServer: reuseServer,
+    // CI makes the Angular CLI skip its persistent build cache (cli.cache.environment defaults to "local", see
+    // @angular/build normalize-cache.js). In a git worktree that cache lives in the main checkout and is shared by every
+    // checkout, so a run could build another checkout's stale sources. Only this dev server gets the variable.
+    env: { CI: '1' },
     timeout: 180_000,
   },
 });
