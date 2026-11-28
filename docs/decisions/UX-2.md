@@ -20,7 +20,8 @@ facts (`lastAttemptAt`, `lastSuccessAt`, `lastError`, `consecutiveFailures`) and
 Pausing does not enter the rule, though the item's direction listed `active` among its inputs: a paused source's last export
 ages like any other's, and saying "Current" for a source nobody has read in a month because it was paused would describe the
 setting rather than the data. The schedule column says "Paused" beside it. The shapes differ (ring, disc, dashed ring, square),
-so the word and the shape both carry the state. Health is about exports arriving, never about the programs or the law.
+so the word and the shape both carry the state; FIX-11 draws the rule Sources view's "Not read yet" with the stale source's
+dashed ring, because there it is a kind of STALE, while here it is a health of its own and keeps the outline ring. Health is about exports arriving, never about the programs or the law.
 
 **D-673 — What the two sources screens share lives in ui/, the rest stays with each screen.** UX-1's relative time
 (`ui/relative-time.ts`), its request poller (`ui/pending.ts`, now generic over the marker that moves when the result is in: a
