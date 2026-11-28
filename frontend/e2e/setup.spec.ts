@@ -63,7 +63,7 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   await expect(page.getByRole('heading', { level: 1, name: 'New program' })).toBeVisible();
   // Before the program exists only the two steps that create it are open.
   await expect(step(page, /^3\. Courses/)).toBeDisabled();
-  await expect(step(page, /^6\. Readiness/)).toBeDisabled();
+  await expect(step(page, /^7\. Readiness/)).toBeDisabled();
   await expectAccessible(page, 'New program, details');
 
   // Details are checked before moving on.
@@ -157,7 +157,7 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   await expect(sheet).toBeHidden();
 
   // Program facts: the numbers Arizona's and California's approved rules check.
-  await step(page, /^5\. Program facts/).click();
+  await step(page, /^6\. Program facts/).click();
   const facts = page.getByRole('list', { name: 'Program facts' });
   await expect(facts.locator('li[data-field]')).toHaveCount(3);
   await expect(facts.locator('li[data-field="TOTAL_CREDITS"]')).toContainText('Not recorded');
@@ -191,11 +191,11 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   await expect(record).toBeHidden();
   await expect(facts.locator('li[data-field="TOTAL_CREDITS"]').getByTestId('fact-value')).toHaveText('60');
   await expect(facts.locator('li[data-field="TOTAL_CREDITS"]')).toContainText(sentence);
-  await expect(step(page, /^5\. Program facts, 2 missing/)).toBeVisible();
+  await expect(step(page, /^6\. Program facts, 2 missing/)).toBeVisible();
   await capture(page, 'setup-facts');
 
   // Readiness: nothing blocks; the two hours not recorded are a warning that says what will happen.
-  await step(page, /^6\. Readiness/).click();
+  await step(page, /^7\. Readiness/).click();
   const checks = page.getByRole('list', { name: 'Readiness checks' });
   await expect(checks.locator('[data-check="RULES"]')).toHaveAttribute('data-state', 'done');
   await expect(checks.locator('[data-check="COURSE_DOCUMENTS"]')).toHaveAttribute('data-state', 'done');
@@ -203,7 +203,7 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   await expect(checks.locator('[data-check="FACTS"]')).toHaveAttribute('data-state', 'warning');
   await expect(checks.locator('[data-check="FACTS"]')).toContainText('Does not block');
   await expect(checks.locator('[data-check="FACTS"]')).toContainText('the rules engine will report them as missing evidence');
-  await expect(step(page, /^6\. Readiness, Ready/)).toBeVisible();
+  await expect(step(page, /^7\. Readiness, Ready/)).toBeVisible();
   await expectAccessible(page, 'Readiness');
   await capture(page, 'setup-readiness');
 
@@ -225,18 +225,18 @@ test('a reviewer sees the setup read-only, and it fits 400 px', async ({ page })
   await goTo(page, 'Program setup');
   await expect(page).toHaveURL(new RegExp(`/programs/${programId}/setup$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Program setup' })).toBeVisible();
-  for (const name of [/^1\. Details/, /^3\. Courses/, /^4\. Documents/, /^5\. Program facts/]) {
+  for (const name of [/^1\. Details/, /^3\. Courses/, /^4\. Documents/, /^6\. Program facts/]) {
     await step(page, name).click();
     await expect(page.getByRole('button', { name: /^(Add course|New catalog year|Choose files|Record|Next|Create program)/ })).toHaveCount(0);
   }
   await expect(page.locator('p-fileupload')).toHaveCount(0);
   // Starting an assessment stays open to reviewers.
-  await step(page, /^6\. Readiness/).click();
+  await step(page, /^7\. Readiness/).click();
   await expect(page.getByRole('button', { name: 'Run assessment' })).toBeEnabled();
   await expectAccessible(page, 'Setup, read-only');
 
   await page.setViewportSize({ width: 400, height: 860 });
-  for (const name of [/^3\. Courses/, /^4\. Documents/, /^5\. Program facts/, /^6\. Readiness/]) {
+  for (const name of [/^3\. Courses/, /^4\. Documents/, /^6\. Program facts/, /^7\. Readiness/]) {
     await step(page, name).click();
     await expectNoPageScroll(page);
   }

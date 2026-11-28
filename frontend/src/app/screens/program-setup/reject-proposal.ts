@@ -19,7 +19,7 @@ import { SetupStore } from './setup-store';
   selector: 'lx-reject-proposal',
   imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, Message, Textarea],
   template: `
-    <p-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true"
+    <p-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="focusReason()" (onHide)="closed.emit()" [modal]="true"
               [draggable]="false" [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body"
               closeAriaLabel="Cancel rejecting">
       <form id="reject-proposal-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -72,13 +72,18 @@ export class RejectProposalDialog {
     });
   }
 
+  /** The reason is what the dialog asks for, so it takes the focus on opening and after a refusal. */
+  focusReason(): void {
+    requestAnimationFrame(() => document.getElementById('reject-reason')?.focus());
+  }
+
   async submit(): Promise<void> {
     const proposal = this.proposal();
     if (!proposal || this.busy()) { return; }
     const problem = reasonProblem(this.reason());
     this.problem.set(problem);
     if (problem) {
-      requestAnimationFrame(() => document.getElementById('reject-reason')?.focus());
+      this.focusReason();
       return;
     }
     this.busy.set(true);
