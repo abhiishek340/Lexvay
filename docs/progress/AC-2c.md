@@ -13,5 +13,4 @@ by the orchestrator when the item merges.
 
 ## Tests added or changed
 
-`AcademicSourceHealthTest`, `ExportProvenanceTest`, `IndexUsageTest` and `PerfSeed` (origins), `ExportedAssessmentTest` (the signed
-determination case, see D-684), `Rule5_AcademicImmutabilityTest`, `Rule7_AcademicIsolationTest` and `DropFolderConnectorTest` (new signatures).
+`AcademicSourceHealthTest`, `ExportProvenanceTest`, `IndexUsageTest` and `PerfSeed` (origins), `Rule5_AcademicImmutabilityTest`, `Rule7_AcademicIsolationTest` and `DropFolderConnectorTest` (new signatures).

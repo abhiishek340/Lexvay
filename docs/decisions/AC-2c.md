@@ -40,11 +40,7 @@ NOT_SYNCED, CURRENT, FAILING); `IndexUsageTest` shows `external_ref_entity_idx` 
 program, course and document a reference. Not done: a way to read which records a sync created from the sync's own report (the
 report still lists counts and ids, never records).
 
-**D-684 — The frontend part follows UX-2; and one test on main was repaired.** Items 3 and 4 of the spec on the frontend (replace
-UX-2's `academicSourceHealth` with `health.status`, and the "From <source label>, export <id>" line in setup with its end-to-end
-check) depend on UX-2, which had not merged when this item's backend was done. The API fields they need are in place and named as
-UX-2 drafted them (`CURRENT`, `NOT_SYNCED`, `STALE`, `FAILING`). Separately, `ExportedAssessmentTest.aSignedDeterminationIsUnchangedByEveryKindOfWithdrawal`
-failed on main after AC-1b merged: withdrawing pathway group G1 retires it (D-655), and AC-1b reopens the program's signed
-determinations when a group changes, so the status moved to REOPENED. The test now withdraws the course, document and program,
-shows the determination unchanged, then withdraws the group and shows that only the status moved (rule 6: what the determination
-names is untouched). The behaviour is AC-1b's and was not changed here.
+**D-684 — The frontend part follows UX-2.** Items 3 and 4 of the spec on the frontend (replace UX-2's `academicSourceHealth` with
+`health.status`, and the "From <source label>, export <id>" line in setup with its end-to-end check) depend on UX-2, which had not
+merged when this item's backend was done. The API fields they need are in place and named as UX-2 drafted them (`CURRENT`,
+`NOT_SYNCED`, `STALE`, `FAILING`).

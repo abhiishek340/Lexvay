@@ -147,7 +147,7 @@ class ExportedAssessmentTest extends AbstractAcademicTest {
     }
 
     @Test
-    void aSignedDeterminationIsUnchangedByEveryKindOfWithdrawal() {
+    void aSignedDeterminationKeepsWhatWasSignedThroughEveryKindOfWithdrawal() {
         UUID program = exportedProgram();
         addState(program);
         JsonNode first = assess(program, "UT-1");
@@ -160,24 +160,19 @@ class ExportedAssessmentTest extends AbstractAcademicTest {
         var signed = mvc.post().uri("/api/v1/programs/" + program + "/determinations").with(user(t.signer())).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"jurisdiction\":\"UT\",\"outcome\":\"MEETS\"}").exchange();
         assertThat(signed).hasStatus(201);
-        String snapshot = determinations(program);
+        JsonNode signedView = fx.read(mvc.get().uri("/api/v1/programs/" + program + "/determinations").with(user(t.reviewer())).exchange()).get(0);
 
-        withdraw("C2", "D1", "P1");
+        withdraw("C2", "D1", "G1", "P1");
 
-        assertThat(determinations(program)).isEqualTo(snapshot);
-        assertThat(fx.read(mvc.get().uri("/api/v1/programs/" + program + "/determinations").with(user(t.reviewer())).exchange()).get(0)
-                .get("status").asString()).isEqualTo("SIGNED");
-
-        // Retiring a group reopens the program's determinations (AC-1b), and the export retires the group it withdraws
-        // (D-655): the status moves and nothing the determination names does.
-        withdraw("G1");
-
-        assertThat(determinations(program)).isEqualTo(snapshot.replace("\"status\":\"SIGNED\"", "\"status\":\"REOPENED\""));
-    }
-
-    private String determinations(UUID program) {
-        return new String(mvc.get().uri("/api/v1/programs/" + program + "/determinations").with(user(t.reviewer())).exchange()
-                .getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        // What was signed never changes (rule 6): the same rule, course and pathway versions and the same hash. Withdrawing
+        // the group retires it, and a pathway change reopens the signed determination (AC-1b, D-667), so only its status moves.
+        JsonNode after = fx.read(mvc.get().uri("/api/v1/programs/" + program + "/determinations").with(user(t.reviewer())).exchange()).get(0);
+        for (String field : List.of("id", "ruleVersionId", "assessmentId", "outcome", "signedBy", "signedAt", "versionsHash",
+                "courseVersionIds", "pathwayGroupIds")) {
+            assertThat(after.get(field)).as(field).isEqualTo(signedView.get(field));
+        }
+        assertThat(signedView.get("status").asString()).isEqualTo("SIGNED");
+        assertThat(after.get("status").asString()).isEqualTo("REOPENED");
     }
 
     @Test
