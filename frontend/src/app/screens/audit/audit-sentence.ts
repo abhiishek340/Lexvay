@@ -104,6 +104,8 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   USER_DEACTIVATED: ({ actor, detail }) => `${actor} withdrew access for ${email(detail)}`,
   USER_REACTIVATED: ({ actor, detail }) => `${actor} restored access for ${email(detail)}`,
   PROGRAM_CREATED: ({ actor, detail }) => `${actor} created the program${text(detail, 'name') ? ` ${text(detail, 'name')}` : ''}`,
+  PROGRAM_JURISDICTION_ADDED: ({ actor, detail, jurisdictionName }) =>
+    text(detail, 'jurisdiction') ? `${actor} added ${jurisdictionName(text(detail, 'jurisdiction')!)} as a target state of a program` : `${actor} added a target state of a program`,
   COURSE_CREATED: ({ actor, detail }) => `${actor} added the course${text(detail, 'code') ? ` ${text(detail, 'code')}` : ''}`,
   COURSE_VERSION_ADDED: ({ actor, detail }) =>
     text(detail, 'catalogYear') ? `${actor} added catalog year ${text(detail, 'catalogYear')} of a course` : `${actor} added a course version`,
@@ -247,6 +249,7 @@ export const ACTION_LABEL: Record<string, string> = {
   USER_DEACTIVATED: 'Access withdrawn',
   USER_REACTIVATED: 'Access restored',
   PROGRAM_CREATED: 'Program created',
+  PROGRAM_JURISDICTION_ADDED: 'Target state added',
   COURSE_CREATED: 'Course created',
   COURSE_VERSION_ADDED: 'Course version added',
   PATHWAY_GROUP_CREATED: 'Graduation group added',
