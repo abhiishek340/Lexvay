@@ -10,7 +10,7 @@ no network, no paid service, no Utah host or any other fetched). Decisions: `doc
   words on the page, and the bulletin maps its notice type to a suggested status.
 - `CheckRuleSourceHandler` hashes the operative text, so furniture no longer counts as a change; a source whose baseline
   another profile made is re-baselined once, without a draft ("re-baselined (RG-3)").
-- V028: `rule_source.baseline_profile`; `source_observation_hint` (append-only, forced RLS, indexed on the check); an index
+- V029: `rule_source.baseline_profile`; `source_observation_hint` (append-only, forced RLS, indexed on the check); an index
   on `rule_source_check.rule_version_id`.
 - Hints are re-verified against the stored text with the evidence quote verifier and dropped otherwise; the rule version
   view returns them as `datesProposed` from one statement for all versions; a reviewer accepts them through the existing

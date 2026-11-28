@@ -42,7 +42,7 @@ line that is entirely one of: skip links, back to top, home, search, menu, print
 terms, accessibility, disclaimer, a copyright line, "Last updated/modified", "Page generated", "Printed", PDF page
 numbers. A line is removed only when it is wholly one of these, so rule text is never trimmed. `HtmlText` already drops
 the `nav`, `header` and `footer` elements; the profiles remove what sits in other elements and what PDFs repeat.
-The baseline hash is the hash of the operative text with white space collapsed. `rule_source.baseline_profile` (V028,
+The baseline hash is the hash of the operative text with white space collapsed. `rule_source.baseline_profile` (V029,
 default `GENERIC`) names the profile whose text the stored hash is of; `CheckRuleSourceHandler` re-baselines a source
 whose baseline was made by another profile, once: outcome `UNCHANGED`, detail "re-baselined (RG-3)", the hash and the
 profile name move, no document, no draft. Profile names carry a number (`utah-code-section-1`), so changing what a
@@ -68,7 +68,7 @@ document offset is unambiguous; a page is found from the page offsets already st
 Rule 2: the profile locates a quote with `QuoteVerifier.find`, and then `CheckRuleSourceHandler` re-verifies every hint
 against the text read back from the stored document, with the same verifier: the quote must be found at the offsets the
 hint claims and be the exact text. A hint that fails is dropped and logged (kind and offsets only), never stored.
-Storage is V028 `source_observation_hint`: append-only (`forbid_change()`), forced RLS like `rule_source_check`, indexed
+Storage is V029 `source_observation_hint`: append-only (`forbid_change()`), forced RLS like `rule_source_check`, indexed
 on `rule_source_check_id`. `suggested_status` and `version_key` are those of the whole observation and repeat on each of
 its rows; so a suggested status is stored only with a hint that supports it, and an observation that states no date
 stores none, which is intended. Hints are never `effective_from`: a draft from a profiled source is `legal_status
@@ -125,12 +125,12 @@ Imported sources are `UNREVIEWED`, so the scheduler's predicate (RG-2, `access_s
 (`RuleSourceImportTest.theSchedulerSkipsTheImportedSources...`), and the import queues no job and makes no request
 (`fetcher.requested()` is empty). This item adds no "Check now" against them.
 
-## D-583 Migration V028
+## D-583 Migration V029
 `baseline_profile` on `rule_source` (and the update trigger recreated with it, the pattern of V016 and V027),
 `source_observation_hint` with its CHECKs (kind, a quote of 1 to 300 characters, offsets that span something, a status
 from the legal statuses), forced RLS and `tenant_isolation`, `forbid_change()`, and two indexes: `source_observation_hint_check_idx`
-and `rule_source_check_rule_version_idx` (partial, on the checks that carry a version). The migration is numbered V028 as
-the next free number on main when the branch was cut; EV-2 has none.
+and `rule_source_check_rule_version_idx` (partial, on the checks that carry a version). The migration is numbered V029, the next
+free number on main at ceb8e33 (V028 is EV-2's).
 
 ## D-584 One statement for the proposed dates
 `SourceObservationHintRepository.forRuleVersions` reads the hints of every observation that made one of the given rule
