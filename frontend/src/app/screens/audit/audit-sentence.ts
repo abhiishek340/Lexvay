@@ -49,6 +49,7 @@ const JOB_NOUN: Record<string, string> = {
   BUILD_PACKAGE: 'an evidence package',
   CHECK_RULE_SOURCE: 'a rule source check',
   SYNC_ACADEMIC_SOURCE: 'an academic export sync',
+  PROPOSE_ACADEMIC_FACTS: 'reading a catalog document',
 };
 
 const CHECK_RESULT: Record<string, string> = {
@@ -74,6 +75,16 @@ const ACCESS_WORD: Record<string, string> = {
 function accessOf(snapshot: unknown): string | null {
   return typeof snapshot === 'object' && snapshot !== null ? text(snapshot as Record<string, unknown>, 'accessStatus') : null;
 }
+
+/** What a proposed academic fact is, as it reads after "the proposed". */
+const PROPOSAL_KIND: Record<string, string> = {
+  PROGRAM_TOTAL_CREDITS: 'total credits',
+  REQUIRED_COURSE: 'required course',
+  CHOICE_GROUP: 'choice group',
+  PRACTICUM_HOURS: 'practicum hours',
+  INTERNSHIP_HOURS: 'internship hours',
+  COURSE_DESCRIPTION: 'course description',
+};
 
 const REFUSAL_REASON: Record<string, string> = {
   NO_MODEL_FOR_REAL_DATA: 'no model is configured for real data',
@@ -167,6 +178,13 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   ACADEMIC_SYNC_REQUESTED: ({ actor }) => `${actor} asked for an academic export sync`,
   ACADEMIC_SYNC_COMPLETED: ({ actor, detail }) => `${actor} applied the academic export${text(detail, 'exportId') ? ` ${text(detail, 'exportId')}` : ''}`,
   ACADEMIC_SYNC_FAILED: ({ actor }) => `${actor} could not apply an academic export`,
+  ACADEMIC_FACTS_PROPOSED: ({ actor, detail }) =>
+    withCount(`${actor} read a catalog document for academic facts`, count(number(detail, 'proposed'), 'proposed fact')),
+  ACADEMIC_PROPOSAL_DECIDED: ({ actor, detail }) => {
+    const what = PROPOSAL_KIND[String(detail['kind'])] ?? 'academic fact';
+    if (detail['decision'] === 'ACCEPTED') { return `${actor} accepted the proposed ${what}`; }
+    return detail['decision'] === 'REJECTED' ? `${actor} rejected the proposed ${what}` : `${actor} decided on a proposed ${what}`;
+  },
   ASSESSMENT_STARTED: ({ actor, detail }) => {
     const jurisdictions = Array.isArray(detail['jurisdictions']) ? detail['jurisdictions'].length : null;
     return `${actor} started an assessment${jurisdictions ? ` of ${count(jurisdictions, 'jurisdiction')}` : ''}`;
@@ -283,6 +301,8 @@ export const ACTION_LABEL: Record<string, string> = {
   ACADEMIC_SYNC_REQUESTED: 'Academic sync requested',
   ACADEMIC_SYNC_COMPLETED: 'Academic export applied',
   ACADEMIC_SYNC_FAILED: 'Academic sync failed',
+  ACADEMIC_FACTS_PROPOSED: 'Catalog facts proposed',
+  ACADEMIC_PROPOSAL_DECIDED: 'Catalog fact decided',
   ASSESSMENT_STARTED: 'Assessment started',
   ASSESSMENT_FINISHED: 'Assessment finished',
   REVIEW_RECORDED: 'Review decision recorded',

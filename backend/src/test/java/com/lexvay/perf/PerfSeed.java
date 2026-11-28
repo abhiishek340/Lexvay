@@ -150,6 +150,24 @@ final class PerfSeed {
     }
 
     /**
+     * Twenty proposals of a catalog reading for every document that belongs to a program, so that the list of a program's
+     * proposals is planned on a table the planner may index. Synthetic; inserted as the database superuser, which bypasses
+     * row-level security.
+     */
+    static void addCatalogProposals(Statement admin) throws SQLException {
+        admin.execute("""
+                INSERT INTO academic_proposal (tenant_id, program_id, document_id, page_number, kind, payload, quote, char_start, char_end, parser_version)
+                SELECT d.tenant_id, d.program_id, d.id, 1, 'REQUIRED_COURSE',
+                       jsonb_build_object('code', 'COUN ' || g, 'title', 'Synthetic course', 'credits', jsonb_build_object('min', 3, 'max', 3)),
+                       'COUN ' || g || ' Synthetic course 3', g * 10, g * 10 + 8, 'perf-1'
+                FROM document d
+                JOIN document_page p ON p.document_id = d.id AND p.page_number = 1
+                CROSS JOIN generate_series(1, 20) g
+                WHERE d.program_id IS NOT NULL
+                """);
+    }
+
+    /**
      * Audit entries as a log that has been used for months holds them: {@code perTenant} for every tenant, spread over
      * 180 days with five actions, inserted oldest first as a log grows, and {@code extra} more for {@code tenantId}, the tenant the planner
      * checks run as. The entries are append-only in the product (a trigger refuses updates and deletes) but may be

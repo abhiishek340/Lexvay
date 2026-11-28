@@ -35,6 +35,8 @@ class Rule9_AuditCoverageTest extends AbstractDatabaseTest {
             "POST /api/v1/courses/{courseId}/versions",            // CourseVersionChangeTest.newCourseVersionCreatesEventMarksStaleAndReopens
             "POST /api/v1/programs/{programId}/pathway-groups",    // PathwayApiTest.creatingAGroupIsAuditedWithItsCitationAndTheQuoteIsVerified
             "POST /api/v1/pathway-groups/{groupId}/retire",        // PathwayApiTest.retiringAGroupIsAuditedAndKeepsItsHistory
+            "POST /api/v1/programs/{programId}/catalog-documents/{documentId}/propose", // ProposalApiTest.readingAPageStoresVerifiedProposalsAppliesNothingAndIsAudited
+            "POST /api/v1/proposals/{id}/decision",                // ProposalApiTest.acceptingARequiredCourseCreatesItInTheRequiredGroupAndLinksBackToTheProposal
             "POST /api/v1/change-events/{id}/rerun",               // RuleVersionChangeTest.rerunCarriesOverUnchangedAndReevaluatesChanged
             "POST /api/v1/determinations/{id}/report",             // ReportTest.signedDeterminationReportIsGeneratedAndDownloadable
             "POST /api/v1/determinations/{id}/package",            // PackageApiTest.aSignedDeterminationIsPackagedAndEveryStepIsAudited
