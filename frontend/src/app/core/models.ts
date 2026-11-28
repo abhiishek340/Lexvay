@@ -137,6 +137,11 @@ export interface NewRuleVersion {
   jurisdiction: string; licenseType: string; label: string; sourceUrl: string; legalStatus: LegalStatus; effectiveFrom: string; datesBasis: string;
   supersedesId: string | null; text: string;
 }
+/** POST /rule-versions/{id}/status: the whole legal position, appended as a new status row; a date needs its basis. */
+export interface RuleStatusBody {
+  legalStatus: LegalStatus; effectiveFrom: string | null; effectiveTo: string | null; publishedAt: string | null; adoptedAt: string | null;
+  datesBasis: string | null;
+}
 export interface RequirementsView { ruleVersionId: string; approved: boolean; requirements: RequirementView[]; }
 /**
  * One requirement in the PUT /rule-versions/{id}/requirements body (the model output schema, snake case). The
@@ -159,12 +164,42 @@ export interface RuleVersionDiff {
   from: { id: string; label: string; effectiveFrom: string | null }; to: { id: string; label: string; effectiveFrom: string | null };
   summary: { added: number; removed: number; changed: number; unchanged: number }; requirements: DiffRow[]; ruleTextDiff: DiffSegment[];
 }
-/** Which rule a target state is assessed against today: the one in force, or the words "No rule in force on <date>"; an upcoming one is named too. */
+/**
+ * Which rule a target state is assessed against today: the one in force, or the words "No rule in force on <date>"; an
+ * upcoming one is named too. `sourceNotice` is "Source stale" while a rule source of the state is not HEALTHY (RG-2).
+ */
 export interface RuleStanding {
   jurisdiction: string; inForce: RuleRef | null; upcoming: RuleRef | null; noRuleInForce: string | null; upcomingNotice: string | null;
+  sourceNotice: string | null;
 }
 export interface RuleRef { id: string; label: string; effectiveFrom: string; }
 export interface ProgramOverview { program: Program; assessment: AssessmentView | null; determinations: Determination[]; openChangeEvents: ChangeEvent[]; undecidedTotal: number; rules: RuleStanding[]; }
+/** What one check of a rule source found (CheckOutcome.java). DRAFT_EXISTS was recorded before V025 and is no longer written. */
+export type CheckOutcome = 'UNCHANGED' | 'NOT_MODIFIED' | 'CHANGED' | 'CHANGED_QUEUED' | 'DRAFT_EXISTS' | 'BLOCKED_BY_ROBOTS' | 'SUSPECT_CONTENT' | 'FETCH_FAILED';
+/** How well the monitor keeps an eye on a source, computed when read; it says nothing about the law (SourceHealth.java). */
+export type SourceHealth = 'HEALTHY' | 'STALE' | 'FAILING' | 'BLOCKED' | 'SUSPECT' | 'UNREVIEWED';
+/** Whether a person permitted fetching the source; only PERMITTED ones are fetched on a schedule. */
+export type AccessStatus = 'UNREVIEWED' | 'PERMITTED' | 'RESTRICTED' | 'BLOCKED';
+export type AuthorityClass = 'STATUTE' | 'ADMIN_RULE' | 'REGISTER' | 'BOARD_GUIDANCE' | 'BOARD_FORM' | 'OTHER';
+/** How a source is governed (RG-2); PUT /rule-sources/{id}/governance takes the same shape and replaces it whole. */
+export interface SourceGovernance {
+  authorityClass: AuthorityClass; allowedHosts: string[]; allowedPathPrefixes: string[]; expectedIdentifiers: string[];
+  accessStatus: AccessStatus; accessNote: string | null; ownerUserId: string | null;
+}
+/** GET /rule-sources: one source with its schedule, governance, health and latest check (null before the first one). */
+export interface RuleSourceView {
+  id: string; jurisdiction: string; licenseType: string; label: string; url: string; checkIntervalHours: number; active: boolean;
+  lastCheckedAt: string | null; lastSuccessAt: string | null; nextCheckAt: string | null; consecutiveFailures: number; createdAt: string;
+  governance: SourceGovernance; health: SourceHealth;
+  latestCheck: { checkedAt: string; outcome: CheckOutcome; httpStatus: number | null; detail: string | null; documentId: string | null; ruleVersionId: string | null } | null;
+}
+/** GET /rule-sources/{id}/checks: one recorded check, newest first; only a changed check carries a document and a rule version. */
+export interface RuleSourceCheck {
+  id: string; checkedAt: string; outcome: CheckOutcome; accessStatus: AccessStatus; httpStatus: number | null; contentHash: string | null;
+  detail: string | null; documentId: string | null; ruleVersionId: string | null;
+}
+/** POST /rule-sources: registers the source (its own host, class Other, access not reviewed) and queues its first check. */
+export interface NewRuleSource { jurisdictionCode: string; licenseType: string; label: string; url: string; checkIntervalHours: number; }
 /** GET /documents/{id}/pages/{n}: one immutable page of extracted text. */
 export interface DocumentPage { documentId: string; filename: string; kind: string; courseCode: string | null; courseRequired: boolean | null; pageNumber: number; pageCount: number; text: string; textSource: TextSource; ocrConfidence: number | null; }
 

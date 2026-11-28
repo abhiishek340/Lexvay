@@ -5,7 +5,8 @@ import {
   Account, AssessmentView, AuditEntry, ChangeEvent, Course, CoverageMatrix, DecisionKind, Determination, DeterminationLists, DocumentKind, DocumentPage,
   DocumentView, EvidenceRequest, EvidenceResponse, EvidenceResponseBody, Jurisdiction, Mapping, MappingsView, NewCourse, NewCourseVersion, NewProgram, Pathway,
   NewProgramFact, NewRuleVersion, NewUser, Outcome, Program, ProgramDocument, ProgramFact, ProgramOverview, RegisterFilter, RegisterRow, ReportCheck,
-  RequirementDraft, RequirementsView, Role, RuleVersionDiff, RuleVersionView, SessionView, UploadResult, UserSetup, UserSummary, UserView, WorkQueue,
+  RequirementDraft, RequirementsView, Role, RuleStatusBody, RuleVersionDiff, RuleVersionView, SessionView, UploadResult, UserSetup, UserSummary, UserView,
+  WorkQueue,
 } from './models';
 import { REGISTER_PATH, registerQuery } from './register';
 import { ReportAnswer, readReport } from './report-answer';
@@ -52,6 +53,10 @@ export class ApiService {
   }
   approveRequirements(ruleVersionId: string): Observable<RuleVersionView> {
     return this.http.post<RuleVersionView>(`${this.base}/rule-versions/${ruleVersionId}/requirements/approve`, null);
+  }
+  /** Appends a correction of the legal status and dates; the earlier ones stay. */
+  recordRuleStatus(ruleVersionId: string, body: RuleStatusBody): Observable<RuleVersionView> {
+    return this.http.post<RuleVersionView>(`${this.base}/rule-versions/${ruleVersionId}/status`, body);
   }
   /** Without against, the server compares with the version this one supersedes. */
   ruleVersionDiff(ruleVersionId: string, against: string | null): Observable<RuleVersionDiff> {
