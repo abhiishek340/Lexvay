@@ -559,7 +559,7 @@ the API service and models, and `audit-sentence.ts` if a sentence is missing. Do
 8. **Docs:** add a "Sources" screen entry to DESIGN.md's screen list (a few lines). Decisions go in
    `docs/decisions/UX-1.md`, progress in `docs/progress/UX-1.md`, with screenshots in light, dark and 400 px.
 
-### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653)
+### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653) — merged (#68)
 `e2e/rules.spec.ts:171`, and `:236` which depends on it, fail under machine load. Partway through `fillVersion`, the
 character count or the "Supersedes" combobox is not found, as if the dialog had closed. The test waits 90 s for the
 "Enter rule version" button. It was seen in 3 of 4 local full runs during FIX-9 and twice during EV-2. Main's CI is green.
