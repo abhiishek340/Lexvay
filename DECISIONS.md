@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3 (V034 reserved for AC-2c); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c (V035 reserved for AC-2d); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -6568,3 +6568,137 @@ screen.
 Not done: deleting `.angular/cache` from the script (a supported switch exists), and `ng test` (`make frontend-test`),
 which uses the same shared cache for `unit-test/vitest-module-cache`; this item is about end-to-end runs. The main
 checkout's cache directory is left as it is.
+
+### AC-2c — Export provenance and academic source health in the API (D-679 to D-684)
+
+Work item AC-2c in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-679 — An export reference names the sync that created it; an old row stays null.** V034 adds `external_ref.academic_sync_id`, a
+nullable foreign key to `academic_sync`. Every reference written from now on carries it (`SyncRefs` is given the sync's id and
+`ExternalRefRepository.insertRef` writes it). The sync's own row is written last in the transaction, after the records it
+describes, so the key is `DEFERRABLE INITIALLY DEFERRED` and is checked at commit. A sync that fails rolls everything back and
+leaves no reference to itself (the failure report is a separate row with its own id). Nothing is backfilled: audit entries and
+timestamps could only guess which export made a record, so a reference from before V034 keeps a null sync, and its origin is the
+source with no export. The table stays append-only (the immutability trigger is untouched; adding a column is DDL).
+
+**D-680 — `AcademicSourceHealth` is computed in Java when a source is read.** `CURRENT`, `NOT_SYNCED`, `STALE`, `FAILING`, from
+`AcademicSourceHealth.of(Facts(consecutiveFailures, lastSuccessAt, scheduleMinutes), now)`, never stored. The first that applies:
+any failure since the last success is FAILING; no successful sync is NOT_SYNCED (FIX-11's rule: health describes what has been read,
+never how long the source has existed); a last success older than twice the schedule is STALE; otherwise CURRENT. One failure is
+enough, unlike `SourceHealth`'s three: a sync is recorded as failed only after the job gave up (D-603), so a failure is never a
+passing glitch. This is the rule UX-2 drafted in the browser (D-672), moved to the server; pausing a source does not enter it. The
+value is `health.status` on every `AcademicSource` the API returns (`GET /academic-sources`, create, update), beside the facts it
+is computed from, so the frontend reads one field and the function that derived it can go. `AcademicSourceRepository` takes the
+application `Clock` and computes it in the row mapper, so no caller can forget it.
+
+**D-681 — The origin is read in the statement of each view.** `program.Origin { sourceId, sourceLabel, exportId | null }` is carried as
+`origin` (null for a record a person created) by `GET /programs`, `/programs/{id}`, `/programs/{id}/courses`,
+`/programs/{id}/documents` and `/documents/{id}`. `Origin.join` is a `LEFT JOIN LATERAL` of the first reference to the record
+(lowest `seq`), joined to its source for the label and to its sync for the export id, exactly as `Withdrawal.join` is for tombstones,
+so a list is still one statement however many records it holds. `external_ref_entity_idx (tenant_id, kind, entity_id, seq)` (V034)
+serves it; the unique index of V029 starts with the source and cannot. The single document view used to ask the tombstone in a
+statement of its own; `DocumentRepository.provenance` now reads the withdrawal and the origin together, in one statement.
+The pathway view's member carries `withdrawn: { exportId, at } | null` too, which UX-2 found missing: the pathway statement already
+read the course's oldest tombstone for `PathwayGroup.Member.withdrawnBy`, so it now returns the export and the time together
+(`PathwayGroup.Member.withdrawn`, a `Withdrawal`) and `PathwayView.Member` passes it on; no statement is added.
+
+**D-682 — The sync id is chosen before the export is applied.** `SyncAcademicSourceHandler` generates the id, passes it down to
+`ExportApplier` and `SyncRefs`, and `AcademicSyncRepository.insert` takes it instead of returning one. An export that is already the
+checkpoint writes no reference and no report, as before.
+
+**D-683 — Tests and what is left out.** `AcademicSourceHealthTest` (the health table, including the boundary at exactly twice the
+schedule); `ExportProvenanceTest` (the origin on each of the five views from two exports, every reference naming its sync and the
+right export, a failed sync leaving no reference, a person's record with no origin, a reference without a sync reading as the source
+alone with a null export, the statement count of the four list views unchanged by a second export, the health seen through the API:
+NOT_SYNCED, CURRENT, FAILING); `IndexUsageTest` shows `external_ref_entity_idx` chosen on the perf seed, which now gives every
+program, course and document a reference. Not done: a way to read which records a sync created from the sync's own report (the
+report still lists counts and ids, never records).
+
+**D-684 — The frontend part follows UX-2.** Items 3 and 4 of the spec on the frontend (replace UX-2's `academicSourceHealth` with
+`health.status`, and the "From <source label>, export <id>" line in setup with its end-to-end check) depend on UX-2, which had not
+merged when this item's backend was done. The API fields they need are in place and named as UX-2 drafted them (`CURRENT`,
+`NOT_SYNCED`, `STALE`, `FAILING`).
+
+### UX-2 — Academic sources and exported programs in v3 (D-671 to D-678)
+
+Work item UX-2 in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-671 — Provenance is deferred to AC-2c.** The spec's first bullet of item 2, "From <source label>, export <id>" on a program,
+course or document an export created, has nothing to stand on: the program, course and document views carry `withdrawn` and
+nothing about where the record came from, `external_ref` (V029) holds the source but no export or sync id, and a sync report lists
+counts and the withdrawn and missing external ids, never the records it created. UX-2 made no backend change, as its spec requires,
+and the orchestrator moved the line to a new backend item, AC-2c: an export or sync id on `external_ref`, an `origin` on the
+views, and the UI line with its tests. Nothing in UX-2 guesses provenance from audit entries or timestamps.
+
+**D-672 — An academic source's health is derived in the browser, in one function, until AC-2c moves it.** AC-2 exposes the
+facts (`lastAttemptAt`, `lastSuccessAt`, `lastError`, `consecutiveFailures`) and no health. `academicSourceHealth` in
+`screens/academic-sources/academic-view.ts` is the only place it is computed, named for the backend's `AcademicSourceHealth.of`:
+1. any failure since the last success (`consecutiveFailures > 0`) is **FAILING**, "Failing, N in a row" (`missing`). One is
+   enough: AC-2 records a failure only once the sync job has given up, so it is never a passing glitch;
+2. no successful sync is **NOT_SYNCED**, "Not synced yet", FIX-11's rule: a source is never current for having existed;
+3. a last success older than twice the schedule is **STALE**, "Stale";
+4. otherwise **CURRENT**, "Current" (`found`).
+Pausing does not enter the rule, though the item's direction listed `active` among its inputs: a paused source's last export
+ages like any other's, and saying "Current" for a source nobody has read in a month because it was paused would describe the
+setting rather than the data. The schedule column says "Paused" beside it. One meaning has one mark on both sources screens:
+"Not synced yet" is drawn exactly as FIX-11's "Not read yet" (the dashed ring, `ink-3` mark beside an `ink-2` word), and
+"Stale" as the rule sources' stale; the word tells the two apart. `academic-view.spec.ts` compares the marks and tones with
+the rule Sources view's `healthView`, and DESIGN.md's mark table has one row for "never read". Health is about exports
+arriving, never about the programs or the law.
+
+**D-673 — What the two sources screens share lives in ui/, the rest stays with each screen.** UX-1's relative time
+(`ui/relative-time.ts`), its request poller (`ui/pending.ts`, now generic over the marker that moves when the result is in: a
+check's time for rule sources, the last attempt for academic sources) and the styles of a table whose rows open in place
+(`ui/disclosure.css`: the disclosure button and caret, the detail row, the definition list, the history heading and list, the
+technical `<details>`) are shared. The dialog form styles moved from `screens/rules/form-dialog.css` to `ui/form-dialog.css`
+for the same reason; four rules dialogs point at the new path. The column layouts, the history rows and the 720 px block layout
+stay with each screen, because their columns differ. UX-1's governance list now uses the shared `lx-detail-list` class; its look
+is unchanged.
+
+**D-674 — Academic sources is a Workspace entry for every role.** `GET /academic-sources` answers every signed-in role and
+holds nothing secret, so contributors, reviewers and signers see whether the nightly drop arrived; every control that changes a
+source is an administrator's and is hidden, not disabled, for anyone else (`academicActions`). It sits after People with priority
+15, so at 400 px it waits behind More with the report and the audit trail. Its rail icon is Phosphor `ArrowLineDown`, chosen over
+`DownloadSimple` and `GraduationCap` because it is the smallest of the three that reads as "comes in": the initial bundle grows
+by 467 bytes (117 gzipped), within the item's 0.5 kB.
+
+**D-675 — A sync reads as one line of what it did.** Each row of the history shows when the sync finished, the export id in
+Plex Mono over its mode ("Full", "Delta") and, for the sync whose export is the source's checkpoint, "Checkpoint"; then
+`syncCountsText`: "1 program, 3 courses, 2 groups and 1 document created · 0 unchanged · 0 withdrawn". Created, unchanged and
+withdrawn are always shown, zeros included, because they are the numbers an administrator checks; replaced groups and records a
+full export no longer lists are added only when there are any. A document whose bytes Lexvay already held counts as unchanged.
+A failed sync shows the missing mark with "Failed" and its reason behind "Why it failed"; an applied sync's warnings wait behind
+"N warnings". The history is read when a row opens, and again when a sync the person asked for finishes while it is open.
+
+**D-676 — Add source asks for where the export is, never for a secret.** The kind is a segmented control (Drop folder, SFTP).
+A drop folder takes a folder under the server's drop root; SFTP takes host, port (22 by default), user, directory, the pinned
+host key fingerprint in Plex Mono with "Compare with `ssh-keygen -l`", and the **key reference**, the server's
+`LEXVAY_ACADEMIC_KEY_...` variable that holds the key file's path, which is what AC-2 stores. No field takes a key, and the
+request has none. The dialog checks every field by `CreateAcademicSourceRequest`'s patterns and `ExportPaths`, because bean
+validation answers with a generic sentence; an MD5 fingerprint is named as such. A path refusal from the server is shown beside
+its field, anything else above the form. The program scope is not asked: the spec does not list it, every program of the export
+is then accepted, and the detail says so. Every dialog (`theme/dialog-tokens.ts`) now puts its footer under a hairline with
+16 px above the buttons: on a 400 px window a tall form scrolls inside its body, which ends at the line, so the buttons never
+seem to lie over the last field. `academic.spec.ts` measures it at 400 px for every form dialog: both Add source dialogs, Edit
+governance, New rule version, Record status, Add course and New catalog year.
+
+**D-677 — A withdrawal is shown where the record is, neutral, and counted out.** `ui/withdrawn.ts` draws the outline square in
+`ink-2` and "Withdrawn by export <id> on <date>", the date in UTC as the server's refusal names it. Courses and documents keep their
+rows in setup with the line under their name; the setup step counts, `firstOpenStep` and the readiness checks leave withdrawn
+records out, as the assessment does (AC-2b). A withdrawn program shows the line and its reason at the top of setup and the
+overview. Run assessment is not offered on either; the overview's primary action is then empty, and Readiness says "Run assessment
+is not offered: an export withdrew this program." Signing an earlier assessment stays possible, as the API allows. "New catalog
+year" stays on a withdrawn course, because the API takes it and nothing is hidden. Two older faults of setup are fixed with it:
+the Courses table's "Required" and "Elective" were bordered Labels and are now plain words in `ink-2` (DESIGN.md's Label
+examples no longer name them), and `licenseLabel` no longer appends "license" to a type that already ends in the word, as an
+exported program's "Fictional counselor license" does ("license license" before).
+
+**D-678 — Target states are listed and added in Readiness.** Readiness lists the program's target states above the checklist,
+and an administrator adds one with a Select of the states that are not targets yet and "Add state". The help line under it says
+a state cannot be removed and why: membership is not versioned, so removing one would rewrite what earlier assessments covered.
+A program without target states, as an export brings one in, fails the first check with "No target states yet" and blocks the
+run. The States step's note changes from "Fixed once created" to "More are added in Readiness", and the Help's "Fixed once created"
+no longer names states. The endpoint is called through `core/program-states-api.ts`, a lazy module like `RuleSourcesApi`, and
+the program is read again through `ProgramContext.refreshAfterChange`. The end-to-end stack sets `LEXVAY_ACADEMIC_DROP_ROOT` to a
+folder under its temporary file store (`scripts/e2e.sh`), the test writes the sample export there with Node `fs`, and the spec runs
+last (`academic` project), because the export adds a program to the tenant.
