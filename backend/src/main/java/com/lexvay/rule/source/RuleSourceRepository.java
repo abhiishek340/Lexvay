@@ -24,7 +24,7 @@ public class RuleSourceRepository {
             rs.getString("license_type"), rs.getString("label"), rs.getString("url"), rs.getInt("check_interval_hours"),
             rs.getBoolean("active"), rs.getObject("last_checked_at", OffsetDateTime.class),
             rs.getString("last_content_hash"), rs.getObject("created_at", OffsetDateTime.class), governance(rs),
-            new Validators(rs.getString("last_etag"), rs.getString("last_modified")));
+            new Validators(rs.getString("last_etag"), rs.getString("last_modified")), rs.getString("baseline_profile"));
 
     /** Null for the single row a source without checks produces in {@link #checks}. */
     private static final RowMapper<RuleSourceCheck> CHECK = (rs, i) -> rs.getObject("id") == null ? null : new RuleSourceCheck(
@@ -66,7 +66,7 @@ public class RuleSourceRepository {
     private static final String SELECT_SOURCE = """
             SELECT rs.id, rs.jurisdiction_id, j.code AS jurisdiction_code, rs.license_type, rs.label, rs.url,
                    rs.check_interval_hours, rs.active, rs.last_checked_at, rs.last_content_hash, rs.created_at,
-                   rs.last_etag, rs.last_modified, %s
+                   rs.last_etag, rs.last_modified, rs.baseline_profile, %s
             FROM rule_source rs JOIN jurisdiction j ON j.id = rs.jurisdiction_id
             """.formatted(GOVERNANCE_COLUMNS);
 
@@ -123,6 +123,16 @@ public class RuleSourceRepository {
                 .param("expectedIdentifiers", governance.expectedIdentifiers().toArray(String[]::new))
                 .param("accessStatus", governance.accessStatus().name()).param("accessNote", governance.accessNote())
                 .param("ownerUserId", governance.ownerUserId()).param("createdBy", createdBy).update();
+    }
+
+    /** A source's jurisdiction (by code) and address, the pair a registry import is idempotent on. */
+    public record Address(String jurisdictionCode, String url) {
+    }
+
+    /** Which of the given addresses this tenant already monitors, in one statement. */
+    public Set<Address> monitoredAmong(Collection<String> urls) {
+        return jdbc.sql("SELECT j.code, rs.url FROM rule_source rs JOIN jurisdiction j ON j.id = rs.jurisdiction_id WHERE rs.url IN (:urls)")
+                .param("urls", urls).query((rs, i) -> new Address(rs.getString("code"), rs.getString("url"))).set();
     }
 
     public Optional<RuleSource> findById(UUID id) {
@@ -256,22 +266,23 @@ public class RuleSourceRepository {
     }
 
     /**
-     * Records that a check ran now and schedules the next one. The hash is the one to compare against next time and
-     * the validators those to send with it. A check that reached the page waits the source's interval and clears the
+     * Records that a check ran now and schedules the next one. The hash is the one to compare against next time, made
+     * from the operative text of the named profile, and the validators those to send with it. A check that reached the page waits the source's interval and clears the
      * failures; a failed fetch waits {@link #RETRY_BASE_MINUTES} minutes doubled for every failure before it, but never
      * longer than the interval. Both values are computed from the stored row, so two checks cannot corrupt the counter.
      */
-    public void markChecked(UUID id, String contentHash, Validators validators, CheckOutcome outcome) {
+    public void markChecked(UUID id, String contentHash, String baselineProfile, Validators validators, CheckOutcome outcome) {
         jdbc.sql("""
                 UPDATE rule_source
-                SET last_checked_at = now(), last_content_hash = :hash, last_etag = :etag, last_modified = :lastModified,
+                SET last_checked_at = now(), last_content_hash = :hash, baseline_profile = :baselineProfile,
+                    last_etag = :etag, last_modified = :lastModified,
                     consecutive_failures = CASE WHEN :failed THEN consecutive_failures + 1 ELSE 0 END,
                     next_check_at = now() + CASE WHEN :failed
                         THEN least(check_interval_hours * interval '1 hour',
                                    :baseMinutes * interval '1 minute' * power(2, least(consecutive_failures, :maxExponent)))
                         ELSE check_interval_hours * interval '1 hour' END
                 WHERE id = :id""")
-                .param("hash", contentHash).param("etag", validators.etag()).param("lastModified", validators.lastModified())
+                .param("hash", contentHash).param("baselineProfile", baselineProfile).param("etag", validators.etag()).param("lastModified", validators.lastModified())
                 .param("failed", outcome == CheckOutcome.FETCH_FAILED)
                 .param("baseMinutes", RETRY_BASE_MINUTES).param("maxExponent", MAX_BACKOFF_EXPONENT).param("id", id).update();
     }

@@ -1,0 +1,61 @@
+{
+  "registry": "utah-cmhc",
+  "sources": [
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah Code section 58-60-405",
+      "url": "https://le.utah.gov/xcode/Title58/Chapter60/58-60-S405.html",
+      "checkIntervalHours": 168,
+      "authorityClass": "STATUTE",
+      "allowedHosts": ["le.utah.gov"],
+      "allowedPathPrefixes": ["/xcode/Title58/Chapter60/"],
+      "expectedIdentifiers": ["58-60-405"],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Located by web search on 2026-11-28. Not reviewed for terms of use or robots.txt. DOM-1 must confirm this address before the source can be PERMITTED.",
+      "provenance": "Searched 2026-11-28. This address is a pattern: it is the usual current-version address of a section of the Utah Code and was not itself seen in a search result. The versioned file https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_2026050620260701.html was seen in a search result; the meaning of the two dates in its name is not asserted."
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah Administrative Code R156-60e",
+      "url": "https://adminrules.utah.gov/public/rule/R156-60e/Current%20Rules",
+      "checkIntervalHours": 168,
+      "authorityClass": "ADMIN_RULE",
+      "allowedHosts": ["adminrules.utah.gov"],
+      "allowedPathPrefixes": ["/public/rule/R156-60e/"],
+      "expectedIdentifiers": ["R156-60e"],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Located by web search on 2026-11-28. Not reviewed for terms of use or robots.txt. DOM-1 must confirm this address before the source can be PERMITTED.",
+      "provenance": "Searched 2026-11-28. This address is a pattern, not seen in a search result. A copy of the rule at https://dopl.utah.gov/wp-content/uploads/2025/07/R156-60e-Mental-Health-Professional-Practice-Act-Rule.pdf was seen in a search result; it is not the source address, and its host is not allowed until DOM-1 decides."
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah State Bulletin filings for R156-60e",
+      "url": "https://commerce.utah.gov/wp-content/uploads/",
+      "checkIntervalHours": 168,
+      "authorityClass": "REGISTER",
+      "allowedHosts": ["commerce.utah.gov", "rules.utah.gov"],
+      "allowedPathPrefixes": ["/wp-content/uploads/", "/publicat/bulletin/"],
+      "expectedIdentifiers": ["R156-60e"],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Located by web search on 2026-11-28. Not reviewed for terms of use or robots.txt. DOM-1 must confirm this address, and replace it with the address of each filing, before the source can be PERMITTED.",
+      "provenance": "Searched 2026-11-28. This is a pattern, not a document address. No stable index of State Bulletin filings for R156-60e was found. Filing pages such as https://rules.utah.gov/publicat/bulletin/2019/20190915/44031.htm were seen in search results (host rules.utah.gov, path /publicat/bulletin/<year>/<yyyymmdd>/<file no>.htm). Proposed-rule PDFs were seen on commerce.utah.gov under /wp-content/uploads/, and filing 57656 was mentioned for R156-60e. The address above is only the commerce.utah.gov location; a check of it is not expected to read a filing."
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah DOPL licensing page, clinical mental health counselor",
+      "url": "https://dopl.utah.gov/",
+      "checkIntervalHours": 168,
+      "authorityClass": "BOARD_GUIDANCE",
+      "allowedHosts": ["dopl.utah.gov"],
+      "allowedPathPrefixes": ["/"],
+      "expectedIdentifiers": ["Clinical Mental Health Counselor"],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Located by web search on 2026-11-28. Not reviewed for terms of use or robots.txt. DOM-1 must confirm this address, and the page of the licensing guidance, before the source can be PERMITTED.",
+      "provenance": "Searched 2026-11-28. This is the root of the Division of Professional Licensing site. No deeper path is asserted; the page that describes licensing as a clinical mental health counselor must be found and set by DOM-1."
+    }
+  ]
+}

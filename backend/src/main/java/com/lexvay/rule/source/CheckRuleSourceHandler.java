@@ -2,11 +2,14 @@ package com.lexvay.rule.source;
 
 import com.lexvay.audit.AuditService;
 import com.lexvay.common.TenantContext;
+import com.lexvay.document.DocumentPage;
+import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.DuplicateDocumentException;
 import com.lexvay.document.EmptyDocumentException;
 import com.lexvay.document.ExtractedPage;
 import com.lexvay.document.FileType;
+import com.lexvay.document.QuoteVerifier;
 import com.lexvay.document.TextExtractor;
 import com.lexvay.document.TooManyScannedPagesException;
 import com.lexvay.document.UnparsableDocumentException;
@@ -19,6 +22,10 @@ import com.lexvay.rule.LegalPosition;
 import com.lexvay.rule.RuleVersion;
 import com.lexvay.rule.RuleVersionRepository;
 import com.lexvay.rule.RuleVersionService;
+import com.lexvay.rule.source.profile.DateHint;
+import com.lexvay.rule.source.profile.Profiled;
+import com.lexvay.rule.source.profile.SourceProfile;
+import com.lexvay.rule.source.profile.SourceProfiles;
 import java.net.URI;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -27,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
@@ -34,38 +42,58 @@ import org.springframework.stereotype.Component;
  * request interval are asked first ({@link HostAdmission}; a source that must wait defers its job), and the request is
  * conditional when the source has validators. What comes back is validated before anything is made of it
  * ({@link ContentValidator}); a text that is not the rule text is recorded as SUSPECT_CONTENT and moves nothing.
+ * Then the source's profile separates the operative text from the page's furniture (RG-3, D-577): the baseline is the
+ * hash of the operative text, so a changed navigation bar or footer is not a change. A source whose baseline was made
+ * by another profile (every source monitored before profiles existed, when its address now has one) is re-baselined,
+ * once, without a draft.
  * A changed text becomes a stored document and an UNAPPROVED draft rule version made through
  * {@link RuleVersionService}, so extraction and the change event follow the path an upload takes; this class never
  * approves, edits or replaces anything. The draft says when the text was observed and nothing else: its legal status
  * is UNKNOWN and it has no effective date, because a crawler seeing a text says nothing about when the law takes
- * effect (D-551). A change seen while a draft already waits is stored as well, as a CHANGED_QUEUED check linked to that
- * draft, so no observation is lost; the baseline stays the drafted text, so once that draft is approved the next check
- * drafts the page as it then reads (D-555). A page that cannot be fetched or read is a recorded check, not a failed
- * job: the source is checked again after a short, growing delay (D-381). A source whose access is RESTRICTED or
- * BLOCKED is never fetched, whoever asks (D-568), and nothing is fetched when no monitoring contact URL is configured
- * (D-566): the job fails before any request is made.
+ * effect (D-551). The dates the text states are kept beside the observation as proposals, each with its verified
+ * quote, for a person to accept (D-578). A change seen while a draft already waits is stored as well, as a
+ * CHANGED_QUEUED check linked to that draft, so no observation is lost; the baseline stays the drafted text, so once
+ * that draft is approved the next check drafts the page as it then reads (D-555). A page that cannot be fetched or read
+ * is a recorded check, not a failed job: the source is checked again after a short, growing delay (D-381). A source
+ * whose access is RESTRICTED or BLOCKED is never fetched, whoever asks (D-568), and nothing is fetched when no
+ * monitoring contact URL is configured (D-566): the job fails before any request is made.
  */
 @Component
 public class CheckRuleSourceHandler implements JobHandler {
 
+    /** How many identifiers the detail of a check lists; the rest are counted. */
+    private static final int LISTED_IDENTIFIERS = 8;
+
+    /** What a profile made of the page, with the hash of its operative text. */
+    private record Reading(SourceProfile profile, Profiled profiled, String hash) {
+    }
+
     private final RuleSourceRepository sources;
+    private final SourceObservationHintRepository hints;
     private final RuleVersionRepository ruleVersions;
     private final RuleVersionService ruleVersionService;
     private final DocumentService documents;
+    private final DocumentRepository storedDocuments;
     private final TextExtractor extractor;
+    private final SourceProfiles profiles;
     private final HttpFetcher fetcher;
     private final HostAdmission admission;
     private final MonitorSettings settings;
     private final AuditService audit;
 
-    public CheckRuleSourceHandler(RuleSourceRepository sources, RuleVersionRepository ruleVersions,
-                                  RuleVersionService ruleVersionService, DocumentService documents, TextExtractor extractor,
-                                  HttpFetcher fetcher, HostAdmission admission, MonitorSettings settings, AuditService audit) {
+    public CheckRuleSourceHandler(RuleSourceRepository sources, SourceObservationHintRepository hints,
+                                  RuleVersionRepository ruleVersions, RuleVersionService ruleVersionService,
+                                  DocumentService documents, DocumentRepository storedDocuments, TextExtractor extractor,
+                                  SourceProfiles profiles, HttpFetcher fetcher, HostAdmission admission,
+                                  MonitorSettings settings, AuditService audit) {
         this.sources = sources;
+        this.hints = hints;
         this.ruleVersions = ruleVersions;
         this.ruleVersionService = ruleVersionService;
         this.documents = documents;
+        this.storedDocuments = storedDocuments;
         this.extractor = extractor;
+        this.profiles = profiles;
         this.fetcher = fetcher;
         this.admission = admission;
         this.settings = settings;
@@ -92,11 +120,16 @@ public class CheckRuleSourceHandler implements JobHandler {
         OffsetDateTime observedAt = OffsetDateTime.now(ZoneOffset.UTC);
         CheckFinding finding = check(source, observedAt);
 
-        UUID checkId = sources.insertCheck(TenantContext.require(), sourceId, observedAt, access, finding);
-        // Only a new draft moves the baseline; a change kept behind a waiting draft is drafted once that one is decided.
-        String baseline = finding.outcome() == CheckOutcome.CHANGED ? finding.contentHash() : source.lastContentHash();
-        sources.markChecked(sourceId, baseline, finding.validators() != null ? finding.validators() : source.validators(),
-                finding.outcome());
+        UUID tenantId = TenantContext.require();
+        UUID checkId = sources.insertCheck(tenantId, sourceId, observedAt, access, finding);
+        if (finding.dates() != null) {
+            hints.insert(tenantId, checkId, finding.dates());
+        }
+        // Only a new draft, or a re-baseline, moves the baseline; a change kept behind a waiting draft is drafted once that one is decided.
+        boolean movesBaseline = finding.baselineProfile() != null;
+        sources.markChecked(sourceId, movesBaseline ? finding.contentHash() : source.lastContentHash(),
+                movesBaseline ? finding.baselineProfile() : source.baselineProfile(),
+                finding.validators() != null ? finding.validators() : source.validators(), finding.outcome());
         audit.recordAs(null, "RULE_SOURCE_CHECKED", "rule_source", sourceId, auditDetail(job, checkId, access, finding));
     }
 
@@ -146,20 +179,30 @@ public class CheckRuleSourceHandler implements JobHandler {
         } catch (IllegalArgumentException | UnparsableDocumentException | EmptyDocumentException | TooManyScannedPagesException e) {
             return CheckFinding.failed(status, e.getMessage());
         }
-        String text = ContentHash.text(pages);
-        Optional<String> suspicion = ContentValidator.suspicion(source, type, fetched.body(), text);
+        Optional<String> suspicion = ContentValidator.suspicion(source, type, fetched.body(), ContentHash.text(pages));
         if (suspicion.isPresent()) {
             return CheckFinding.suspect(status, suspicion.get());
         }
-        return compare(source, fetched, type, pages, ContentHash.of(text), observedAt);
+        URI url = URI.create(source.url());
+        SourceProfile profile = profiles.select(url);
+        Profiled profiled = profile.profile(url, pages, observedAt.toLocalDate());
+        Reading reading = new Reading(profile, profiled, ContentHash.of(QuoteVerifier.normalizeWhitespace(profiled.operativeText())));
+        return compare(source, fetched, type, pages, reading, observedAt);
     }
 
     /** The text is valid: it is the baseline, or a change that is drafted or kept behind the draft that waits. */
     private CheckFinding compare(RuleSource source, HttpFetcher.Fetched fetched, FileType type, List<ExtractedPage> pages,
-                                 String hash, OffsetDateTime observedAt) {
+                                 Reading reading, OffsetDateTime observedAt) {
         int status = fetched.status();
+        String hash = reading.hash();
+        String profileName = reading.profile().name();
+        if (source.lastContentHash() != null && !profileName.equals(source.baselineProfile())) {
+            // The baseline is the hash of a text this profile did not make; the page is read afresh and no draft is made for the difference.
+            return new CheckFinding(CheckOutcome.UNCHANGED, status, hash, "re-baselined (RG-3)", null, null, fetched.validators(),
+                    profileName, null);
+        }
         if (hash.equals(source.lastContentHash())) {
-            return new CheckFinding(CheckOutcome.UNCHANGED, status, hash, null, null, null, fetched.validators());
+            return new CheckFinding(CheckOutcome.UNCHANGED, status, hash, null, null, null, fetched.validators(), null, null);
         }
 
         Optional<RuleVersion> current = ruleVersions.findCurrentApproved(source.jurisdictionId(), source.licenseType());
@@ -168,20 +211,23 @@ public class CheckRuleSourceHandler implements JobHandler {
 
         if (draft.isPresent() && sources.latestQueuedHash(source.id(), draft.get().id()).filter(hash::equals).isPresent()) {
             return new CheckFinding(CheckOutcome.UNCHANGED, status, hash,
-                    "The text is the one already kept behind the waiting draft", null, null, null);
+                    "The text is the one already kept behind the waiting draft", null, null, null, null, null);
         }
         String label = source.label() + ", observed " + observedAt.toLocalDate();
         UUID documentId = store(fetched.body(), RuleVersionService.slug(label) + "." + type.extension(), pages);
+        ObservedDates dates = verifiedDates(documentId, reading.profiled());
+        String note = describe(reading.profiled());
         if (draft.isPresent()) {
             return new CheckFinding(CheckOutcome.CHANGED_QUEUED, status, hash,
-                    "Kept behind draft rule version \"" + draft.get().label() + "\" (" + draft.get().id() + "), which is waiting for review",
-                    documentId, draft.get().id(), null);
+                    "Kept behind draft rule version \"" + draft.get().label() + "\" (" + draft.get().id() + "), which is waiting for review"
+                            + note, documentId, draft.get().id(), null, null, dates);
         }
         UUID ruleVersionId = ruleVersionService.createFromDocument(new RuleVersionService.NewVersion(
                 source.jurisdictionCode(), source.licenseType(), label, source.url(), LegalPosition.unknown(), observedAt,
                 supersedesId), documentId).ruleVersionId();
         return new CheckFinding(CheckOutcome.CHANGED, status, hash,
-                "Draft rule version \"" + label + "\" created; it is not approved", documentId, ruleVersionId, fetched.validators());
+                "Draft rule version \"" + label + "\" created; it is not approved" + note, documentId, ruleVersionId,
+                fetched.validators(), profileName, dates);
     }
 
     /** Content this tenant already holds, for example a page that went back to an earlier text, is reused. */
@@ -191,6 +237,33 @@ public class CheckRuleSourceHandler implements JobHandler {
         } catch (DuplicateDocumentException existing) {
             return existing.existingDocumentId();
         }
+    }
+
+    /** The dates the profile read, each kept only if its quote is in the text as stored (product rule 2); null when none is. */
+    private ObservedDates verifiedDates(UUID documentId, Profiled profiled) {
+        if (profiled.hints().isEmpty()) {
+            return null;
+        }
+        String stored = storedDocuments.pages(documentId).stream().map(DocumentPage::text).collect(Collectors.joining("\n"));
+        List<DateHint> verified = ObservationHints.verified(stored, profiled.hints());
+        return verified.isEmpty() ? null : new ObservedDates(profiled.versionKey(), profiled.suggestedStatus(), verified);
+    }
+
+    /** What the profile found, for the detail of a check: the source's own version label and the identifiers. */
+    private static String describe(Profiled profiled) {
+        StringBuilder note = new StringBuilder();
+        if (profiled.versionKey() != null) {
+            note.append(" Source version label: ").append(profiled.versionKey()).append('.');
+        }
+        List<String> identifiers = profiled.identifiers();
+        if (!identifiers.isEmpty()) {
+            note.append(" Identifiers: ").append(String.join(", ", identifiers.subList(0, Math.min(LISTED_IDENTIFIERS, identifiers.size()))));
+            if (identifiers.size() > LISTED_IDENTIFIERS) {
+                note.append(" and ").append(identifiers.size() - LISTED_IDENTIFIERS).append(" more");
+            }
+            note.append('.');
+        }
+        return note.toString();
     }
 
     private static Map<String, Object> auditDetail(Job job, UUID checkId, AccessStatus access, CheckFinding finding) {

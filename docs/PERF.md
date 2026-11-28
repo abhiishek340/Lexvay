@@ -341,6 +341,15 @@ Index Scan using rule_source_due_idx on rule_source rs; Index Scan using job_cla
 Read endpoints are unchanged: `GET /rule-sources` p95 1.4 ms and `GET /rule-sources/{id}/checks` p95 3.5 ms in the same run
 (two more columns in the existing statement).
 
+## Proposed dates of a rule version (RG-3)
+
+`GET /rule-versions/{id}` and `GET /rule-versions` read the dates a source's text stated (`datesProposed`) with one more
+statement for all the versions listed, not one per version: `SourceObservationHintRepository.FOR_RULE_VERSIONS` joins the
+checks of the versions (`rule_source_check_rule_version_idx`, V028) to their hints (`source_observation_hint_check_idx`).
+`ObservationHintIndexTest` plans that statement with sequential scans off and requires both indexes in the plan. It was
+not timed separately: the seeded tenant has no observation hints, so the statement returns no rows there and
+`EndpointLatencyTest` (run by `make perf`, not by `make test`) is unchanged by it; a measurement with hints belongs to the first real-data run.
+
 ## Current-mapping filter (FIX-3)
 
 `GET /assessments/{id}/mappings` and every statement that hides superseded mappings (D-066) ran a correlated

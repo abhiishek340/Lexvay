@@ -397,6 +397,38 @@ of date, never that they did not change. Nothing here fetches a real site until 
   its interval) or `HEALTHY`. It is computed on every read from the checks. A program's overview shows a state's rules
   with `sourceNotice` "Source stale" while any active source of that state is not `HEALTHY`.
 
+### Importing a real-data source registry
+
+`seed/real/utah-cmhc/sources.json` lists the four official sources of the Utah clinical mental health counseling pathway:
+the Code section, the administrative rule, the State Bulletin location and the licensing page. It holds addresses and
+governance only, never rule text, and it is kept apart from the fictional demo seed. Each entry says in `accessNote` and
+`provenance` how its address was found (a web search on 2026-11-28) and that most of the addresses are patterns that were
+not themselves seen. Nothing in the file has been fetched or reviewed.
+
+- **Who and where.** An administrator posts the file as the body of `POST /api/v1/rule-sources/import` (content type
+  `application/json`). A demo organisation is refused with 409: real addresses go into a `LIVE` organisation only
+  (a tenant's mode is changed at the database, as described under "Data mode and the spend gate").
+- **What it creates.** One source per entry, `UNREVIEWED`, with the governance of the file (class, allowed hosts and
+  paths, expected identifiers) and no check queued. The import resolves and fetches nothing, so it is safe to run before
+  the monitoring contact URL is set. The scheduler skips the sources until a person permits them.
+- **A file can only ask for `UNREVIEWED`.** Access is permitted by a person who has read the board's terms and
+  robots.txt, through `PUT /api/v1/rule-sources/{id}/governance`; a file that says `PERMITTED` is refused with 400, and
+  so is any entry whose own address is outside its allowed hosts or paths. One bad entry refuses the whole file.
+- **Repeating it.** The import is idempotent on the jurisdiction and address: a source the organisation already
+  monitors is left exactly as it is, so repeating an import never undoes a review. The answer says how many sources were
+  created and how many were already monitored, with the SHA-256 of the file.
+- **Audit.** `RULE_SOURCES_IMPORTED` carries the registry name, the count created, the count already monitored and the
+  file's SHA-256, so the file that was imported can be identified later; each source also has `RULE_SOURCE_CREATED`.
+- **Before the first fetch.** DOM-1 (the licensure expert) confirms each address and the page to read, the monitoring
+  contact URL is set, the terms and robots.txt of each host are read, and only then is a source permitted. The first
+  fetch of a Utah host needs the founder's approval (RG-3b).
+
+Utah sources are read by profiles chosen by their address (D-577): the page's navigation, footers and timestamps are not
+part of the text that is compared, so a footer that changes is not a change of the rule. Dates the text states
+("Effective 7/1/2026", a Notice of Effective Date) are kept beside the observation as proposals, each with its exact
+quote, and appear in the rule version's `datesProposed`. A reviewer records the status and dates, with their basis,
+through `POST /api/v1/rule-versions/{id}/status`; nothing is applied by the monitor.
+
 ## Health
 
 | Where | Path | Use |

@@ -44,7 +44,7 @@ class Rule7_RuleSourceIsolationTest extends AbstractDatabaseTest {
         sourceOfA = TenantContext.runAs(a.tenantId(), () -> {
             UUID id = service.register(new CreateRuleSourceRequest("CA", "LICENSE", "A's source", "https://rules.example.test/a.pdf", 24));
             repository.insertCheck(a.tenantId(), id, OffsetDateTime.now(), AccessStatus.UNREVIEWED,
-                    new CheckFinding(CheckOutcome.FETCH_FAILED, 500, null, "The server answered HTTP 500", null, null, null));
+                    new CheckFinding(CheckOutcome.FETCH_FAILED, 500, null, "The server answered HTTP 500", null, null, null, null, null));
             return id;
         });
     }
@@ -87,7 +87,7 @@ class Rule7_RuleSourceIsolationTest extends AbstractDatabaseTest {
                     + "SELECT :t, id, 'L', 'x', 'https://rules.example.test/x', 1, ARRAY['rules.example.test'] FROM jurisdiction WHERE code = 'CA'")
                     .param("t", a.tenantId()).update()).isInstanceOf(DataAccessException.class);
             assertThatThrownBy(() -> repository.insertCheck(a.tenantId(), sourceOfA, OffsetDateTime.now(), AccessStatus.UNREVIEWED,
-                    new CheckFinding(CheckOutcome.UNCHANGED, 200, null, null, null, null, null)))
+                    new CheckFinding(CheckOutcome.UNCHANGED, 200, null, null, null, null, null, null, null)))
                     .isInstanceOf(DataAccessException.class);
             assertThat(jdbc.sql("UPDATE rule_source SET active = false WHERE id = :id").param("id", sourceOfA).update()).isZero();
             return null;

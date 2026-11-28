@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.audit.AuditService;
 import com.lexvay.common.ConflictException;
+import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.TextExtractor;
 import com.lexvay.job.JobRunner;
@@ -14,6 +15,7 @@ import com.lexvay.observability.LexvayMetrics;
 import com.lexvay.rule.JurisdictionRepository;
 import com.lexvay.rule.RuleVersionRepository;
 import com.lexvay.rule.RuleVersionService;
+import com.lexvay.rule.source.profile.SourceProfiles;
 import com.lexvay.tenant.AppUserRepository;
 import java.time.Clock;
 import java.util.List;
@@ -41,8 +43,11 @@ class MonitorContactRequiredTest extends AbstractRuleSourceTest {
     @Autowired SourceHostRepository hosts;
     @Autowired RuleVersionRepository ruleVersions;
     @Autowired RuleVersionService ruleVersionService;
+    @Autowired SourceObservationHintRepository hints;
     @Autowired DocumentService documents;
+    @Autowired DocumentRepository storedDocuments;
     @Autowired TextExtractor extractor;
+    @Autowired SourceProfiles profiles;
     @Autowired LexvayMetrics metrics;
     @Autowired ObjectMapper mapper;
     @Autowired TransactionTemplate transactionTemplate;
@@ -66,8 +71,8 @@ class MonitorContactRequiredTest extends AbstractRuleSourceTest {
         fetcher.html(url, page("Applicants need 66 semester hours."));
         UUID id = register("CA", url);
         var admission = new HostAdmission(hosts, fetcher, NO_CONTACT);
-        var handler = new CheckRuleSourceHandler(sources, ruleVersions, ruleVersionService, documents, extractor, fetcher, admission,
-                NO_CONTACT, auditService);
+        var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
+                profiles, fetcher, admission, NO_CONTACT, auditService);
         var anonymous = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
 
         anonymous.runOne();

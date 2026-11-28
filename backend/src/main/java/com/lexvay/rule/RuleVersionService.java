@@ -14,8 +14,10 @@ import com.lexvay.document.TextExtractor;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
+import com.lexvay.rule.source.DatesProposed;
 import com.lexvay.rule.source.QueuedObservation;
 import com.lexvay.rule.source.RuleSourceRepository;
+import com.lexvay.rule.source.SourceObservationHintRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -45,13 +47,16 @@ public class RuleVersionService {
     /**
      * What the screens read. The legal status and dates are the current ones (D-552); {@code observedAt} is when the
      * text was acquired (null for an upload); {@code queuedObservations} are the changes seen after this draft was
-     * made, oldest first, each with its stored document (D-555).
+     * made, oldest first, each with its stored document (D-555). {@code datesProposed} are the dates the source's text
+     * stated in the observation that made the draft and in each queued one, as proposals for a reviewer to accept or
+     * ignore; none of them is the version's own date (D-578).
      */
     public record RuleVersionView(UUID id, String jurisdiction, String licenseType, String label, String sourceUrl,
                                   LegalStatus legalStatus, LocalDate effectiveFrom, LocalDate effectiveTo,
                                   LocalDate publishedAt, LocalDate adoptedAt, String datesBasis, OffsetDateTime observedAt,
                                   UUID supersedesId, UUID documentId, Approval approval, long requirementCount,
-                                  Extraction extraction, List<QueuedObservation> queuedObservations, OffsetDateTime createdAt) {
+                                  Extraction extraction, List<QueuedObservation> queuedObservations,
+                                  List<DatesProposed> datesProposed, OffsetDateTime createdAt) {
     }
 
     public record RequirementsView(UUID ruleVersionId, boolean approved, List<Requirement> requirements) {
@@ -67,13 +72,16 @@ public class RuleVersionService {
     private final ChangeService changes;
     private final TextExtractor extractor;
     private final RuleSourceRepository ruleSources;
+    private final SourceObservationHintRepository observationHints;
     private final RealDataApprovalGuard realData;
 
     public RuleVersionService(RuleVersionRepository ruleVersions, JurisdictionRepository jurisdictions,
                               DocumentRepository documents, DocumentService documentService, JobRepository jobs, AuditService audit,
                               RequirementListParser parser, ChangeService changes, TextExtractor extractor,
-                              RuleSourceRepository ruleSources, RealDataApprovalGuard realData) {
+                              RuleSourceRepository ruleSources, SourceObservationHintRepository observationHints,
+                              RealDataApprovalGuard realData) {
         this.ruleSources = ruleSources;
+        this.observationHints = observationHints;
         this.changes = changes;
         this.extractor = extractor;
         this.realData = realData;
@@ -154,7 +162,8 @@ public class RuleVersionService {
     @Transactional(readOnly = true)
     public RuleVersionView view(UUID id) {
         RuleVersion version = require(id);
-        return view(version, jobs.latest(JobType.EXTRACT_REQUIREMENTS, id), ruleSources.queuedObservations(List.of(id)));
+        return view(version, jobs.latest(JobType.EXTRACT_REQUIREMENTS, id), ruleSources.queuedObservations(List.of(id)),
+                observationHints.forRuleVersions(List.of(id)));
     }
 
     @Transactional(readOnly = true)
@@ -163,7 +172,8 @@ public class RuleVersionService {
         List<UUID> ids = all.stream().map(RuleVersion::id).toList();
         Map<UUID, Job> extractions = jobs.latestByEntity(JobType.EXTRACT_REQUIREMENTS, ids);
         Map<UUID, List<QueuedObservation>> queued = ruleSources.queuedObservations(ids);
-        return all.stream().map(v -> view(v, Optional.ofNullable(extractions.get(v.id())), queued)).toList();
+        Map<UUID, List<DatesProposed>> proposed = observationHints.forRuleVersions(ids);
+        return all.stream().map(v -> view(v, Optional.ofNullable(extractions.get(v.id())), queued, proposed)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -246,13 +256,15 @@ public class RuleVersionService {
         return documents.pages(version.documentId()).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
     }
 
-    private static RuleVersionView view(RuleVersion v, Optional<Job> extractionJob, Map<UUID, List<QueuedObservation>> queued) {
+    private static RuleVersionView view(RuleVersion v, Optional<Job> extractionJob, Map<UUID, List<QueuedObservation>> queued,
+                                        Map<UUID, List<DatesProposed>> proposed) {
         Extraction extraction = extractionJob.map(j -> new Extraction(j.id(), j.status().name(), j.error())).orElse(null);
         LegalPosition legal = v.legal();
         return new RuleVersionView(v.id(), v.jurisdictionCode(), v.licenseType(), v.label(), v.sourceUrl(), legal.status(),
                 legal.effectiveFrom(), legal.effectiveTo(), legal.publishedAt(), legal.adoptedAt(), legal.datesBasis(),
                 v.observedAt(), v.supersedesId(), v.documentId(), v.approved() ? new Approval(v.approvedBy(), v.approvedAt()) : null,
-                v.requirementCount(), extraction, queued.getOrDefault(v.id(), List.of()), v.createdAt());
+                v.requirementCount(), extraction, queued.getOrDefault(v.id(), List.of()), proposed.getOrDefault(v.id(), List.of()),
+                v.createdAt());
     }
 
     /** The audited form of a legal position: the status always, a date or the basis only when it is recorded. */
