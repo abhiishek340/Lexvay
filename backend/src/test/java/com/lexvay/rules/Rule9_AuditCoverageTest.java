@@ -44,6 +44,7 @@ class Rule9_AuditCoverageTest extends AbstractDatabaseTest {
             "POST /api/v1/academic-sources",                       // AcademicSourceApiTest.aDropFolderIsAddedByAnAdministratorAndAudited
             "PUT /api/v1/academic-sources/{id}",                   // AcademicSourceApiTest.anAdministratorPausesASourceAndSetsItsScheduleAndNothingElseChanges
             "POST /api/v1/academic-sources/{id}/sync",             // AcademicSourceApiTest.aSyncRequestIsAuditedWithItsJob
+            "PUT /api/v1/rule-sources/{id}/governance",            // SourceGovernanceApiTest.anAdministratorReplacesTheGovernanceAndTheAuditNamesBeforeAndAfter
             "POST /api/v1/users",                                 // UserAdminApiTest.creatingAUserIsAuditedWithoutTheCode
             "POST /api/v1/users/{id}/setup-code",                 // UserAdminApiTest.aNewCodeClosesTheEarlierOnesAndIsAudited
             "PUT /api/v1/users/{id}/role",                        // UserAdminApiTest.aRoleChangeIsAuditedWithTheOldAndNewRole
