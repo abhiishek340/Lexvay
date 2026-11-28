@@ -150,8 +150,8 @@ final class PerfSeed {
         // Which export created a record (AC-2c): every program, course and document of every tenant was created by the first
         // source's newest sync, so that the origin lookups of the views run on a table the planner may index.
         admin.execute("""
-                INSERT INTO external_ref (tenant_id, source_id, academic_sync_id, kind, external_id, entity_id)
-                SELECT s.tenant_id, s.id, y.id, w.kind, w.kind || '-' || w.id, w.id
+                INSERT INTO external_ref (tenant_id, source_id, academic_sync_id, kind, external_id, external_version, entity_id)
+                SELECT s.tenant_id, s.id, y.id, w.kind, w.kind || '-' || w.id, CASE WHEN w.kind = 'DOCUMENT' THEN 1 END, w.id
                 FROM (SELECT tenant_id, id, 'PROGRAM' AS kind FROM program UNION ALL SELECT tenant_id, id, 'COURSE' FROM course
                       UNION ALL SELECT tenant_id, id, 'DOCUMENT' FROM document) w
                 JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = w.tenant_id ORDER BY x.id LIMIT 1) s ON true
