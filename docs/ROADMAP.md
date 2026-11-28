@@ -42,7 +42,8 @@ runs, sandbox, authorized real data or production.
 | AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
-| UX-2 | Academic sources screen, export provenance and withdrawals in setup, and adding target states, in v3 | AC-2b, UX-1 | Opus 5.5 | — | queued |
+| AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | next free | queued |
+| UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | in progress |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
 | DOM-1 | Expert review of the Utah pathway and source checklist | a qualified licensure expert | — | — | **blocked: needs a person** |
@@ -781,6 +782,20 @@ Starts after AC-2b (#70) merges.
    - Use the `consoleGuard` fixture.
 6. **Docs:** DESIGN.md's screen list gets an "Academic sources" entry. Decisions go in `docs/decisions/UX-2.md`,
    progress in `docs/progress/UX-2.md`, and screenshots in light, dark and 400 px in `docs/screens/ux-2/`.
+
+### AC-2c — Export provenance and academic source health in the API (backend with one UI line; Sonnet 5.5; next free migration; D-679 to D-684)
+Found by UX-2. Nothing says which export created a program, course or document, and academic source health exists
+only as raw fields, which UX-2 derives on the frontend (D-672).
+1. The migration adds `academic_sync_id` to `external_ref`. It is nullable for rows written before it, and every
+   new reference names the sync that created it. Do not backfill a guess: an old row stays null and its origin reads
+   "From <source label>" with no export.
+2. The program, course and document views carry `origin: { sourceId, sourceLabel, exportId | null } | null`, read in
+   the same statement as the view (no N+1; `IndexUsageTest` covers it).
+3. `AcademicSourceHealth`, an enum computed in Java as `SourceHealth` is (FIX-11's rule: never synced is not current),
+   is exposed on the list view. UX-2's frontend derivation is replaced by the server value, and the function is
+   removed.
+4. Setup shows "From <source label>, export <id>" as UX-2 drafted it.
+5. Tests: the origin on each view, the null export on a pre-AC-2c row, the health table, and the e2e provenance line.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
