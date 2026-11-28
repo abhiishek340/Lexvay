@@ -22,6 +22,9 @@ export LEXVAY_LLM_FAKE_SCRIPTS=seed/fake-llm.yml,frontend/e2e/fixtures/fake-llm.
 # Every browser test signs in from 127.0.0.1; the production login budget (10 per minute) would trip them.
 export LEXVAY_RATELIMIT_LOGIN_PER_MINUTE=1000
 export LEXVAY_DEMO_PASSWORD="${LEXVAY_DEMO_PASSWORD:-lexvay-demo}"
+# The academic sources tests (UX-2) write the fictional sample export into a drop folder here; it goes with the stack.
+export LEXVAY_ACADEMIC_DROP_ROOT="$LEXVAY_FILESTORE_PATH/academic-drop"
+mkdir -p "$LEXVAY_ACADEMIC_DROP_ROOT"
 
 stack_start_database
 stack_package_backend

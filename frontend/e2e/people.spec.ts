@@ -246,7 +246,7 @@ test("at 400 px an administrator's bottom bar fits, with the least used screens 
   await more.focus();
   await page.keyboard.press('Enter');
   const menu = page.getByRole('menu', { name: 'More screens' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['People', 'Evidence report', 'Audit trail']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['People', 'Academic sources', 'Evidence report', 'Audit trail']);
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   await expectAccessible(page, 'More menu at 400 px');
   if (SCREENSHOTS) { await shoot(page, 'f5b-more-menu-400'); }

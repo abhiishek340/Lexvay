@@ -140,7 +140,7 @@ test('the overview with the v3 shell is accessible in both themes at 1440 and 40
   await expect(nav(page, 'Audit trail')).toBeHidden();
   await bar.getByRole('button', { name: /^More screens/ }).click();
   const menu = page.getByRole('menu', { name: 'More screens' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['Evidence report', 'Audit trail']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Academic sources', 'Evidence report', 'Audit trail']);
   await page.keyboard.press('Escape');
 });
 
