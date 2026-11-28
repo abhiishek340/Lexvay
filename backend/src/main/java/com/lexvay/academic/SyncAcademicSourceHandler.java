@@ -1,6 +1,7 @@
 package com.lexvay.academic;
 
 import com.lexvay.audit.AuditService;
+import com.lexvay.change.ChangeService;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
@@ -21,7 +22,9 @@ import org.springframework.stereotype.Component;
  * entirely or not at all, and the checkpoint moves in the same transaction as the last write (D-603). A sync that fails for
  * good leaves everything where it was, and {@link #onFailed} records the failure in a transaction of its own, so the health
  * of the source shows it and the next scheduled sync tries again. An export that is already the checkpoint is not applied
- * again; that sync records nothing but its own success. Audit entries name ids and counts, never document text.
+ * again; that sync records nothing but its own success. The signed determinations that cite a course or document the export
+ * withdrew are reopened in the same transaction, once the sync's own row exists for the change event to name (AC-2d).
+ * Audit entries name ids and counts, never document text.
  */
 @Component
 public class SyncAcademicSourceHandler implements JobHandler {
@@ -37,9 +40,11 @@ public class SyncAcademicSourceHandler implements JobHandler {
     private final ManifestParser parser;
     private final ExportApplier applier;
     private final AuditService audit;
+    private final ChangeService changes;
 
     SyncAcademicSourceHandler(AcademicSourceRepository sources, AcademicSyncRepository syncs, JobRepository jobs,
-                              List<ExportConnector> connectors, ManifestParser parser, ExportApplier applier, AuditService audit) {
+                              List<ExportConnector> connectors, ManifestParser parser, ExportApplier applier, AuditService audit,
+                              ChangeService changes) {
         this.sources = sources;
         this.syncs = syncs;
         this.jobs = jobs;
@@ -47,6 +52,7 @@ public class SyncAcademicSourceHandler implements JobHandler {
         this.parser = parser;
         this.applier = applier;
         this.audit = audit;
+        this.changes = changes;
     }
 
     @Override
@@ -67,9 +73,11 @@ public class SyncAcademicSourceHandler implements JobHandler {
             }
             requireNotOlderThanCheckpoint(source, manifest);
             UUID syncId = UUID.randomUUID();
-            SyncReport report = applier.apply(source, manifest, export, syncId);
+            ExportApplier.Applied applied = applier.apply(source, manifest, export, syncId);
+            SyncReport report = applied.report();
             syncs.insert(syncId, TenantContext.require(), source.id(), job.id(), AcademicSync.Status.COMPLETED, manifest.exportId(),
                     manifest.mode().name(), manifest.generatedAt(), started(job), null, report.toMap());
+            changes.onWithdrawn(syncId, manifest.exportId(), applied.withdrawn());
             sources.recordSuccess(source.id(), new AcademicSource.Checkpoint(manifest.exportId(), manifest.generatedAt()));
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("syncId", syncId.toString());

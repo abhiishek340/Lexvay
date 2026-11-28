@@ -1,17 +1,22 @@
 package com.lexvay.change;
 
 import com.lexvay.assessment.AssessmentService;
+import com.lexvay.assessment.MappingRepository;
 import com.lexvay.audit.AuditService;
 import com.lexvay.auth.CurrentUser;
-import com.lexvay.assessment.MappingRepository;
 import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Spec section 7. A new rule version or course version creates a change event, reopens the signed
  * determinations that depend on the old version (D-029) and marks the mappings that cite it stale. A pathway group
- * that is added or retired creates one as well and reopens the program's signed determinations (D-667). The
- * re-run is a job; its preconditions are checked here so the caller gets a 409 instead of a failed job.
+ * that is added or retired creates one as well and reopens the program's signed determinations (D-667), and so does a
+ * course or document an academic export withdrew that a signed determination's evidence cites (D-688). The re-run is a
+ * job; its preconditions are checked here so the caller gets a 409 instead of a failed job.
  */
 @Service
 public class ChangeService {
@@ -107,6 +113,82 @@ public class ChangeService {
                 "reopenedDeterminations", reopened.size(), "staleMappings", 0));
     }
 
+    /** A signed determination, its program and the institution's id of a withdrawn record its accepted evidence cites. */
+    private record Citation(UUID determinationId, UUID programId, String externalId) {
+    }
+
+    /**
+     * Finds the signed determinations whose accepted evidence cites a withdrawn record and reopens them, in one statement. A
+     * determination is the signed rule version of one jurisdiction of an assessment, so its mappings are those of that assessment,
+     * jurisdiction and rule version; the latest review event of each says whether it was accepted. A mapping cites a withdrawn
+     * document, or a document of a course version of a withdrawn course (the tombstone of a course names the course). The reopening
+     * is the {@code UPDATE ... RETURNING} the other reopenings here make, and the outer select reports which withdrawn records each
+     * reopened determination cited, from the rows it saw before the update.
+     */
+    private static final String REOPEN_CITING_WITHDRAWN = """
+            WITH withdrawn AS (
+                SELECT w.kind, w.entity_id, w.external_id
+                FROM unnest(CAST(:kinds AS text[]), CAST(:entities AS uuid[]), CAST(:externalIds AS text[])) AS w(kind, entity_id, external_id)
+            ), withdrawn_documents AS (
+                SELECT w.external_id, doc.id AS document_id FROM withdrawn w JOIN document doc ON doc.id = w.entity_id WHERE w.kind = 'DOCUMENT'
+                UNION ALL
+                SELECT w.external_id, doc.id FROM withdrawn w
+                JOIN course_version cv ON cv.course_id = w.entity_id
+                JOIN document doc ON doc.course_version_id = cv.id
+                WHERE w.kind = 'COURSE'
+            ), cited AS (
+                SELECT d.id AS determination_id, d.program_id, wd.external_id
+                FROM withdrawn_documents wd
+                JOIN evidence_span es ON es.document_id = wd.document_id
+                JOIN mapping m ON m.evidence_span_id = es.id
+                JOIN requirement r ON r.id = m.requirement_id
+                JOIN determination d ON d.assessment_id = m.assessment_id AND d.jurisdiction_id = m.jurisdiction_id
+                                    AND d.rule_version_id = r.rule_version_id
+                """ + MappingRepository.LATEST_EVENT + """
+                WHERE d.status = 'SIGNED' AND le.kind = 'ACCEPTED'
+            ), reopened AS (
+                UPDATE determination SET status = 'REOPENED' WHERE id IN (SELECT determination_id FROM cited) RETURNING id
+            )
+            SELECT c.determination_id, c.program_id, c.external_id FROM cited c JOIN reopened ro ON ro.id = c.determination_id
+            ORDER BY c.program_id, c.determination_id, c.external_id
+            """;
+
+    /**
+     * Called inside the transaction of an academic sync, after it wrote the tombstones of the courses and documents it withdrew
+     * and its own row. A signed determination whose accepted evidence cites a withdrawn document, or a document of a withdrawn
+     * course, rests on a record the institution has withdrawn, so it is reopened as a course version change reopens it (D-688).
+     * One event for the sync and program names the cited records. A program none of whose signed determinations cites one has
+     * nothing reopened and no event (D-689); the tombstones are the record that it was withdrawn.
+     */
+    public void onWithdrawn(UUID syncId, String exportId, List<WithdrawnRecord> withdrawn) {
+        if (withdrawn.isEmpty()) {
+            return;
+        }
+        Map<UUID, List<Citation>> byProgram = jdbc.sql(REOPEN_CITING_WITHDRAWN)
+                .param("kinds", withdrawn.stream().map(w -> w.kind().name()).toArray(String[]::new))
+                .param("entities", withdrawn.stream().map(w -> w.entityId().toString()).toArray(String[]::new))
+                .param("externalIds", withdrawn.stream().map(WithdrawnRecord::externalId).toArray(String[]::new))
+                .query((rs, i) -> new Citation(rs.getObject("determination_id", UUID.class), rs.getObject("program_id", UUID.class),
+                        rs.getString("external_id")))
+                .list().stream().collect(Collectors.groupingBy(Citation::programId, LinkedHashMap::new, Collectors.toList()));
+        String reason = "Withdrawn by the academic export " + exportId;
+        byProgram.forEach((programId, citations) -> {
+            Set<UUID> reopened = new LinkedHashSet<>();
+            Set<String> cited = new TreeSet<>();
+            citations.forEach(citation -> {
+                reopened.add(citation.determinationId());
+                cited.add(citation.externalId());
+            });
+            UUID eventId = changes.insertWithdrawal(TenantContext.require(), programId, exportId, syncId, List.copyOf(cited), CurrentUser.idOrNull());
+            for (UUID determinationId : reopened) {
+                audit.record("DETERMINATION_REOPENED", "determination", determinationId, Map.of("changeEventId", eventId.toString(), "reason", reason));
+            }
+            audit.record("CHANGE_EVENT_CREATED", "change_event", eventId, Map.of("kind", "WITHDRAWAL", "oldId", programId.toString(),
+                    "newId", programId.toString(), "programId", programId.toString(), "exportId", exportId, "syncId", syncId.toString(),
+                    "withdrawnIds", List.copyOf(cited), "reopenedDeterminations", reopened.size(), "staleMappings", 0));
+        });
+    }
+
     @Transactional(readOnly = true)
     public List<ChangeEventView> list() {
         return changes.findViews();
@@ -124,17 +206,18 @@ public class ChangeService {
         if (view.kind() == ChangeKind.COURSE_VERSION && !view.newVersionHasDocument()) {
             throw new ConflictException("Upload a document for the new course version before re-running");
         }
-        UUID jobId = view.kind() == ChangeKind.PATHWAY ? assessPathwayAgain(view)
+        UUID jobId = view.kind() == ChangeKind.PATHWAY || view.kind() == ChangeKind.WITHDRAWAL ? assessAgain(view)
                 : jobs.enqueue(JobType.RERUN_CHANGE, changeEventId, Map.of("changeEventId", changeEventId.toString()));
         audit.record("CHANGE_RERUN_REQUESTED", "change_event", changeEventId, Map.of("kind", view.kind().name(), "jobId", jobId.toString()));
         return new RerunResult(changeEventId, jobId);
     }
 
     /**
-     * A pathway change is handled by assessing the program again: the new assessment records the pathway in force (D-664),
-     * which is what the signing guard compares. The assessment's job is the re-run, and the event is closed with the request.
+     * A pathway change or a withdrawal is handled by assessing the program again: the new assessment records the pathway in
+     * force (D-664), which is what the signing guard compares, and reads the withdrawals again, so it cites nothing an export
+     * withdrew (AC-2b, D-656, D-657). The assessment's job is the re-run, and the event is closed with the request (D-668, D-691).
      */
-    private UUID assessPathwayAgain(ChangeEventView view) {
+    private UUID assessAgain(ChangeEventView view) {
         UUID jobId = assessments.start(view.programId(), null).jobId();
         changes.markHandled(view.id());
         return jobId;
