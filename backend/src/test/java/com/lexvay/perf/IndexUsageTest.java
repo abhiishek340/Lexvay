@@ -43,7 +43,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Proves with {@code EXPLAIN}, as the application role under row-level security, that the planner chooses
- * each index added by V008, V013, V016, V018 and V027 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
+ * each index added by V008, V013, V016, V018 and V028 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
  * (about 100 tenants), so tables are large enough for the planner to prefer an index over a sequential scan.
  * Run through {@code make perf}.
  */
@@ -177,7 +177,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         List<String> academicScheduler = workerPlan("EXPLAIN " + AcademicSourceRepository.ENQUEUE.formatted(AcademicSourceRepository.DUE)
                 .replace(":createdBy", "NULL"));
         boolean academicDueUsesIndex = academicScheduler.stream().anyMatch(line -> line.contains("academic_source_due_idx"));
-        report.add("| `academic_source_due_idx` | which active academic sources are due (scheduler, worker flag, all tenants; V027) | yes | "
+        report.add("| `academic_source_due_idx` | which active academic sources are due (scheduler, worker flag, all tenants; V028) | yes | "
                 + scans(academicScheduler) + " | " + (academicDueUsesIndex ? "yes" : "no") + " | |");
         if (!academicDueUsesIndex) {
             keptButIgnored.add("academic_source_due_idx (scheduler)");
@@ -267,7 +267,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Path out = Path.of("target", "perf", "index-usage.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, table);
-        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018 and V027 the planner did not choose: drop them").isEmpty();
+        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018 and V028 the planner did not choose: drop them").isEmpty();
         assertThat(rejectedButChosen).as("rejected candidates the planner now chooses: add them to V008").isEmpty();
         assertThat(lookupsOverBudget).as("job lookups touching more than " + JOB_LOOKUP_BUFFER_BUDGET
                 + " buffers: a lookup by one record must not walk the index of every tenant").isEmpty();
@@ -403,7 +403,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
                         RuleSourceRepository.ENQUEUE.formatted("rs.id = '" + ruleSource + "'").replace(":createdBy", "NULL")),
                 Candidate.eitherOf("job_claim_idx", "job_entity_idx", "is a sync of an academic source already queued (manual sync)",
                         AcademicSourceRepository.ENQUEUE.formatted("s.id = '" + academicSource + "'").replace(":createdBy", "NULL")),
-                new Candidate("academic_sync_latest_idx", "the newest syncs of an academic source (V027)",
+                new Candidate("academic_sync_latest_idx", "the newest syncs of an academic source (V028)",
                         "SELECT id FROM academic_sync WHERE source_id = '" + academicSource + "' ORDER BY finished_at DESC, id DESC LIMIT 50"),
                 new Candidate("requirement_ordinal_key", "requirements of a rule version (existing unique index, so V008 adds none)",
                         "SELECT id FROM requirement WHERE rule_version_id = '" + ruleVersion + "' ORDER BY ordinal"),

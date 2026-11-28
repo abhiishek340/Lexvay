@@ -1,7 +1,7 @@
 -- Governed academic export ingestion (AC-2). An institution delivers an export it already produces to a drop folder or a
 -- read-only SFTP account; a scheduled job reads its manifest, verifies every document and maps the institution's own ids
 -- to Lexvay records through the services a person's actions use. The manifest holds no student data (product rule 8).
--- Migration numbers follow merge order; this branch renumbers at merge when a lower number is still unmerged.
+-- Migration numbers follow merge order: V027 (RG-2) merged first, so this is V028.
 
 -- One row per configured export. Connection details and the checkpoint live here; the private key never does: an SFTP
 -- source names an environment variable whose value is the path of the key file (D-598).

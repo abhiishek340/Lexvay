@@ -10,7 +10,7 @@ is not a milestone on Maven Central on 2026-11-28; `3.0.0-M7` is a milestone and
 `ssh-keygen -l` prints (checked by loading both kinds). Nothing else was added.
 
 **D-596 — An export is pulled by a job per source, and a person only authorizes it once.** `academic_source` is a tenant row
-(V027) with a kind (`DROP_FOLDER` or `SFTP`), a label, a schedule in minutes (15 to 10080), an optional scope, health and a
+(V028) with a kind (`DROP_FOLDER` or `SFTP`), a label, a schedule in minutes (15 to 10080), an optional scope, health and a
 checkpoint. `AcademicSourceScheduler` queues `SYNC_ACADEMIC_SOURCE` for every active source whose `next_sync_at` has come, as
 the rule source scheduler does: one statement across tenants under the worker flag (the policy is `worker_due_select`, and
 queueing uses the policy V011 gave `job`), never a second job while one is queued or running, and the partial index

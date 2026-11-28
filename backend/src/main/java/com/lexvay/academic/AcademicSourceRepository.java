@@ -108,7 +108,7 @@ public class AcademicSourceRepository {
 
     /**
      * Queues a sync for every active source that is due, in every tenant, under the transaction-local worker flag
-     * (D-013, V027). Returns how many jobs were queued.
+     * (D-013, V028). Returns how many jobs were queued.
      */
     @Transactional
     public int enqueueDue() {
