@@ -107,9 +107,11 @@ export interface DeterminationLists {
 }
 
 export interface ChangeEvent {
-  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
+  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
   jurisdiction: string | null; oldLabel: string | null; newLabel: string | null; newApproved: boolean;
   courseCode: string | null; oldCatalogYear: string | null; newCatalogYear: string | null; newVersionHasDocument: boolean;
+  /** For a PATHWAY change: the program, the group's label and whether the group was added or retired. */
+  programName: string | null; groupLabel: string | null; pathwayChange: 'ADDED' | 'RETIRED' | null;
   reopenedDeterminationIds: string[];
 }
 export interface ReportStatusView { id: string; determinationId: string; status: 'QUEUED' | 'READY' | 'FAILED'; }

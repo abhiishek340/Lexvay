@@ -110,6 +110,8 @@ describe('audit sentences', () => {
       ['AUDIT_VERIFIED', {}, 'Dana Whitfield verified the audit trail'],
       ['CHANGE_EVENT_CREATED', { kind: 'RULE_VERSION', reopenedDeterminations: 1 }, 'Dana Whitfield recorded a new rule version, reopening 1 signed determination'],
       ['CHANGE_EVENT_CREATED', { kind: 'COURSE_VERSION', reopenedDeterminations: 0 }, 'Dana Whitfield recorded a new course version'],
+      ['CHANGE_EVENT_CREATED', { kind: 'PATHWAY', reopenedDeterminations: 2 }, 'Dana Whitfield recorded a pathway change, reopening 2 signed determinations'],
+      ['CHANGE_RERUN_REQUESTED', { kind: 'PATHWAY' }, 'Dana Whitfield re-ran the assessment for a pathway change'],
       ['CHANGE_RERUN_REQUESTED', { kind: 'RULE_VERSION' }, 'Dana Whitfield re-ran the assessment for a new rule version'],
       ['CHANGE_RERUN_REQUESTED', { kind: 'COURSE_VERSION' }, 'Dana Whitfield re-ran matching for a new course version'],
       ['REPORT_REQUESTED', { determinationId: 'd' }, 'Dana Whitfield requested an evidence report PDF'],
