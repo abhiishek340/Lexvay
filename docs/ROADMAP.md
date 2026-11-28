@@ -799,7 +799,7 @@ only as raw fields, which UX-2 derives on the frontend (D-672).
 4. Setup shows "From <source label>, export <id>" as UX-2 drafted it.
 5. Tests: the origin on each view, the null export on a pre-AC-2c row, the health table, and the e2e provenance line.
 
-### FIX-12 — End-to-end runs always test the checkout's own code (tooling; slot 8; Sonnet 5.5; no migration; D-685 to D-687)
+### FIX-12 — End-to-end runs always test the checkout's own code (tooling; slot 8; Sonnet 5.5; no migration; D-685 to D-687) — merged (#76)
 Several agents saw `rules.spec.ts` fail locally while CI passed. AC-3 reproduced it with a no-op edit, and deleting
 `frontend/.angular/cache` cured it. A second hazard: `playwright.config.ts` has `reuseExistingServer: true`, so a dev
 server left on a slot's port by another checkout or an earlier run is silently reused, and the tests run against
