@@ -37,7 +37,7 @@ pathway leaves ready-to-sign and opens a change), `PackageApiTest` and `PackageS
 
 ## Test results
 
-`make backend-test`: 1811 tests, 0 failures, BUILD SUCCESS. `make frontend-test`: 55 files, 456 tests passed (after rebasing on main).
+`make backend-test`: 1814 tests, 0 failures, BUILD SUCCESS. `make eval-lab`: severe false assurance 0 / 42, RESULT: pass. `make frontend-test`: 55 files, 456 tests passed (after rebasing on main).
 `LEXVAY_E2E_SLOT=8 make e2e`: 62 passed, 8 skipped (as before), exit 0. `IndexUsageTest` (perf group): passed; the sign-time guard's plan is in
 `backend/target/perf/sign-pathway-guard-plan.txt`.
 
