@@ -44,6 +44,7 @@ runs, sandbox, authorized real data or production.
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | next free | queued |
+| UX-3 | Catalog proposals with quotes, accept or reject, and the missing-evidence list in Program setup, in v3 | AC-3, UX-2 | Opus 5.5 | — | in progress |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | in progress |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
@@ -850,6 +851,47 @@ a course version change.
    - Rule 9 for the new kind.
 7. **Docs:** decisions go in `docs/decisions/AC-2d.md`, progress in `docs/progress/AC-2d.md`. Remove the AC-2b with
    AC-1b line from "Follow-ups recorded from reviews" in the same PR.
+
+### UX-3 — Catalog proposals and the missing-evidence list in v3 (frontend; slot 7; Opus 5.5; no migration; D-694 to D-701)
+AC-3 reads a catalog into proposed facts with verified quotes, plus a list of what public data cannot supply. Today
+that is only an API. Build its screen in v3 "Ledger" (docs/DESIGN.md) as part of Program setup. A reviewer reads the
+quote beside the fact, accepts or rejects it, and sees what is still missing. Rule 1 governs the design: the software
+proposes and a person decides. **No backend change.** If the API lacks something, stop and report.
+1. **"From the catalog"** is a section of Program setup's Documents step, or a step of its own if the step list
+   reads better that way; decide by looking, and record it in D-694.
+   - "Read catalog" (ADMIN, REVIEWER) on a stored catalog document calls `POST /programs/{id}/catalog-documents/{documentId}/propose`.
+     One poller follows the job, and the result reads "N facts proposed, M dropped because their text could not be
+     found".
+2. **Proposals list** (`GET /programs/{id}/proposals`), grouped by kind (total credits, required courses, choice
+   groups, practicum and internship hours, course descriptions). Each row has:
+   - the fact in plain words ("COUN 650 · Addictions Counseling · 3 credits", "Choose 1 of COUN 650, COUN 660",
+     "Credits: 3–4, not recorded until a person sets them" for a range);
+   - the **quote** in Source Serif 4 with the document name and page, as Review shows evidence;
+   - the decision state as a mark plus a word ("Proposed", "Accepted by <name> on <date>", "Rejected: <reason>");
+   - for ADMIN and REVIEWER, **Accept** and **Reject**. Reject asks for a reason. A 409 conflict shows the server's
+     sentence inline under the row and changes nothing.
+   No bulk accept: each fact is a person's decision (rule 1). Say so in the one Help.
+3. **Missing evidence** (`GET /programs/{id}/evidence-manifest`): a hairline list headed "What the documents do not
+   show yet". Each entry gives its kind, its reason in words, and the requirement refs it blocks, linked to Review. It
+   is never phrased as a verdict, and `ForbiddenWordsTest` scans the templates. An empty list reads "Nothing missing
+   for the approved requirements", with no celebration.
+4. **Words and states:** a number is shown exactly as stated, and a range is never averaged (rule 3). Unverified text
+   never appears; the API drops it.
+5. **Tests:**
+   - Unit tests for fact wording per kind, the range display, decision states, role gating, and the reject reason.
+   - End-to-end on the seeded stack with axe:
+     - upload AC-3's synthetic catalog fixture as a program document (copy it from
+       `backend/src/test/resources/catalog/` into the e2e fixtures; it is synthetic and labelled);
+     - read it and see the proposals with quotes;
+     - accept a course and see it in Courses;
+     - reject one with a reason;
+     - a conflict 409 shows inline;
+     - the missing list changes after accepting;
+     - a CONTRIBUTOR sees no controls;
+     - keyboard only, 400 px and dark theme.
+   - Use the `consoleGuard` fixture.
+6. **Docs:** decisions go in `docs/decisions/UX-3.md`, progress in `docs/progress/UX-3.md`, and screenshots in light,
+   dark and 400 px in `docs/screens/ux-3/`. Add the screen to DESIGN.md's list.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
