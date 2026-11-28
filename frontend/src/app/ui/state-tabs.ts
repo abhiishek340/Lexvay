@@ -1,8 +1,11 @@
 import { Component, ElementRef, afterRenderEffect, inject, input } from '@angular/core';
 import { Tab, TabList } from 'primeng/tabs';
 
-/** A state's progress as its tab shows it ("3 of 8"); `label` says it in words (the tab's description). */
-export interface StateProgress { readonly value: number; readonly total: number; readonly label: string }
+/**
+ * A state's progress as its tab shows it ("3 of 8"), or a plain count ("2") when `total` is null; `label` says it in
+ * words (the tab's description).
+ */
+export interface StateProgress { readonly value: number; readonly total: number | null; readonly label: string }
 
 /** One target state as a tab: its code, full name and, once known, its progress. */
 export interface StateTab { readonly code: string; readonly name: string; readonly progress: StateProgress | null }
@@ -24,7 +27,7 @@ export interface StateTab { readonly code: string; readonly name: string; readon
       @for (s of states(); track s.code) {
         <p-tab [value]="s.code" class="lx-state-tab" [attr.aria-describedby]="s.progress ? 'lx-state-progress-' + s.code : null">
           <span>{{ s.name }}</span>
-          @if (s.progress; as p) { <span class="lx-state-count" aria-hidden="true">{{ p.value }} of {{ p.total }}</span> }
+          @if (s.progress; as p) { <span class="lx-state-count" aria-hidden="true">{{ p.value }}@if (p.total !== null) { of {{ p.total }}}</span> }
         </p-tab>
       }
     </p-tablist>

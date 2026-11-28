@@ -15,6 +15,13 @@
 .lx-states { --lx-meter-width: 96px; }
 .lx-states .lx-state-name { font-weight: 500; }
 .lx-rules { color: var(--p-lx-ink-2); }
+/* A state's rule notices: quiet meta lines under the version, a mark and words each (UX-1). */
+/* The row grows by 20 px a notice, so it stays on the 4 px grid: 10 px above the version, 9 px and the 1 px hairline below. */
+.lx-states .lx-rules:has(.lx-rule-notice) { padding-top: 10px; padding-bottom: 9px; }
+.lx-rules-label { display: block; }
+.lx-rule-notice { display: flex; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; }
+.lx-rule-notice lx-status-mark { white-space: normal; }
+.lx-rule-notice a { display: flex; color: var(--p-lx-accent); }
 .lx-determination { display: inline-flex; align-items: center; gap: 8px; }
 .lx-end { text-align: right; }
 

@@ -36,11 +36,12 @@ runs, sandbox, authorized real data or production.
 | RG-3b | Live replay of the Utah sources and their archived versions | RG-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | AC-1 | Academic pathway model: catalog version, credits, choice groups, substitutions, and "every valid graduation path" evaluated with three-valued logic | — | Sonnet 5.5 | V026 | merged (#61) |
 | AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V029 | merged (#66) |
+| AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | next free | in progress |
 | AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | next free | queued |
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | — | queued |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
-| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | in progress |
+| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
 | DOM-1 | Expert review of the Utah pathway and source checklist | a qualified licensure expert | — | — | **blocked: needs a person** |
 
@@ -558,7 +559,7 @@ the API service and models, and `audit-sentence.ts` if a sentence is missing. Do
 8. **Docs:** add a "Sources" screen entry to DESIGN.md's screen list (a few lines). Decisions go in
    `docs/decisions/UX-1.md`, progress in `docs/progress/UX-1.md`, with screenshots in light, dark and 400 px.
 
-### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653)
+### FIX-10 — "New rule version" dialog closes mid-fill under load (frontend tests; slot 8; Sonnet 5.5; no migration; D-651 to D-653) — merged (#68)
 `e2e/rules.spec.ts:171`, and `:236` which depends on it, fail under machine load. Partway through `fillVersion`, the
 character count or the "Supersedes" combobox is not found, as if the dialog had closed. The test waits 90 s for the
 "Enter rule version" button. It was seen in 3 of 4 local full runs during FIX-9 and twice during EV-2. Main's CI is green.
@@ -627,6 +628,42 @@ what we have read, not how long the source has existed.
    - `SourceHealthTest`: never read and checked, never read and unchecked, read within and outside twice the interval.
    - The overview stale flag for a never-read source.
    - The frontend word table.
+
+### AC-1b — A signed determination names its pathway (rule 6; backend with one frontend word; slot 8; Sonnet 5.5; next free migration; D-663 to D-670)
+Follow-up from AC-1's review. Today a determination names its rule version and course versions, but not the pathway
+groups it was assessed against. Pathway groups decide "on every valid path" (AC-1), so they are part of what was
+signed. Groups are immutable: they are created and retired, never edited (AC-1). A group id therefore identifies an
+exact version, and the set of active group ids is the pathway's version.
+1. **The assessment records its pathway.** When an assessment runs, it stores the program's active group ids in
+   `assessment_pathway_group (assessment_id, pathway_group_id, tenant_id)`. The table is append-only with
+   `forbid_change()`, has forced RLS, and is inserted in the assessment's own transaction with one multi-row insert.
+2. **Signing:**
+   - `DeterminationService.sign` reads the current active group ids. If they differ from the assessment's recorded
+     set, it refuses with 409: "The pathway changed after this assessment ran; run it again". This mirrors "cites an
+     outdated version". It must be the same check, not a second mechanism; extend the existing guard.
+   - It snapshots the set in `determination_pathway_group` (same shape and rules as `determination_course_version`).
+3. **Hash.** `VersionsHash.compute(ruleVersionId, courseVersionIds, pathwayGroupIds)` appends sorted
+   `pathway_group:<id>` lines **only when the set is non-empty**. A determination without groups therefore hashes
+   exactly as before, and every stored hash still verifies. Prove that with a test over a pre-AC-1b fixture hash, and
+   write it in D-664.
+4. **Reopening.** Creating or retiring a group of a program creates a change event of kind `PATHWAY` (extend
+   `ChangeKind` and the `change_event` kind CHECK). It reopens that program's signed determinations exactly as a
+   course version change does, in the same transaction. It is audited as `CHANGE_EVENT_CREATED` with `kind=PATHWAY`.
+   The Changes screen's word table (`change-kind.ts`) gets "Pathway" and a sentence:
+   "<program> pathway changed: <label> added|retired".
+5. **Report.** The evidence report and its CSV list the pathway groups under the versions (label, kind, minimum), and
+   the report check (F14) keeps working, because it compares the stored hash.
+6. **Tests:**
+   - The assessment stores its groups.
+   - Signing refuses after a group change, and the snapshot and hash include the groups.
+   - A hash without groups is unchanged.
+   - Retiring a group reopens a signed determination and creates the change event.
+   - The report lists the groups.
+   - RLS and append-only on both new tables.
+   - Rule 9 coverage is unchanged except for the new change kind.
+   - `IndexUsageTest`: the sign-time group read uses an index.
+7. **Docs:** decisions go in `docs/decisions/AC-1b.md`, progress in `docs/progress/AC-1b.md`. Remove the AC-1 line from
+   "Follow-ups recorded from reviews" in the same PR.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and

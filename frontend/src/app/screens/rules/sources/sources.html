@@ -1,0 +1,195 @@
+<p-tabs class="lx-page lx-sources" [value]="selected()" (valueChange)="select($event)" [selectOnFocus]="true" [scrollable]="true" [showNavigators]="false">
+  <header class="lx-page-header">
+    <div>
+      <h1>Rules</h1>
+      @if (ready()) { <p class="lx-meta">{{ meta() }}</p> }
+    </div>
+    <div class="lx-title-actions">
+      @if (actions().add) {
+        <button pButton type="button" size="large" id="add-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+      }
+      <lx-help [terms]="help" />
+    </div>
+  </header>
+  <lx-rules-views [programId]="programId()" current="sources" />
+  <!-- What just happened, for assistive technology; the rows say it on screen. -->
+  <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
+  @if (context.error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+
+  @if (ready()) {
+    <lx-state-tabs class="lx-state-filter" [states]="tabs()" [active]="selected()" />
+    <p-tabpanels class="lx-panels">
+      @for (code of tabValues(); track code) {
+        <p-tabpanel [value]="code">
+          @if (code === selected()) {
+            @if (groups().length === 0) {
+              <div class="lx-empty-state">
+                <p>{{ selectedName() ? 'No sources for ' + selectedName() + ' yet.' : 'No sources yet.' }}</p>
+                @if (actions().add) {
+                  <button pButton type="button" severity="secondary" [outlined]="true" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+                }
+              </div>
+            } @else {
+              <table class="lx-table lx-source-table">
+                <caption class="lx-sr-only">Rule sources{{ selectedName() ? ', ' + selectedName() : '' }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Source</th>
+                    <th scope="col">Host</th>
+                    <th scope="col">Class</th>
+                    <th scope="col">Health</th>
+                    <th scope="col">Last check</th>
+                    <th scope="col">Next check</th>
+                  </tr>
+                </thead>
+                @for (g of groups(); track g.code) {
+                  <tbody>
+                    @if (selected() === 'ALL') {
+                      <tr class="lx-group-row"><th scope="rowgroup" colspan="6">{{ g.name }}</th></tr>
+                    }
+                    @for (s of g.rows; track s.id) {
+                      @let h = health(s);
+                      @let open = isOpen(s.id);
+                      <tr class="lx-source-row" [class.lx-open]="open" [class.lx-added]="added() === s.id" [attr.data-testid]="'source-' + s.id">
+                        <th scope="row" class="lx-source-label">
+                          <button type="button" class="lx-disclose" [attr.aria-expanded]="open" [attr.aria-controls]="open ? 'source-detail-' + s.id : null" (click)="toggle(s.id)">
+                            <ng-icon name="phosphorCaretDown" size="16" class="lx-caret" aria-hidden="true" />
+                            <span class="lx-label-text">{{ s.label }}</span>
+                          </button>
+                        </th>
+                        <td class="lx-host">
+                          <a class="lx-mono" [href]="s.url" target="_blank" rel="noopener noreferrer">{{ host(s.url) }}<span class="lx-sr-only"> (opens in a new tab)</span></a>
+                        </td>
+                        <td class="lx-class">{{ authority[s.governance.authorityClass] }}</td>
+                        <td class="lx-health" data-testid="source-health"><lx-status-mark [status]="h.mark" [tone]="h.tone" [label]="h.label" /></td>
+                        <td class="lx-last" data-testid="source-last-check">
+                          @if (checking(s.id)) {
+                            <span class="lx-muted">Checking</span>
+                          } @else if (stalledCheck(s.id)) {
+                            <span class="lx-inline">Still checking<span aria-hidden="true">·</span><button type="button" class="lx-row-action" (click)="refresh(s.id)" [attr.aria-label]="'Refresh ' + s.label">Refresh</button></span>
+                          } @else if (s.lastCheckedAt) {
+                            <span class="lx-inline lx-last-check">
+                              @if (s.latestCheck; as c) { <span>{{ sentence(words(c)) }}</span><span class="lx-muted" aria-hidden="true">·</span> }
+                              <time class="lx-muted" [attr.datetime]="s.lastCheckedAt" [attr.title]="s.lastCheckedAt | date: 'yyyy-MM-dd HH:mm'">{{ lastCheck(s) }}</time>
+                            </span>
+                          } @else {
+                            <span class="lx-muted">{{ lastCheck(s) }}</span>
+                          }
+                        </td>
+                        <td class="lx-next" [class.lx-muted]="!s.active || s.governance.accessStatus !== 'PERMITTED'">{{ nextCheck(s) }}</td>
+                      </tr>
+                      @if (open) {
+                        <tr class="lx-detail-row">
+                          <td colspan="6">
+                            <div class="lx-detail" [id]="'source-detail-' + s.id" [attr.aria-label]="s.label + ', details'" role="region">
+                              @if (actions().check || actions().pause || actions().governance) {
+                                <div class="lx-detail-actions">
+                                  @if (actions().check && offered(s.governance.accessStatus)) {
+                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="checkNow(s)">
+                                      <span pButtonLabel>Check now</span>
+                                    </button>
+                                  }
+                                  @if (actions().pause) {
+                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="setActive(s, !s.active)">
+                                      <span pButtonLabel>{{ s.active ? 'Pause' : 'Resume' }}</span>
+                                    </button>
+                                  }
+                                  @if (actions().governance) {
+                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" [id]="'governance-' + s.id" (click)="editGovernance(s)">
+                                      <span pButtonLabel>Edit governance</span>
+                                    </button>
+                                  }
+                                  @if (actions().check && s.governance.accessStatus === 'UNREVIEWED') {
+                                    <p class="lx-meta lx-unreviewed">Not reviewed yet: this check is recorded as unreviewed</p>
+                                  }
+                                </div>
+                              }
+                              @if (rowErrors()[s.id]; as e) { <p-message severity="error" size="small" variant="simple" data-testid="source-error">{{ e }}</p-message> }
+
+                              <div class="lx-detail-columns">
+                                <dl class="lx-governance" [attr.aria-label]="'Governance of ' + s.label">
+                                  <div><dt>Allowed hosts</dt><dd class="lx-list">@for (x of s.governance.allowedHosts; track x) { <span class="lx-mono">{{ x }}</span> }</dd></div>
+                                  <div><dt>Allowed paths</dt>
+                                    <dd class="lx-list">
+                                      @for (x of s.governance.allowedPathPrefixes; track x) { <span class="lx-mono">{{ x }}</span> } @empty { <span class="lx-muted">Any path</span> }
+                                    </dd>
+                                  </div>
+                                  <div><dt>Expected identifiers</dt>
+                                    <dd class="lx-list">
+                                      @for (x of s.governance.expectedIdentifiers; track x) { <span>{{ x }}</span> } @empty { <span class="lx-muted">None</span> }
+                                    </dd>
+                                  </div>
+                                  <div><dt>Access</dt>
+                                    <dd>{{ access[s.governance.accessStatus] }}@if (s.governance.accessNote; as note) { <span class="lx-note">{{ note }}</span> }</dd>
+                                  </div>
+                                  <div><dt>Owner</dt><dd [class.lx-muted]="!s.governance.ownerUserId">{{ ownerName(s.governance.ownerUserId) }}</dd></div>
+                                  <div><dt>Interval</dt><dd>{{ interval(s.checkIntervalHours) }}</dd></div>
+                                </dl>
+
+                                <section class="lx-history-section" [attr.aria-labelledby]="'history-' + s.id">
+                                  <h3 class="lx-history-title" [id]="'history-' + s.id">Last checks</h3>
+                                  @if (historyError(s.id); as e) {
+                                    <p-message severity="error" size="small" variant="simple">{{ e }}</p-message>
+                                  } @else if (checksOf(s.id); as checks) {
+                                    @if (checks.length === 0) {
+                                      <p class="lx-muted lx-no-checks">Not checked yet.</p>
+                                    } @else {
+                                      <ol class="lx-history" [attr.aria-labelledby]="'history-' + s.id" data-testid="check-history">
+                                        @for (c of checks; track c.id) {
+                                          @let w = words(c);
+                                          <li class="lx-check">
+                                            <time class="lx-check-time" [attr.datetime]="c.checkedAt">{{ c.checkedAt | date: 'yyyy-MM-dd HH:mm' }}</time>
+                                            <span class="lx-check-outcome">{{ w.before }}@if (w.link && c.ruleVersionId) {<a [routerLink]="['/programs', programId(), 'rules', c.ruleVersionId]">{{ w.link }}</a>} @else if (w.link) {<span>{{ w.link }}</span>}{{ w.after }}</span>
+                                            <span class="lx-check-status">{{ c.httpStatus ? 'HTTP ' + c.httpStatus : '' }}</span>
+                                            <span class="lx-check-hash">
+                                              @if (c.contentHash; as hash) {
+                                                <span class="lx-mono" [attr.title]="hash">{{ hash.slice(0, 12) }}</span>
+                                                <button type="button" class="lx-copy" (click)="copy(hash)" [attr.aria-label]="'Copy content hash ' + hash.slice(0, 12)">
+                                                  <ng-icon name="phosphorCopy" size="16" aria-hidden="true" />
+                                                </button>
+                                              }
+                                            </span>
+                                          </li>
+                                        }
+                                      </ol>
+                                    }
+                                  } @else {
+                                    <div class="lx-history-loading" role="status" aria-label="Loading the last checks">
+                                      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="1.25rem" /> }
+                                    </div>
+                                  }
+                                  @if (s.latestCheck?.outcome === 'FETCH_FAILED' && checksOf(s.id)) {
+                                    <details class="lx-technical" data-testid="fetch-detail">
+                                      <summary>Why the last check could not fetch</summary>
+                                      <p>@if (s.latestCheck?.httpStatus) { HTTP {{ s.latestCheck?.httpStatus }}. }{{ s.latestCheck?.detail ?? 'No detail was recorded.' }}</p>
+                                    </details>
+                                  }
+                                </section>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                }
+              </table>
+            }
+          }
+        </p-tabpanel>
+      }
+    </p-tabpanels>
+  } @else if (!context.error() && !error()) {
+    <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading rule sources">
+      @for (i of [1, 2, 3, 4]; track i) { <p-skeleton aria-hidden="true" height="2.5rem" /> }
+    </div>
+  }
+</p-tabs>
+
+@if (actions().add) {
+  <lx-add-source [(visible)]="addOpen" [state]="selected() === 'ALL' ? null : selected()" (created)="sourceAdded($event)" (closed)="addClosed()" />
+}
+@if (governed(); as g) {
+  <lx-governance-dialog [source]="g" [users]="users()" (saved)="governanceSaved(g)" (closed)="governanceClosed(g.id)" />
+}

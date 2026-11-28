@@ -4,17 +4,21 @@
     <h2 id="version-heading" class="lx-detail-title" tabindex="-1">{{ v.label }}</h2>
     <p class="lx-meta lx-detail-meta">
       <span>{{ jurisdictionName() }}</span><span aria-hidden="true">·</span><span>{{ license() }}</span><span aria-hidden="true">·</span>
-      <span>{{ legalStatus() }}</span><span aria-hidden="true">·</span>
-      <span>{{ v.effectiveFrom ? 'Effective ' + v.effectiveFrom : 'Effective date not recorded' }}</span><span aria-hidden="true">·</span>
       <a [href]="v.sourceUrl" target="_blank" rel="noopener noreferrer">Source<span class="lx-sr-only"> (opens in a new tab)</span></a>
     </p>
-    <!-- RG-1's provenance of the dates and text, as plain meta text; nothing when none is recorded. -->
-    @if (v.datesBasis || v.observedAt || v.queuedObservations.length > 0) {
-      <p class="lx-meta" data-testid="version-legal">
-        @if (v.datesBasis) { Dates from {{ v.datesBasis }}. }
-        @if (v.observedAt) { Text observed {{ v.observedAt | date: 'yyyy-MM-dd' }}. }
-        @if (v.queuedObservations.length > 0) { {{ v.queuedObservations.length }} later {{ v.queuedObservations.length === 1 ? 'change' : 'changes' }} kept behind this draft. }
-      </p>
+    <!-- The legal position (RG-1): what a person recorded, never what a fetch implied; an unknown value says so. -->
+    <dl class="lx-legal" data-testid="version-legal">
+      @for (f of facts(); track f.term) {
+        <div [class.lx-legal-basis]="f.document">
+          <dt>{{ f.term }}</dt>
+          <dd [class.lx-muted]="!f.recorded" [class.lx-doc]="f.document && f.recorded">{{ f.value }}</dd>
+        </div>
+      }
+    </dl>
+    @if (canRecordStatus()) {
+      <button pButton type="button" size="small" severity="secondary" [outlined]="true" id="record-status" class="lx-record-status" (click)="statusOpen.set(true)">
+        <span pButtonLabel>Record status</span>
+      </button>
     }
     <!-- Approved says who and when in the mark's own words; any other status adds where the approval stands. -->
     <p class="lx-detail-state" data-testid="version-state">
@@ -43,6 +47,8 @@
     }
   </header>
 
+  <lx-change-queue [observations]="v.queuedObservations" />
+
   <p-tabs class="lx-detail-tabs" [value]="tab()" (valueChange)="selectTab($event)">
     <p-tablist>
       <p-tab value="requirements">Requirements<span class="lx-tab-count" aria-hidden="true">{{ v.requirementCount }}</span></p-tab>
@@ -64,3 +70,7 @@
     </p-tabpanels>
   </p-tabs>
 </article>
+
+@if (canRecordStatus()) {
+  <lx-record-status [(visible)]="statusOpen" [version]="v" (recorded)="statusRecorded()" (closed)="statusClosed()" />
+}
