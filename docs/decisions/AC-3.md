@@ -53,7 +53,7 @@ found, or whose page does not exist, is dropped and counted (`dropped` in the au
 `UNIQUE (document_id, parser_version, kind, page_number, char_start, char_end)`, so a retried job, or asking again, stores
 nothing new and a later parser version adds rows beside the earlier ones (rule 5). Its foreign key
 `(document_id, page_number)` to `document_page` means a proposal cannot point at a page that does not exist. All three tables are
-append-only with `forbid_change()` and have forced row-level security (V030).
+append-only with `forbid_change()` and have forced row-level security (V033).
 
 **D-610 — Accepting applies the fact through the existing services, in the decision's own transaction.** `ProposalApplier`:
 - `REQUIRED_COURSE`: `CourseService.create` (required, so it joins "Required courses" as for any new course, D-588).

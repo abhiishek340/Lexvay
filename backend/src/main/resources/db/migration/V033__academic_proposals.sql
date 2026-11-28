@@ -1,7 +1,7 @@
 -- Proposed academic facts from a catalog document (AC-3). A deterministic reader proposes courses, credits, choice groups
 -- and hours from the stored text of a catalog page; every proposal carries a quote that was verified against the stored page
 -- (product rule 2). A person accepts or rejects each one, and only acceptance changes anything (rule 1).
--- Migration numbers follow merge order: V029 merged first, so this is V030.
+-- Migration numbers follow merge order: V030 (RG-3), V031 (AC-2b) and V032 (AC-1b) come first, so this is V033.
 
 CREATE TABLE academic_proposal (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),

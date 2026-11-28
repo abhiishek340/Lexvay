@@ -8,7 +8,7 @@ service, no university host or any other fetched, no model in the reader). Decis
   `ModernCatalogProfile` (`modern-catalog-1`), `CatalogReader` (rows, "required" and "choose" sections, descriptions),
   `ProgramStatements` (total credits, practicum and internship hours), `CatalogNumbers` (the one number parser, ranges kept).
 - `ProposalVerifier`: every quote is found by `QuoteVerifier` in the stored page, or the proposal is dropped and counted (rule 2).
-- V030: `academic_proposal`, `academic_proposal_decision`, `academic_proposal_entity` (append-only, forced RLS), index
+- V033: `academic_proposal`, `academic_proposal_decision`, `academic_proposal_entity` (append-only, forced RLS), index
   `academic_proposal_program_idx`.
 - API: `POST /programs/{id}/catalog-documents/{documentId}/propose` (job `PROPOSE_ACADEMIC_FACTS`, audited
   `ACADEMIC_FACTS_PROPOSED`), `GET /programs/{id}/proposals`, `POST /proposals/{id}/decision` (audited
@@ -39,4 +39,4 @@ Results (run on this machine, 2026-11-28):
   recorded; the credit unit is the person's, default `SEMESTER`; a third table links entities back; differing credits or facts
   are a 409 and never a new version.
 - No screen yet; the API is what a later UX item builds on.
-- The migration number (V030) may need renumbering at merge: RG-3 also uses V030 on its branch.
+- The migration is V033: RG-3 (V030), AC-2b (V031) and AC-1b (V032) merge first, as the orchestrator decided.

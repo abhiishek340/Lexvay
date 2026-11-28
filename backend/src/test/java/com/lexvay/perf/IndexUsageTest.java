@@ -44,7 +44,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Proves with {@code EXPLAIN}, as the application role under row-level security, that the planner chooses
- * each index added by V008, V013, V016, V018, V029 and V030 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
+ * each index added by V008, V013, V016, V018, V029 and V033 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
  * (about 100 tenants), so tables are large enough for the planner to prefer an index over a sequential scan.
  * Run through {@code make perf}.
  */
@@ -269,7 +269,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Path out = Path.of("target", "perf", "index-usage.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, table);
-        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018, V029 and V030 the planner did not choose: drop them").isEmpty();
+        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018, V029 and V033 the planner did not choose: drop them").isEmpty();
         assertThat(rejectedButChosen).as("rejected candidates the planner now chooses: add them to V008").isEmpty();
         assertThat(lookupsOverBudget).as("job lookups touching more than " + JOB_LOOKUP_BUFFER_BUDGET
                 + " buffers: a lookup by one record must not walk the index of every tenant").isEmpty();
@@ -407,7 +407,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
                         AcademicSourceRepository.ENQUEUE.formatted("s.id = '" + academicSource + "'").replace(":createdBy", "NULL")),
                 new Candidate("academic_sync_latest_idx", "the newest syncs of an academic source (V029)",
                         "SELECT id FROM academic_sync WHERE source_id = '" + academicSource + "' ORDER BY finished_at DESC, id DESC LIMIT 50"),
-                new Candidate("academic_proposal_program_idx", "the proposals of a program with their decisions (V030)",
+                new Candidate("academic_proposal_program_idx", "the proposals of a program with their decisions (V033)",
                         ProposalRepository.LIST.replace(":program", "'" + program + "'")),
                 new Candidate("requirement_ordinal_key", "requirements of a rule version (existing unique index, so V008 adds none)",
                         "SELECT id FROM requirement WHERE rule_version_id = '" + ruleVersion + "' ORDER BY ordinal"),
