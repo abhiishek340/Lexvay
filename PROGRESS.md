@@ -3269,3 +3269,169 @@ No limit but severe false assurance is set.
 
 ## Tests
 See the PR for the commands and results.
+
+## UI3-2 — Changes, Audit trail, Evidence report, Register and People in design v3 (PR #64)
+
+Branch `ui3-records`, decisions D-510 to D-519 in `docs/decisions/UI3-2.md`. Frontend, plus one backend read-model change
+after review (D-515: the determination names its newest ready report).
+
+### Spec points
+1. **Changes and the audit trail** (D-510, D-511, D-513): plain logs grouped by day under meta headings, one sentence per
+   40 px row with the time in meta at the right, the detail opening below the row; timelines, dots, avatars and the
+   sunken detail boxes removed, with PrimeNG's Timeline and Avatar and their token sets. Shared `.lx-log-*` classes and
+   `ui/days.ts`. Changes' re-run is a row action; Blocked and Open are terms with `tooltipEvent="both"`.
+2. **Shared skeleton** (D-512): `ui/skeleton-rows.ts`, used by every screen of this item.
+3. **Evidence report** (D-514 to D-517): the 816 px sheet; the states as the shared tab row; Check a file, Download
+   evidence package and Download PDF in the title row; the package requested, polled ("Preparing package…") and
+   downloaded from F15's endpoints, only for a signed determination with a ready report, with one meta line saying why
+   it is unavailable otherwise; F14's check dialog restyled. No spinners. After review: the determination read model
+   carries `latestReadyReportId` and `latestReadyReportAt` (one lateral join), so a returning signer gets the stored PDF
+   and the package at once; a draft renders no download buttons.
+4. **Register and People** (D-518, D-519): tables under a title row and a meta line (the count), the tab's or screen's
+   action in the title row, filters as one row of Selects, no avatars, no menu icons, no sub-lines.
+5. **Setup page** (D-519): the sign-in column with 16 px icons and grid spacing.
+6. **Verify (SEC-3)** (D-519): built after SEC-3 merged; a text action for administrators in the title row, the
+   result as one sentence with the head hash in mono and a copy button.
+
+### Tests
+- Backend: `ReportTest.theDeterminationNamesItsNewestReadyReport` (null, queued, first ready, newer ready, overview,
+  stored PDF and package without generating).
+- Unit: `ui/days.spec.ts` (moved from the audit view), `change-row.spec.ts` (sentences, names, blockers),
+  `report-downloads.spec.ts` (the unavailable line), the audit view spec without avatars and with `verificationView`;
+  icon registration updated (Changes and People register no icons of their own; the audit trail only the copy icon).
+- End-to-end: the package flow (no downloads on a draft, only its meta line; then a ZIP named for the program,
+  state and day, starting `PK`; after a reload the package and the stored PDF with no report generated); the Changes log (sentences, the disclosure, the re-run); Verify as an administrator (an intact chain, the
+  head hash); the report's state tabs in place of the Select in every spec that used it; the register's count line; axe at 1440 and 400 px as before.
+- Screenshots: the UI3-2 test in `screens.spec.ts` (replacing UI2-3's).
+
+### Test results
+After review (D-515 backend field, draft without downloads), on 7f93b57 (origin/main with UI3-3 merged):
+`LEXVAY_E2E_SLOT=4 LEXVAY_SCREENSHOTS=1 make test`, exit 0:
+- backend: `Tests run: 1317, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`
+- frontend unit: `Test Files 48 passed (48)`, `Tests 403 passed (403)`
+- end-to-end: `63 passed` (the screenshot tests included, so nothing skipped); the captures in `docs/screens/ui3-2-*`
+  come from this run.
+
+Before review, `LEXVAY_E2E_SLOT=4 make test` on 549d696 passed (backend 1316, unit 400, end-to-end 56 passed and 7
+skipped); one earlier run on that SHA failed once in F14's `report-check.spec.ts` (the result heading did not take focus
+within 15 s while two other stacks ran) and passed on the rerun.
+
+## AC-2 — Governed academic export ingestion (PR #66)
+
+Branch `ac-academic-export`, migration V029 (V027 went to RG-2 and V028 to EV-2, which merged first), decisions D-596 to
+D-605 in `docs/decisions/AC-2.md`. Folded into `PROGRESS.md` by the orchestrator when the item merges.
+
+## Built
+
+- **V029**: `academic_source` (kind, scope, schedule, health, checkpoint; connection fixed by a column trigger), `external_ref`,
+  `academic_tombstone`, `academic_sync`; forced row-level security, the worker-flag read policy for the scheduler, append-only
+  triggers, `academic_source_due_idx` and `academic_sync_latest_idx`.
+- **Manifest v1** (`schemas/academic-export-v1.json`, strict): the student-data key scan (rule 8) runs before the schema; ids are
+  unique; a manifest names its source and may not be older than the checkpoint.
+- **`SYNC_ACADEMIC_SOURCE`** (`SyncAcademicSourceHandler`): reads `manifest.json`, applies it through `ProgramService`,
+  `CourseService`, `PathwayService` and `DocumentService` (appliers per kind), stores the report and moves the checkpoint in the job's
+  transaction; `onFailed` records the failure, the health and `ACADEMIC_SYNC_FAILED` in its own.
+- **Connectors**: `DropFolderConnector` (under `LEXVAY_ACADEMIC_DROP_ROOT`, no link followed) and `SftpConnector` (Apache MINA SSHD
+  2.20.1, read only, pinned host key checked before authentication, key from a file named by `LEXVAY_ACADEMIC_KEY_<NAME>`).
+- **API**: `GET/POST /academic-sources`, `PUT /academic-sources/{id}`, `POST /academic-sources/{id}/sync`,
+  `GET /academic-sources/{id}/syncs`; `AcademicSourceScheduler` (off unless `LEXVAY_ACADEMIC_ENABLED`).
+- **Changed services**: they accept the system as the actor (`ProgramService`, `CourseService`, `PathwayService`, `ChangeService`,
+  `DocumentService`); `CourseService.create` takes the catalog year and a `GroupPlacement`; `DocumentService.store` is what
+  `upload` did after reading the file; `PathwayService.add` and `activeGroup`; `FileType.detectExported`.
+- **Frontend**: audit sentences and names for the five new actions and the new job type.
+- **Docs**: "Academic exports" in OPERATIONS with a fictional sample (`docs/samples/academic-export/`), `.env.example`.
+
+## Tests added or changed
+
+`ManifestParserTest` (39 cases), `DropFolderConnectorTest`, `AcademicSyncTest` (29: FULL then DELTA, replay, changed document,
+SHA mismatch, traversal, symbolic link, student-data key, unknown field, tombstones and `NOT_IN_LAST_FULL`, failure midway then retry,
+scope, groups, the sample), `SftpSyncTest` (loopback SSHD: wrong host key refused before any login, revoked key, vanished server, link),
+`AcademicSourceApiTest`, `AcademicSourceEnqueueTest`, `AcademicSourceSchedulerLoopTest`, `Rule5_AcademicImmutabilityTest`,
+`Rule7_AcademicIsolationTest`, `Rule9_AuditCoverageTest` and `InputValidationTableTest` rows, `IndexUsageTest` (due query, newest
+syncs), `EndpointLatencyTest` (two read endpoints), frontend `audit-sentence.spec.ts`.
+
+## Reported to the orchestrator
+
+- A program from an export has no jurisdiction and nothing adds one afterwards, so it cannot be assessed (D-599).
+- The SFTP host is not subject to `SsrfGuard` (D-598); OPERATIONS says to restrict egress.
+- A tombstone is recorded and reported, and nothing in assessment or the pathway reads it yet (D-604).
+
+## UX-1 — Source health, legal status and the change queue in v3 (PR #67)
+
+Branch `ux-sources`, decisions D-631 to D-640 in `docs/decisions/UX-1.md`. Frontend only, no backend change, no
+migration. Branched from `origin/main` at 3bfba4c. End-to-end slot 5.
+
+Files outside `screens/rules/` and `screens/overview/`: the models and `api.service.ts` (`recordRuleStatus`), two new
+lazy-only core modules (`rule-sources-api.ts`, `problem-field.ts`, D-633), `core/rules.ts` (`stateOrder`, shared by the
+version list and the sources), `core/program-context.ts` (keeps the overview's rule standings), `ui/state-tabs.ts` (a
+plain count, D-631), `app.routes.ts` (the Sources route), `theme/icons.spec.ts` (the new chunk's icons), `docs/DESIGN.md`
+(a "Sources" screen entry) and `e2e/overview.spec.ts` (a state row may carry a notice link and grows 20 px a notice,
+D-640). Nothing in `screens/changes`, `audit`, `report`, `register` or `people`; every audit sentence UX-1 needs already
+existed in `audit-sentence.ts`.
+
+The data-mode banner (MODE-1) was checked against DESIGN.md: "Demo data" is plain ink-2 meta text in the top bar with its
+notice as the accessible description, no pill and no colour. It passes and is unchanged.
+
+### API gaps (reported, not worked around)
+1. `POST /rule-sources` takes no authority class, and governance is ADMIN only, so the Add source dialog has no class
+   field; the class is set with Edit governance (D-638).
+2. `POST /rule-sources` resolves the host before registering, so the spec's end-to-end source
+   `https://example.invalid/rules` is refused. The test asserts that refusal beside the address and runs the remaining
+   steps on the seeded Colorado source, which has the same unresolvable host (D-638).
+
+### Spec points
+1. **Sources** (D-631, D-632, D-634, D-635): `/rules/sources`, its own lazy chunk (`sources-routes`, 51 kB raw); the
+   initial bundle grows by 435 bytes (D-633). One `GET /rule-sources`; rows grouped by state in the state-tab order,
+   paused sources last. Columns label, host (Plex Mono, new tab), class word, health mark and word, last check (outcome
+   words and relative time, absolute in the title, or "Not checked yet"), next check ("Next in 21 h", "Due now",
+   "Paused", "Not scheduled"). Health tones found, missing and quiet only.
+2. **Source detail**: a disclosure button with `aria-expanded`; each expansion reads
+   `GET /rule-sources/{id}/checks?limit=20` once; governance as a definition list (hosts, paths, identifiers, access and
+   its note, owner, interval); the history as a hairline list, newest first: time, outcome words (with the link to the
+   draft), HTTP status, hash prefix in Plex Mono with a copy button.
+3. **Actions**, hidden for roles without them: Check now (ADMIN, REVIEWER; not for RESTRICTED or BLOCKED; with "Not
+   reviewed yet: this check is recorded as unreviewed" for an unreviewed source), one screen-wide 2 s poller up to 60 s
+   then "Still checking · Refresh", cancelled on destroy (D-636); Pause and Resume (ADMIN), optimistic, reverted with an
+   inline error; Edit governance (ADMIN) and Add source (ADMIN, REVIEWER) as dialogs with inline field errors and focus
+   returned (D-637, D-638); the new row fades in over 160 ms, static under reduced motion; an empty state is one line and
+   the Add button.
+4. **Legal status on the version** (D-639): a definition list under the title, "Not recorded" for unknown values,
+   never "in force" for an unknown version; Record status (REVIEWER, ADMIN) appends; "Changes kept behind this draft"
+   replaces the "N later changes" sentence.
+5. **Overview** (D-640): "No rule in force on <date>: the assessment does not run for this state" (missing), "Upcoming
+   from <date>" and "Source stale" (neutral, linked to `/rules/sources?state=XX`) as meta lines in the state's Rules
+   cell; the cell names the rule in force today.
+6. **Words**: no "compliant" or "meets requirements" in any new template (`ForbiddenWordsTest` scans them).
+
+### Tests
+- Unit (`npm test`): `source-view.spec.ts` (health words, tones and shapes; outcome words; relative times; grouping and
+  order; tabs; poll stop conditions; role gating; Check now by access), `source-forms.spec.ts` (line parsing; governance
+  and new-source validation; server refusals to fields), `rule-status-form.spec.ts` (legal facts, "Not recorded", the
+  status dialog's validation), `change-queue.spec.ts` (a component test: two queued observations, given newest first,
+  render oldest first under "Changes kept behind this draft" with their hash prefixes and links),
+  `overview-view.spec.ts` (notices; the rule in force), `app.routes.spec.ts` (route order), `icons.spec.ts` (the
+  Sources chunk).
+- End-to-end (`e2e/sources.spec.ts`, consoleGuard on, axe in both themes on every new view): the overview's notices and
+  the link to Colorado's sources; a contributor sees no Check now, Pause, Edit governance or Add source; an administrator
+  is refused the unresolvable address, edits governance to permitted, checks (the row ends at "Could not fetch"), pauses,
+  reloads and reads the history, and the audit trail has the four sentences; a reviewer records a status on a draft and
+  the detail and audit trail show it; every action from the keyboard alone, in the exact order host link, Check now,
+  Resume or Pause, Edit governance; 400 px and dark without sideways scroll. The keyboard test once failed
+  intermittently: the app is zoneless, so an opened row renders on the next frame, and a Tab sent before that frame
+  went past the table. The test now waits for the open row's Check now to be visible before tabbing, as a person would.
+- The seeded rule screenshots `docs/screens/ui3-3-rules-*` were regenerated by `rules.spec.ts` and are kept on
+  purpose: the Rules header now has the Versions and Sources row, and the version shows its legal position.
+
+### Results
+`make backend-test` exit 0 (1608 tests); `make frontend-test` exit 0 (448 tests); `LEXVAY_E2E_SLOT=5 make e2e` exit 0
+(62 passed, 8 skipped), all on ceb8e33 plus this branch. An earlier e2e run, made while the backend tests loaded the
+machine, failed once in `setup.spec.ts` (a fact POST slower than 15 s); the rerun passed.
+
+### Screenshots
+`docs/screens/ux-1/`, each at 1440 and 400 px in light and dark (`<name>-<width>-<theme>.png`):
+[overview notices](docs/screens/ux-1/overview-notices-1440-light.png), [sources](docs/screens/ux-1/sources-1440-light.png),
+[empty state](docs/screens/ux-1/sources-empty-state-1440-light.png), [add source](docs/screens/ux-1/sources-add-1440-light.png),
+[governance](docs/screens/ux-1/sources-governance-1440-light.png), [open row after a check](docs/screens/ux-1/sources-detail-1440-light.png),
+[record status](docs/screens/ux-1/record-status-1440-light.png), [version legal status](docs/screens/ux-1/version-legal-1440-light.png).
+The "Invalid PrimeUI License" notice in the corner is PrimeNG's own without a build-time key (D-080); origin/main's own
+screenshots show it too, and UX-1 adds no PrimeUI or Pro import. The orchestrator handles it separately. The change queue has no screenshot: the seeded stack cannot produce a queued observation offline.

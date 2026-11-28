@@ -35,11 +35,13 @@ runs, sandbox, authorized real data or production.
 | RG-3 | Utah official-source adapter (DOPL, R156-60e, Utah Code 58-60-405, State Bulletin): source profiles, proposed dates with verified quotes, registry import, fixture replay and an observed-change test | RG-2 | Sonnet 5.5 | next free | in progress |
 | RG-3b | Live replay of the Utah sources and their archived versions | RG-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | AC-1 | Academic pathway model: catalog version, credits, choice groups, substitutions, and "every valid graduation path" evaluated with three-valued logic | — | Sonnet 5.5 | V026 | merged (#61) |
-| AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V025 | queued |
+| AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V029 | merged (#66) |
+| AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | next free | in progress |
+| AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | next free | queued |
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | — | queued |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
-| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | in progress |
+| UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
 | DOM-1 | Expert review of the Utah pathway and source checklist | a qualified licensure expert | — | — | **blocked: needs a person** |
 
@@ -576,6 +578,93 @@ defect. Fix only the test if the test is at fault. Never lengthen a timeout or a
 that fails on the old code. Prove it with 20/20 under load. Decisions go in `docs/decisions/FIX-10.md`, progress in
 `docs/progress/FIX-10.md`.
 
+### AC-2b — Assess exported programs safely: target states and withdrawals (backend; slot 3; Sonnet 5.5; next free migration; D-654 to D-660)
+AC-2 (#66) ingests exports, but an exported program has no target state, so it cannot be assessed (D-599). Its
+withdrawals (`academic_tombstone`) are recorded but read by nothing (D-604). These two gaps ship **together**.
+Making exported programs assessable while withdrawals are ignored would let a withdrawn course stand as evidence: a
+false `EVIDENCE_FOUND`, the worst error (rule 4).
+1. **Target states:** `POST /programs/{id}/jurisdictions` (ADMIN) with `{ "jurisdiction": "UT" }` adds one target state.
+   - It is add-only: a removal would need versioned membership and is out of scope.
+   - It returns 409 if the state is already a target, and 404 for an unknown code.
+   - It is audited as `PROGRAM_JURISDICTION_ADDED`. Add it to Rule 9, `InputValidationTableTest` and `audit-sentence.ts`.
+   - It works for any program, not only exported ones, and reuses `ProgramRepository`'s existing insert.
+2. **Withdrawals are read in the assessment's single read transaction,** with one query for the program's withdrawn
+   entity ids. Add an index on `academic_tombstone (tenant_id, kind, entity_id)` and show in `IndexUsageTest` that it
+   is chosen.
+   - **PROGRAM:** a new assessment is refused with 409, "Withdrawn by export <exportId> on <date>". Existing
+     assessments and signed determinations are untouched (rule 6).
+   - **DOCUMENT:** its pages are excluded from `PassageSearch` for new assessments.
+   - **COURSE:** the course leaves every pathway group for evaluation, so `PathwayCoverage` treats it as not available.
+     `onEveryPath` for it is `FALSE`. A group whose remaining courses fall below its `minCount` makes the pathway
+     result `UNKNOWN`, never `TRUE`. Evidence quoting a document of a withdrawn course is downgraded to `AMBIGUOUS`
+     with the reason "Cites <code>, withdrawn by export <exportId>". It never yields `EVIDENCE_FOUND`.
+   - **PATHWAY_GROUP:** retire the group through the existing retire path (`PATHWAY_GROUP_RETIRED`) when the
+     tombstone is written, if AC-2 does not already do so; state which in D-655.
+3. **Views:** the program, course and document views carry `withdrawn: { exportId, at } | null`. No UI in this item;
+   the setup screen shows it in a later UX item.
+4. **Tests:**
+   - Adding a state, including the 409 and 404 cases and the audit entry.
+   - For each tombstone kind: an export that withdraws it, then a new assessment shows the effect above.
+   - A signed determination's snapshot is unchanged after a withdrawal.
+   - The withdrawn-course downgrade on the eval lab's demo key: severe false assurance stays 0.
+   - The pathway minimum-count case.
+   - RLS on the new index's table is unchanged; no N+1, shown by the assessment query count.
+5. **Docs:** decisions go in `docs/decisions/AC-2b.md`, progress in `docs/progress/AC-2b.md`. OPERATIONS covers
+   "Assessing an exported program".
+
+### FIX-11 — A source that has never been read is not "Current" (backend and frontend; slot 5; Sonnet 5.5; no migration; D-661 to D-662)
+`SourceHealth.of` falls back to the source's `createdAt` when it has never had a successful read, so a new source
+whose first check failed shows a green "Current" next to "Could not fetch" (UX-1's Sources view). Health must describe
+what we have read, not how long the source has existed.
+1. HEALTHY requires `lastSuccessAt != null`. A source with no successful read is `STALE`, after the existing checks
+   for BLOCKED, UNREVIEWED, SUSPECT and FAILING. Remove the `createdAt` fallback and drop `createdAt` from `Facts` if
+   nothing else uses it.
+2. The overview's "Source stale" notice follows automatically. Check that the seeded demo stays coherent: its
+   Colorado source is `example.invalid`, so it will show stale. That is truthful; say so in D-661.
+3. On the Sources view, `STALE` with no successful read reads "Not read yet" (neutral); with a read it stays "Stale".
+   Use `lastSuccessAt`, or the field the list view already exposes. If none is exposed, add `lastSuccessAt` to
+   `RuleSourceView`.
+4. Tests:
+   - `SourceHealthTest`: never read and checked, never read and unchecked, read within and outside twice the interval.
+   - The overview stale flag for a never-read source.
+   - The frontend word table.
+
+### AC-1b — A signed determination names its pathway (rule 6; backend with one frontend word; slot 8; Sonnet 5.5; next free migration; D-663 to D-670)
+Follow-up from AC-1's review. Today a determination names its rule version and course versions, but not the pathway
+groups it was assessed against. Pathway groups decide "on every valid path" (AC-1), so they are part of what was
+signed. Groups are immutable: they are created and retired, never edited (AC-1). A group id therefore identifies an
+exact version, and the set of active group ids is the pathway's version.
+1. **The assessment records its pathway.** When an assessment runs, it stores the program's active group ids in
+   `assessment_pathway_group (assessment_id, pathway_group_id, tenant_id)`. The table is append-only with
+   `forbid_change()`, has forced RLS, and is inserted in the assessment's own transaction with one multi-row insert.
+2. **Signing:**
+   - `DeterminationService.sign` reads the current active group ids. If they differ from the assessment's recorded
+     set, it refuses with 409: "The pathway changed after this assessment ran; run it again". This mirrors "cites an
+     outdated version". It must be the same check, not a second mechanism; extend the existing guard.
+   - It snapshots the set in `determination_pathway_group` (same shape and rules as `determination_course_version`).
+3. **Hash.** `VersionsHash.compute(ruleVersionId, courseVersionIds, pathwayGroupIds)` appends sorted
+   `pathway_group:<id>` lines **only when the set is non-empty**. A determination without groups therefore hashes
+   exactly as before, and every stored hash still verifies. Prove that with a test over a pre-AC-1b fixture hash, and
+   write it in D-664.
+4. **Reopening.** Creating or retiring a group of a program creates a change event of kind `PATHWAY` (extend
+   `ChangeKind` and the `change_event` kind CHECK). It reopens that program's signed determinations exactly as a
+   course version change does, in the same transaction. It is audited as `CHANGE_EVENT_CREATED` with `kind=PATHWAY`.
+   The Changes screen's word table (`change-kind.ts`) gets "Pathway" and a sentence:
+   "<program> pathway changed: <label> added|retired".
+5. **Report.** The evidence report and its CSV list the pathway groups under the versions (label, kind, minimum), and
+   the report check (F14) keeps working, because it compares the stored hash.
+6. **Tests:**
+   - The assessment stores its groups.
+   - Signing refuses after a group change, and the snapshot and hash include the groups.
+   - A hash without groups is unchanged.
+   - Retiring a group reopens a signed determination and creates the change event.
+   - The report lists the groups.
+   - RLS and append-only on both new tables.
+   - Rule 9 coverage is unchanged except for the new change kind.
+   - `IndexUsageTest`: the sign-time group read uses an index.
+7. **Docs:** decisions go in `docs/decisions/AC-1b.md`, progress in `docs/progress/AC-1b.md`. Remove the AC-1 line from
+   "Follow-ups recorded from reviews" in the same PR.
+
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
 a comparison against a strong generic baseline. `make eval` today is a scripted regression against a single golden file.
@@ -911,7 +1000,7 @@ F2 (program setup) directly in v2 as specified in the F2 section with the v2 com
 | FIX-8 No console errors | `fix-console-errors` | 7 | Sonnet 5.5 | merged (#48) |
 | UI3-0 Design v3 foundation, shell, sign-in, overview | `ui3-foundation` | 1 | Opus 5.5 | merged (#52) |
 | UI3-1 Review and Coverage in v3 | `ui3-review-coverage` | 1 | Opus 5.5 | merged (#58) |
-| UI3-2 Changes, audit, report, register, people in v3 | `ui3-records` | 4 | Opus 5.5 | in progress |
+| UI3-2 Changes, audit, report, register, people in v3 | `ui3-records` | 4 | Opus 5.5 | merged (#64) |
 | UI3-3 Rules, requests, setup in v3 | `ui3-rules-requests-setup` | 5 | Opus 5.5 | merged (#62) |
 | SEC-3 Tamper-evident audit trail | `sec-audit-seal` | 6 | Sonnet 5.5 | merged (#53) |
 | F15 Evidence package | `feat-evidence-package` | 5 | Sonnet 5.5 | merged (#49) |
@@ -925,7 +1014,7 @@ F2 (program setup) directly in v2 as specified in the F2 section with the v2 com
 | EV-1 Local inference adapter, labelled eval runs | `ev-local-inference` | 8 | Sonnet 5.5 | merged (#59) |
 | RG-2 Source registry governance | `rg-source-governance` | 6 | Sonnet 5.5 | in progress |
 | EV-2 Evaluation lab | `ev-lab` | 8 | Sonnet 5.5 | merged (#63) |
-| AC-2 Governed academic export ingestion | `ac-academic-export` | 3 | Sonnet 5.5 | in progress |
+| AC-2 Governed academic export ingestion | `ac-academic-export` | 3 | Sonnet 5.5 | merged (#66) |
 | RG-3, AC-3, UX-1 | see Real-data validation track | — | — | queued |
 | SP-1 SharePoint spike, DOM-1 expert review | — | — | — | blocked (founder) |
 | F12 Rule source monitoring (fetch, detect change, draft version) | `feat-rule-sources` | 8 | Sonnet 5.5 | merged (PR #19) |
