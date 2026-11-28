@@ -39,4 +39,11 @@ for i in $(seq 1 60); do
 done
 
 echo "e2e: running Playwright"
-( cd frontend && npx playwright test )
+# Playwright starts its own dev server on the slot's web port and refuses to reuse one (frontend/playwright.config.ts).
+if ! ( cd frontend && npx playwright test ); then
+  status=$?
+  echo "e2e: Playwright failed (exit $status) for slot $SLOT; its dev server needs web port :$WEB_PORT, the backend is on :$BACKEND_PORT." >&2
+  echo "e2e: if Playwright said that port is already used, another process owns it: see 'lsof -iTCP:$WEB_PORT -sTCP:LISTEN', stop it only if you started it, or pick another LEXVAY_E2E_SLOT." >&2
+  echo "e2e: LEXVAY_E2E_REUSE_SERVER=1 reuses that server for debugging, but then the tests run that server's code, not this checkout's." >&2
+  exit "$status"
+fi
