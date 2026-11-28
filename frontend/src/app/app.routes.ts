@@ -22,6 +22,8 @@ export const routes: Routes = [
       { path: 'coverage', loadChildren: () => import('./screens/coverage/coverage.routes') },
       { path: 'requests', loadChildren: () => import('./screens/requests/requests.routes') },
       { path: 'changes', loadChildren: () => import('./screens/changes/changes.routes') },
+      // Before the matcher, which would read "sources" as a rule version's id.
+      { path: 'rules/sources', loadChildren: () => import('./screens/rules/sources/sources.routes') },
       { matcher: rulesMatcher, loadChildren: () => import('./screens/rules/rules.routes') },
       { path: 'report', loadChildren: () => import('./screens/report/report.routes') },
       { path: 'audit', loadChildren: () => import('./screens/audit/audit.routes') },
