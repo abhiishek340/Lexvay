@@ -107,6 +107,16 @@ export class NewRuleVersionDialog {
     }
   }
 
+  /**
+   * Escape closes the calendar of the date picker, not the dialog. The picker takes the key (it marks it as handled) but
+   * lets it travel on, and the dialog's own Escape listener on the document skips a key only once the calendar has been
+   * rendered and has raised its layer above the dialog's. A key pressed before that, which is what a slow machine or fast
+   * typing gives, would close the dialog and drop what was entered, so a key the picker took stops here.
+   */
+  keepOpenWhenEscapeWasTaken(event: Event): void {
+    if (event.defaultPrevented) { event.stopPropagation(); }
+  }
+
   private focusFirstProblem(): void {
     const field = FIELD_ORDER.find((f) => this.problems()[f]);
     requestAnimationFrame(() => document.getElementById(`rv-${field}`)?.focus());
