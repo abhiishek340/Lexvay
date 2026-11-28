@@ -1,6 +1,7 @@
 package com.lexvay.document;
 
 import com.lexvay.program.CourseRepository;
+import com.lexvay.program.Origin;
 import com.lexvay.program.Withdrawal;
 import java.sql.Types;
 import java.util.List;
@@ -12,6 +13,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class DocumentRepository {
+
+    /** Both are null for a document that no export created or withdrew. */
+    public record Provenance(Withdrawal withdrawn, Origin origin) {
+    }
 
     private static final String COLUMNS = "id, program_id, course_version_id, filename, sha256, storage_key, kind, created_at, created_by";
 
@@ -78,30 +83,32 @@ public class DocumentRepository {
                 SELECT d.id, d.filename, d.kind, d.course_version_id, c.code AS course_code, c.title AS course_title,
                        cv.catalog_year, cv.required AS course_required, d.created_at,
                        (SELECT count(*) FROM document_page p WHERE p.document_id = d.id) AS page_count,
-                       (cv.id IS NULL OR NOT %s) AS current, %s
+                       (cv.id IS NULL OR NOT %s) AS current, %s, %s
                 FROM document d
+                %s
                 %s
                 LEFT JOIN course_version cv ON cv.id = d.course_version_id
                 LEFT JOIN course c ON c.id = cv.course_id
                 WHERE d.program_id = :programId
                 ORDER BY c.code NULLS FIRST, cv.catalog_year DESC NULLS FIRST, d.filename, d.id
-                """.formatted(CourseRepository.SUPERSEDED, Withdrawal.columns("w"), Withdrawal.join("DOCUMENT", "d.id", "w")))
+                """.formatted(CourseRepository.SUPERSEDED, Withdrawal.columns("w"), Origin.columns("o"),
+                Withdrawal.join("DOCUMENT", "d.id", "w"), Origin.join("DOCUMENT", "d.id", "o")))
                 .param("programId", programId)
                 .query((rs, i) -> new DocumentService.ProgramDocumentView(rs.getObject("id", UUID.class), rs.getString("filename"),
                         DocumentKind.valueOf(rs.getString("kind")), rs.getObject("course_version_id", UUID.class),
                         rs.getString("course_code"), rs.getString("course_title"), rs.getString("catalog_year"),
                         rs.getObject("course_required", Boolean.class), rs.getInt("page_count"), rs.getBoolean("current"),
-                        rs.getObject("created_at", java.time.OffsetDateTime.class), Withdrawal.read(rs, "w")))
+                        rs.getObject("created_at", java.time.OffsetDateTime.class), Withdrawal.read(rs, "w"), Origin.read(rs, "o")))
                 .list();
     }
 
-    /** Whether an academic export withdrew the document, from {@code academic_tombstone_entity_idx}. */
-    public Optional<Withdrawal> withdrawal(UUID documentId) {
-        return jdbc.sql("SELECT t.export_id, t.created_at FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = :id "
-                        + "ORDER BY t.created_at LIMIT 1")
+    /** What an academic export did to the document and where it came from, in one statement from the two entity indexes. */
+    public Provenance provenance(UUID documentId) {
+        return jdbc.sql("SELECT " + Withdrawal.columns("w") + ", " + Origin.columns("o") + " FROM document d "
+                        + Withdrawal.join("DOCUMENT", "d.id", "w") + " " + Origin.join("DOCUMENT", "d.id", "o") + " WHERE d.id = :id")
                 .param("id", documentId)
-                .query((rs, i) -> new Withdrawal(rs.getString("export_id"), rs.getObject("created_at", java.time.OffsetDateTime.class)))
-                .optional();
+                .query((rs, i) -> new Provenance(Withdrawal.read(rs, "w"), Origin.read(rs, "o")))
+                .single();
     }
 
     /** The documents of a course version that no academic export withdrew (AC-2b). */

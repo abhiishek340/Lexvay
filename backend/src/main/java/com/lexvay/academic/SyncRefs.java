@@ -13,7 +13,8 @@ import java.util.UUID;
 
 /**
  * Every ref and tombstone of one source, read once when a sync starts and kept in step with what the sync writes, so
- * mapping an id never costs a query. One id names one thing in a source (D-600): asking for an id as another kind than it
+ * mapping an id never costs a query. Each ref the sync writes names the sync, so a view can say which export created a
+ * record (AC-2c). One id names one thing in a source (D-600): asking for an id as another kind than it
  * was first used for is a refusal.
  */
 final class SyncRefs {
@@ -21,13 +22,15 @@ final class SyncRefs {
     private final ExternalRefRepository repository;
     private final UUID tenantId;
     private final UUID sourceId;
+    private final UUID syncId;
     private final Map<String, List<Ref>> byId = new HashMap<>();
     private final Set<String> withdrawn = new HashSet<>();
 
-    SyncRefs(ExternalRefRepository repository, UUID tenantId, UUID sourceId) {
+    SyncRefs(ExternalRefRepository repository, UUID tenantId, UUID sourceId, UUID syncId) {
         this.repository = repository;
         this.tenantId = tenantId;
         this.sourceId = sourceId;
+        this.syncId = syncId;
         repository.refs(sourceId).forEach(ref -> byId.computeIfAbsent(ref.externalId(), id -> new ArrayList<>()).add(ref));
         repository.tombstones(sourceId).forEach(tombstone -> withdrawn.add(tombstone.externalId()));
     }
@@ -50,7 +53,7 @@ final class SyncRefs {
     void add(RefKind kind, String externalId, Integer version, UUID entityId) {
         refsOf(kind, externalId);
         Ref ref = new Ref(kind, externalId, version, entityId);
-        repository.insertRef(tenantId, sourceId, ref);
+        repository.insertRef(tenantId, sourceId, syncId, ref);
         byId.computeIfAbsent(externalId, id -> new ArrayList<>()).add(ref);
     }
 

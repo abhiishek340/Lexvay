@@ -30,17 +30,18 @@ public class AcademicSyncRepository {
                 json.readValue(rs.getString("report"), MAP));
     }
 
-    /** Records the outcome of a sync; the manifest facts are null when the manifest could not be read. */
-    public UUID insert(UUID tenantId, UUID sourceId, UUID jobId, AcademicSync.Status status, String exportId, String mode,
+    /**
+     * Records the outcome of a sync under {@code id}, which a completed sync chose before it applied the export, because the
+     * references it created name it (V034). The manifest facts are null when the manifest could not be read.
+     */
+    public void insert(UUID id, UUID tenantId, UUID sourceId, UUID jobId, AcademicSync.Status status, String exportId, String mode,
                        OffsetDateTime generatedAt, OffsetDateTime startedAt, String error, Map<String, Object> report) {
-        UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO academic_sync (id, tenant_id, source_id, job_id, status, export_id, mode, generated_at, started_at, error, report) "
                         + "VALUES (:id, :tenantId, :sourceId, :jobId, :status, :exportId, :mode, :generatedAt, :startedAt, :error, :report)")
                 .param("id", id).param("tenantId", tenantId).param("sourceId", sourceId).param("jobId", jobId)
                 .param("status", status.name()).param("exportId", exportId).param("mode", mode).param("generatedAt", generatedAt)
                 .param("startedAt", startedAt).param("error", error)
                 .param("report", json.writeValueAsString(report), Types.OTHER).update();
-        return id;
     }
 
     /** The newest syncs of a source, newest first, from {@code academic_sync_latest_idx}. */
