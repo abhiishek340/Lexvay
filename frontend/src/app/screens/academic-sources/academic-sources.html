@@ -1,0 +1,184 @@
+<div class="lx-page lx-academic">
+  <header class="lx-page-header">
+    <div>
+      <h1>Academic sources</h1>
+      @if (sources()) { <p class="lx-meta">{{ meta() }}</p> }
+    </div>
+    <div class="lx-title-actions">
+      @if (actions().add) {
+        <button pButton type="button" size="large" id="add-academic-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+      }
+      <lx-help [terms]="help" />
+    </div>
+  </header>
+  <!-- What just happened, for assistive technology; the rows say it on screen. -->
+  <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
+  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+
+  @if (sources(); as list) {
+    @if (list.length === 0) {
+      <div class="lx-empty-state">
+        <p>No academic sources yet.</p>
+        @if (actions().add) {
+          <button pButton type="button" severity="secondary" [outlined]="true" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+        }
+      </div>
+    } @else {
+      <table class="lx-table lx-academic-table">
+        <caption class="lx-sr-only">Academic sources</caption>
+        <thead>
+          <tr>
+            <th scope="col">Source</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Schedule</th>
+            <th scope="col">Last attempt</th>
+            <th scope="col">Last success</th>
+            <th scope="col">Health</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list; track s.id) {
+            @let h = health(s);
+            @let open = isOpen(s.id);
+            <tr class="lx-academic-row" [class.lx-open]="open" [class.lx-added]="added() === s.id" [attr.data-testid]="'academic-source-' + s.id">
+              <th scope="row" class="lx-source-label">
+                <button type="button" class="lx-disclose" [attr.aria-expanded]="open" [attr.aria-controls]="open ? 'academic-detail-' + s.id : null" (click)="toggle(s.id)">
+                  <ng-icon name="phosphorCaretDown" size="16" class="lx-caret" aria-hidden="true" />
+                  <span class="lx-label-text">{{ s.label }}</span>
+                </button>
+              </th>
+              <td class="lx-kind">
+                {{ kind[s.kind] }}@if (s.kind === 'SFTP') {<span class="lx-muted" aria-hidden="true"> · </span><span class="lx-mono">{{ address(s.connection) }}</span>}
+              </td>
+              <td class="lx-schedule" [class.lx-muted]="!s.active">{{ schedule(s) }}</td>
+              <td class="lx-attempt" data-testid="academic-last-attempt">
+                @if (syncing(s.id)) {
+                  <span class="lx-muted">Syncing</span>
+                } @else if (stalledSync(s.id)) {
+                  <span class="lx-inline">Still syncing<span aria-hidden="true">·</span><button type="button" class="lx-row-action" (click)="refresh(s.id)" [attr.aria-label]="'Refresh ' + s.label">Refresh</button></span>
+                } @else if (s.health.lastAttemptAt; as at) {
+                  <time [attr.datetime]="at" [attr.title]="at | date: 'yyyy-MM-dd HH:mm'">{{ when(at) }}</time>
+                } @else {
+                  <span class="lx-muted">Never</span>
+                }
+              </td>
+              <td class="lx-success">
+                @if (s.health.lastSuccessAt; as at) {
+                  <time [attr.datetime]="at" [attr.title]="at | date: 'yyyy-MM-dd HH:mm'">{{ when(at) }}</time>
+                } @else {
+                  <span class="lx-muted">Never</span>
+                }
+              </td>
+              <td class="lx-health" data-testid="academic-health"><lx-status-mark [status]="h.mark" [tone]="h.tone" [label]="h.label" /></td>
+            </tr>
+            @if (open) {
+              <tr class="lx-detail-row">
+                <td colspan="6">
+                  <div class="lx-detail" [id]="'academic-detail-' + s.id" [attr.aria-label]="s.label + ', details'" role="region">
+                    @if (actions().sync || actions().pause) {
+                      <div class="lx-detail-actions">
+                        @if (actions().sync) {
+                          <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="syncNow(s)">
+                            <span pButtonLabel>Sync now</span>
+                          </button>
+                        }
+                        @if (actions().pause) {
+                          <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="setActive(s, !s.active)">
+                            <span pButtonLabel>{{ s.active ? 'Pause' : 'Resume' }}</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                    @if (rowErrors()[s.id]; as e) { <p-message severity="error" size="small" variant="simple" data-testid="academic-error">{{ e }}</p-message> }
+
+                    <div class="lx-detail-columns">
+                      <dl class="lx-detail-list" [attr.aria-label]="'How ' + s.label + ' is read'">
+                        @if (s.kind === 'DROP_FOLDER') {
+                          <div><dt>Folder</dt><dd class="lx-mono">{{ s.connection.dropPath }}</dd></div>
+                        } @else {
+                          <div><dt>Server</dt><dd class="lx-mono">{{ s.connection.user }}&#64;{{ address(s.connection) }}</dd></div>
+                          <div><dt>Directory</dt><dd class="lx-mono">{{ s.connection.remoteDirectory }}</dd></div>
+                          <div><dt>Host key</dt><dd class="lx-mono">{{ s.connection.hostKeyFingerprint }}</dd></div>
+                          <div><dt>Key reference</dt><dd class="lx-mono">{{ s.connection.privateKeyEnv }}</dd></div>
+                        }
+                        <div><dt>Programs</dt>
+                          <dd>@if (s.programScope; as scope) { <span class="lx-mono">{{ scope.join(', ') }}</span> } @else { Every program in the export }</dd>
+                        </div>
+                        <div><dt>Schedule</dt><dd>{{ every(s.scheduleMinutes) }}@if (!s.active) {<span class="lx-muted">, paused</span>}</dd></div>
+                        <div><dt>Next sync</dt><dd [class.lx-muted]="!s.active">{{ nextSync(s) }}</dd></div>
+                        <div><dt>Checkpoint</dt>
+                          <dd>
+                            @if (s.checkpoint; as c) {
+                              <span class="lx-mono">{{ c.exportId }}</span>
+                              <span class="lx-note">Generated {{ c.generatedAt | date: 'yyyy-MM-dd HH:mm' }}</span>
+                            } @else {
+                              <span class="lx-muted">None yet</span>
+                            }
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <section class="lx-history-section" [attr.aria-labelledby]="'syncs-' + s.id">
+                        <h3 class="lx-history-title" [id]="'syncs-' + s.id">Last syncs</h3>
+                        @if (historyError(s.id); as e) {
+                          <p-message severity="error" size="small" variant="simple">{{ e }}</p-message>
+                        } @else if (syncsOf(s.id); as syncs) {
+                          @if (syncs.length === 0) {
+                            <p class="lx-muted lx-no-syncs">Not synced yet.</p>
+                          } @else {
+                            <ol class="lx-history" [attr.aria-labelledby]="'syncs-' + s.id" data-testid="sync-history">
+                              @for (y of syncs; track y.id) {
+                                <li class="lx-sync" [attr.data-status]="y.status">
+                                  <time class="lx-sync-time" [attr.datetime]="y.finishedAt">{{ y.finishedAt | date: 'yyyy-MM-dd HH:mm' }}</time>
+                                  @if (y.status === 'COMPLETED') {
+                                    <span class="lx-sync-export">
+                                      <span class="lx-mono" [attr.title]="y.generatedAt ? 'Generated ' + (y.generatedAt | date: 'yyyy-MM-dd HH:mm') : null">{{ y.exportId }}</span>
+                                      <span class="lx-sync-mode">{{ y.mode ? mode[y.mode] : '' }}@if (y.exportId === s.checkpoint?.exportId) {<span aria-hidden="true"> · </span>Checkpoint}</span>
+                                    </span>
+                                    @if (y.report.counts; as c) {
+                                      <span class="lx-sync-counts" data-testid="sync-counts">
+                                        @for (part of counts(c); track $index; let last = $last) {<span>{{ part }}</span>@if (!last) {<span class="lx-muted" aria-hidden="true"> · </span>}}
+                                      </span>
+                                    }
+                                    @if (y.report.warnings?.length) {
+                                      <details class="lx-technical lx-sync-more">
+                                        <summary>{{ y.report.warnings!.length }} {{ y.report.warnings!.length === 1 ? 'warning' : 'warnings' }}</summary>
+                                        <ul class="lx-warnings">@for (w of y.report.warnings!; track $index) { <li>{{ w }}</li> }</ul>
+                                      </details>
+                                    }
+                                  } @else {
+                                    <span class="lx-sync-export"><lx-status-mark status="EVIDENCE_MISSING" tone="missing" label="Failed" /></span>
+                                    <details class="lx-technical lx-sync-counts" data-testid="sync-failure">
+                                      <summary>Why it failed</summary>
+                                      <p>{{ y.error ?? 'No reason was recorded.' }}</p>
+                                    </details>
+                                  }
+                                </li>
+                              }
+                            </ol>
+                          }
+                        } @else {
+                          <div class="lx-history-loading" role="status" aria-label="Loading the last syncs">
+                            @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="1.25rem" /> }
+                          </div>
+                        }
+                      </section>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  } @else if (!error()) {
+    <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading academic sources">
+      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="2.5rem" /> }
+    </div>
+  }
+</div>
+
+@if (actions().add) {
+  <lx-add-academic-source [(visible)]="addOpen" (created)="sourceAdded($event)" (closed)="addClosed()" />
+}

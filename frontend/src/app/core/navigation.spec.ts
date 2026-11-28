@@ -6,10 +6,10 @@ const tenantIds = (role: Parameters<typeof navLinks>[2], programId: string | nul
   navLinks(programId, NO_COUNTS, role).filter((link) => link.tenant).map((link) => link.id);
 
 describe('navLinks', () => {
-  it('lists People under the register for administrators only', () => {
-    expect(tenantIds('ADMIN')).toEqual(['register', 'people']);
-    expect(tenantIds('ADMIN', null)).toEqual(['register', 'people']);
-    for (const role of ['CONTRIBUTOR', 'REVIEWER', 'SIGNER', null] as const) { expect(tenantIds(role)).toEqual(['register']); }
+  it('lists People under the register for administrators only, then Academic sources for every role', () => {
+    expect(tenantIds('ADMIN')).toEqual(['register', 'people', 'academic-sources']);
+    expect(tenantIds('ADMIN', null)).toEqual(['register', 'people', 'academic-sources']);
+    for (const role of ['CONTRIBUTOR', 'REVIEWER', 'SIGNER', null] as const) { expect(tenantIds(role)).toEqual(['register', 'academic-sources']); }
   });
 
   it('links People to its tenant-wide route with the users icon', () => {
@@ -18,7 +18,7 @@ describe('navLinks', () => {
 
   it('puts the program screens after the tenant-wide ones', () => {
     expect(navLinks('p1', NO_COUNTS, 'ADMIN').map((link) => link.id)).toEqual(
-      ['register', 'people', 'overview', 'setup', 'review', 'coverage', 'requests', 'changes', 'rules', 'report', 'audit']);
+      ['register', 'people', 'academic-sources', 'overview', 'setup', 'review', 'coverage', 'requests', 'changes', 'rules', 'report', 'audit']);
   });
 });
 
@@ -43,25 +43,25 @@ describe('the bottom tab bar', () => {
   });
 
   it('keeps every screen in the bar when they fit', () => {
-    expect(tabBarOverflow(navLinks('p1', NO_COUNTS, 'REVIEWER'), 10)).toEqual([]);
+    expect(tabBarOverflow(navLinks('p1', NO_COUNTS, 'REVIEWER'), 11)).toEqual([]);
   });
 
   it("moves the least used screens into More at 400 px; Program setup, just below Changes, stays on the bar", () => {
     for (const role of ['CONTRIBUTOR', 'REVIEWER', 'SIGNER'] as const) {
       const links = navLinks('p1', NO_COUNTS, role);
-      expect(links).toHaveLength(10);
-      expect(ids(tabBarOverflow(links, tabSlots(400)))).toEqual(['report', 'audit']);
+      expect(links).toHaveLength(11);
+      expect(ids(tabBarOverflow(links, tabSlots(400)))).toEqual(['academic-sources', 'report', 'audit']);
     }
     const admin = navLinks('p1', NO_COUNTS, 'ADMIN');
-    expect(admin).toHaveLength(11);
-    expect(ids(tabBarOverflow(admin, tabSlots(400)))).toEqual(['people', 'report', 'audit']);
+    expect(admin).toHaveLength(12);
+    expect(ids(tabBarOverflow(admin, tabSlots(400)))).toEqual(['people', 'academic-sources', 'report', 'audit']);
   });
 
   it('moves more as the room shrinks, least used first, keeping the rail order', () => {
     const links = navLinks('p1', NO_COUNTS, 'ADMIN');
-    expect(ids(tabBarOverflow(links, 8))).toEqual(['people', 'rules', 'report', 'audit']);
-    expect(ids(tabBarOverflow(links, 7))).toEqual(['register', 'people', 'rules', 'report', 'audit']);
-    expect(ids(tabBarOverflow(links, 6))).toEqual(['register', 'people', 'setup', 'rules', 'report', 'audit']);
+    expect(ids(tabBarOverflow(links, 8))).toEqual(['people', 'academic-sources', 'rules', 'report', 'audit']);
+    expect(ids(tabBarOverflow(links, 7))).toEqual(['register', 'people', 'academic-sources', 'rules', 'report', 'audit']);
+    expect(ids(tabBarOverflow(links, 6))).toEqual(['register', 'people', 'academic-sources', 'setup', 'rules', 'report', 'audit']);
   });
 
   it('places Program setup by its priority alone, after Changes and before the register', () => {

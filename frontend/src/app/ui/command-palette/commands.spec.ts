@@ -14,7 +14,7 @@ const ids = (role: Role | null, programId: string | null = 'p1') => paletteComma
 describe('paletteCommands', () => {
   it('goes to every screen of the program and the tenant-wide ones', () => {
     expect(ids('REVIEWER').filter((id) => id.startsWith('go:'))).toEqual(
-      ['go:programs', 'go:register', 'go:overview', 'go:setup', 'go:review', 'go:coverage', 'go:requests', 'go:changes', 'go:rules', 'go:report', 'go:audit']);
+      ['go:programs', 'go:register', 'go:academic-sources', 'go:overview', 'go:setup', 'go:review', 'go:coverage', 'go:requests', 'go:changes', 'go:rules', 'go:report', 'go:audit']);
   });
 
   it('jumps to Review for a state and for a requirement by ref', () => {
@@ -36,11 +36,11 @@ describe('paletteCommands', () => {
   });
 
   it('without a program offers the tenant-wide screens and the register download only', () => {
-    expect(ids('SIGNER', null)).toEqual(['go:programs', 'go:register', 'do:download-register']);
+    expect(ids('SIGNER', null)).toEqual(['go:programs', 'go:register', 'go:academic-sources', 'do:download-register']);
   });
 
   it('goes to People for administrators only', () => {
-    expect(ids('ADMIN', null)).toEqual(['go:programs', 'go:register', 'go:people', 'do:download-register']);
+    expect(ids('ADMIN', null)).toEqual(['go:programs', 'go:register', 'go:people', 'go:academic-sources', 'do:download-register']);
     expect(ids('ADMIN')).toContain('go:people');
     expect(ids('SIGNER')).not.toContain('go:people');
   });

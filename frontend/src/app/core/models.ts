@@ -15,8 +15,11 @@ export interface UserSetup { user: Account; setupCode: string; expiresAt: string
 export interface NewUser { email: string; displayName: string; role: Role; }
 export interface SessionView { authenticated: boolean; user: UserView | null; csrfHeaderName: string | null; tenantName: string | null; demo: boolean; }
 
-export interface Program { id: string; name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; createdAt: string; }
-/** POST /programs. Name, license type, catalog year and target states are fixed once the program exists. */
+/** AC-2b: an academic export withdrew the record. Nothing is deleted; new assessments leave it out. */
+export interface Withdrawal { exportId: string; at: string; }
+/** `withdrawn`: the program can no longer be assessed (a new assessment is refused); its past ones stay as they are. */
+export interface Program { id: string; name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; createdAt: string; withdrawn: Withdrawal | null; }
+/** POST /programs. Name, license type and catalog year are fixed once the program exists; target states can be added (AC-2b). */
 export interface NewProgram { name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; }
 /** One catalog-year version of a course; the current one is the version no other version supersedes. */
 export type CreditUnit = 'SEMESTER' | 'QUARTER';
@@ -25,7 +28,7 @@ export interface CourseVersion {
   id: string; courseId: string; programId: string; catalogYear: string; required: boolean; credits: number | null; creditUnit: CreditUnit; supersedesId: string | null;
 }
 /** GET /programs/{id}/courses: a course with its versions, oldest first. */
-export interface Course { id: string; programId: string; code: string; title: string; versions: CourseVersion[]; }
+export interface Course { id: string; programId: string; code: string; title: string; versions: CourseVersion[]; withdrawn: Withdrawal | null; }
 /** POST /programs/{id}/courses creates the course and its first version for the program's catalog year (D-039). */
 export interface NewCourse { code: string; title: string; required: boolean; credits?: number; creditUnit?: CreditUnit; }
 export interface NewCourseVersion { catalogYear: string; required: boolean; credits?: number; creditUnit?: CreditUnit; supersedesId: string | null; }
@@ -215,13 +218,50 @@ export interface RuleSourceCheck {
 }
 /** POST /rule-sources: registers the source (its own host, class Other, access not reviewed) and queues its first check. */
 export interface NewRuleSource { jurisdictionCode: string; licenseType: string; label: string; url: string; checkIntervalHours: number; }
+
+/** AC-2: where an institution leaves its export, a folder under the server's drop root or a read-only SFTP account. */
+export type AcademicSourceKind = 'DROP_FOLDER' | 'SFTP';
+/**
+ * GET /academic-sources: one export source. The connection holds nothing secret: an SFTP source names the server's
+ * environment variable that points at its key file. `programScope` is null when every program of the export is accepted;
+ * the checkpoint is the last export applied completely, null before the first.
+ */
+export interface AcademicSourceView {
+  id: string; label: string; kind: AcademicSourceKind; programScope: string[] | null; scheduleMinutes: number; active: boolean;
+  connection: {
+    dropPath: string | null; host: string | null; port: number | null; user: string | null; remoteDirectory: string | null;
+    hostKeyFingerprint: string | null; privateKeyEnv: string | null;
+  };
+  health: { lastAttemptAt: string | null; lastSuccessAt: string | null; lastError: string | null; consecutiveFailures: number };
+  checkpoint: { exportId: string; generatedAt: string } | null;
+  nextSyncAt: string | null; createdAt: string;
+}
+/** SyncReport.counts: what one applied export created, left unchanged and withdrew. */
+export interface AcademicSyncCounts {
+  programsCreated: number; programsUnchanged: number; coursesCreated: number; courseVersionsAdded: number; coursesUnchanged: number;
+  groupsCreated: number; groupsReplaced: number; groupsUnchanged: number; documentsStored: number; documentsAlreadyHeld: number;
+  documentsUnchanged: number; withdrawn: number; outOfScope: number; notInLastFull: number; warnings: number;
+}
+/**
+ * GET /academic-sources/{id}/syncs, newest first: a sync that applied an export (COMPLETED, with its report) or gave up
+ * on it (FAILED, with the reason and an empty report). The manifest's facts are null when it could not be read.
+ */
+export interface AcademicSync {
+  id: string; jobId: string; status: 'COMPLETED' | 'FAILED'; exportId: string | null; mode: 'FULL' | 'DELTA' | null; generatedAt: string | null;
+  startedAt: string | null; finishedAt: string; error: string | null; report: { counts?: AcademicSyncCounts; warnings?: string[] };
+}
+/** POST /academic-sources. The fields of the other kind are left out; a private key never is part of it, only its variable's name. */
+export interface NewAcademicSource {
+  label: string; kind: AcademicSourceKind; scheduleMinutes: number; dropPath?: string; host?: string; port?: number; user?: string;
+  remoteDirectory?: string; hostKeyFingerprint?: string; privateKeyEnv?: string;
+}
 /** GET /documents/{id}/pages/{n}: one immutable page of extracted text. */
 export interface DocumentPage { documentId: string; filename: string; kind: string; courseCode: string | null; courseRequired: boolean | null; pageNumber: number; pageCount: number; text: string; textSource: TextSource; ocrConfidence: number | null; }
 
 /** GET /programs/{id}/documents: the program's documents with their course context; `current` is false for an earlier catalog year. */
 export interface ProgramDocument {
   id: string; filename: string; kind: string; courseVersionId: string | null; courseCode: string | null; courseTitle: string | null;
-  catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string;
+  catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string; withdrawn: Withdrawal | null;
 }
 
 /** OPEN: waiting for an answer. ANSWERED: answered and back with the reviewer. ALL is a filter only. */
