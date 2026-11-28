@@ -1,6 +1,6 @@
 import { UrlSegment } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { setupMatcher } from './app.routes';
+import { routes, rulesMatcher, setupMatcher } from './app.routes';
 
 const segments = (path: string): UrlSegment[] => path.split('/').map((p) => new UrlSegment(p, {}));
 
@@ -17,5 +17,15 @@ describe('setupMatcher', () => {
     expect(setupMatcher(segments('programs/p1/overview'))).toBeNull();
     expect(setupMatcher(segments('programs/p1/setup/more'))).toBeNull();
     expect(setupMatcher(segments('register'))).toBeNull();
+  });
+});
+
+describe('rules routes', () => {
+  it('serves the Sources view before the rule version matcher, which would read "sources" as a version id', () => {
+    const children = routes.find((r) => r.path === 'programs/:programId')?.children ?? [];
+    const sources = children.findIndex((r) => r.path === 'rules/sources');
+    const versions = children.findIndex((r) => r.matcher === rulesMatcher);
+    expect(sources).toBeGreaterThanOrEqual(0);
+    expect(sources).toBeLessThan(versions);
   });
 });

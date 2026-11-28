@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
 import { awaitingAnswer } from './evidence-requests';
-import { AssessmentView, ChangeEvent, Determination, EvidenceRequest, Jurisdiction, Program, ProgramOverview, RuleVersionView } from './models';
+import { AssessmentView, ChangeEvent, Determination, EvidenceRequest, Jurisdiction, Program, ProgramOverview, RuleStanding, RuleVersionView } from './models';
 import { overviewCounts } from './overview';
 import { problemDetail } from './problem';
 import { groupRuleVersions, versionsWaitingForApproval } from './rules';
@@ -24,6 +24,8 @@ export class ProgramContext {
   readonly changeEvents = signal<ChangeEvent[]>([]);
   readonly jurisdictions = signal<Jurisdiction[]>([]);
   readonly ruleVersions = signal<RuleVersionView[]>([]);
+  /** Which rule each target state is assessed against today, with its notices (no rule in force, upcoming, source stale). */
+  readonly ruleStandings = signal<RuleStanding[]>([]);
   /** Open and answered evidence requests of the latest assessment: the inbox and the rail badge (F4). */
   readonly evidenceRequests = signal<EvidenceRequest[]>([]);
   readonly error = signal<string | null>(null);
@@ -130,6 +132,7 @@ export class ProgramContext {
     this.program.set(overview.program);
     this.assessment.set(overview.assessment);
     this.determinations.set(overview.determinations);
+    this.ruleStandings.set(overview.rules);
   }
 
   /** On sign-out, so the next user never sees the previous user's program. */
@@ -140,6 +143,7 @@ export class ProgramContext {
     this.program.set(null);
     this.assessment.set(null);
     this.determinations.set([]);
+    this.ruleStandings.set([]);
     this.changeEvents.set([]);
     this.ruleVersions.set([]);
     this.evidenceRequests.set([]);

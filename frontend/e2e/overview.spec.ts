@@ -14,8 +14,10 @@ test('the States table lists every target state with its rules, progress, share 
   await expect(rows).toHaveCount(5);
   await expect(table.getByRole('columnheader')).toHaveText(['State', 'Rules', 'Progress', 'Evidence found', 'Determination', 'Next step']);
   for (const row of await rows.all()) {
-    await expect(row.getByRole('link')).toHaveCount(1);
-    await expect(row.getByRole('link')).toHaveText(STAGE_ACTION);
+    // One next step per state; a "Source stale" notice (UX-1) is a link of the Rules cell, not a step.
+    const step = row.getByRole('cell').last().getByRole('link');
+    await expect(step).toHaveCount(1);
+    await expect(step).toHaveText(STAGE_ACTION);
     await expect(row).toContainText(/\d+ of \d+ decided|Not assessed/);
     await expect(row).toContainText(/Signed by .+, \d+ \w{3}|Not signed|Reopened, not signed/);
   }
@@ -98,7 +100,9 @@ test('the overview keeps the v3 spacing: 40 px padding, 24 px to the figures, 40
   const states = page.locator('section[aria-labelledby="states-heading"]');
   expect(await states.evaluate((el) => [getComputedStyle(el).marginTop, getComputedStyle(el).paddingTop, getComputedStyle(el).borderTopWidth]))
     .toEqual(['40px', '40px', '1px']);
+  // A row is 40 px, and 20 px more for each rule notice under its version (UX-1), so it stays on the 4 px grid.
   for (const row of await page.locator('.lx-states tbody tr').all()) {
-    expect(Math.round((await row.boundingBox())!.height)).toBe(40);
+    const notices = await row.getByTestId('rule-notice').count();
+    expect(Math.round((await row.boundingBox())!.height)).toBe(40 + 20 * notices);
   }
 });

@@ -104,7 +104,7 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
 | Not reviewed | circle outline, 1.5 px | ink-3 stroke, ink-2 word |
 | Evidence requested | circle outline with centre dot | ink-2 |
 | Outdated / stale | dashed circle outline | ink-2 |
-| Blocked | outline square | ink-2 |
+| Blocked | outline square | ink-2; `missing` for a rule source the monitor may not read (UX-1, D-634) |
 | Signed | ink seal (see Seal) | ink |
 
 ## Components (shared, `frontend/src/app/ui/`)
@@ -177,6 +177,12 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
 - **Evidence report.** The only card in the app: a sheet 816 px wide (US Letter proportion) on `surface` with 8 px
   radius and the overlay shadow, Document type body, the Seal at the top right when signed or the meta word "Draft".
   Actions (Download PDF, Check a file) in the title row, not floating.
+- **Sources** (Rules · Sources, UX-1). The Rules title with its two views, Versions and Sources, as an underlined link
+  row; the states as a filter tab row with counts ("All states", then the target states); one hairline table grouped
+  by state under meta headings: label (the disclosure), host in Plex Mono, class, health as a mark and a word (found,
+  missing or quiet only), last check (outcome words and relative time), next check. The open row shows its actions
+  (Check now, Pause, Edit governance) as secondary buttons, the governance as a definition list and the last 20 checks
+  as a hairline list. Health is about the monitoring, never the law: no amber, no banner.
 - **Rules, Requests, Register, Setup, People.** Same system: title row, meta line, tables. Program setup's steps are
   a numbered text list on the left (number in `tnum`, the current step `ink` with the left rule), not a stepper of
   circles.

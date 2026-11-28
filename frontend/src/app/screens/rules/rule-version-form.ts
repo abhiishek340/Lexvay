@@ -1,4 +1,5 @@
 import { LegalStatus, NewRuleVersion } from '../../core/models';
+import { problemFieldOf } from '../../core/problem-field';
 
 /** The statuses the entry form offers; the others are recorded later, on a version that exists. */
 export const ENTERABLE_STATUSES: LegalStatus[] = ['IN_FORCE', 'FINAL_NOT_EFFECTIVE', 'PROPOSED'];
@@ -69,5 +70,5 @@ const FIELD_WORDS: { field: RuleVersionField; pattern: RegExp }[] = [
 ];
 
 export function problemField(detail: string): RuleVersionField | null {
-  return FIELD_WORDS.find(({ pattern }) => pattern.test(detail))?.field ?? null;
+  return problemFieldOf(detail, FIELD_WORDS);
 }

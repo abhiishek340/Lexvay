@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AssessmentView, Determination, Program, RuleVersionView, WorkItem } from '../../core/models';
-import { NEEDS_YOU_LIMIT, concernsProgram, needsYou, overviewFigures, primaryAction, stateRows } from './overview-view';
+import { AssessmentView, Determination, Program, RuleStanding, RuleVersionView, WorkItem } from '../../core/models';
+import { NEEDS_YOU_LIMIT, concernsProgram, needsYou, overviewFigures, primaryAction, ruleNotices, stateRows } from './overview-view';
 
 const program: Program = { id: 'p1', name: 'M.S. Counseling', licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA', 'UT', 'CO', 'TX'], createdAt: '' };
 const assessment: AssessmentView = {
@@ -28,7 +28,7 @@ const name = (code: string) => names[code] ?? code;
 
 describe('state rows', () => {
   const rows = (signer: boolean, determinations: Determination[] = [determination('CA')]) =>
-    stateRows(program, assessment, determinations, versions, signer, name);
+    stateRows(program, assessment, determinations, versions, [], signer, name);
 
   it('gives each stage its one action: Report once signed, Sign when ready, Review while requirements wait, none before an assessment', () => {
     const [ca, ut, co, tx] = rows(true);
@@ -78,13 +78,13 @@ describe('the primary action', () => {
   it('signs the first ready state once nothing waits for review, for a signer only', () => {
     const done: AssessmentView = { ...assessment, jurisdictions: assessment.jurisdictions.filter((s) => s.jurisdiction !== 'CO') };
     const twoStates: Program = { ...program, jurisdictions: ['CA', 'UT'] };
-    const ready = stateRows(twoStates, done, [determination('CA')], [], true, name);
+    const ready = stateRows(twoStates, done, [determination('CA')], [], [], true, name);
     expect(primaryAction(done, ready, true)).toMatchObject({ kind: 'sign', label: 'Sign Utah', queryParams: { jurisdiction: 'UT' } });
-    expect(primaryAction(done, stateRows(twoStates, done, [determination('CA')], [], false, name), false)).toBeNull();
+    expect(primaryAction(done, stateRows(twoStates, done, [determination('CA')], [], [], false, name), false)).toBeNull();
   });
 
   it('offers nothing while requirements still wait for review', () => {
-    expect(primaryAction(assessment, stateRows(program, assessment, [], [], true, name), true)).toBeNull();
+    expect(primaryAction(assessment, stateRows(program, assessment, [], [], [], true, name), true)).toBeNull();
   });
 });
 
@@ -131,5 +131,39 @@ describe('needs you', () => {
 
   it('is empty when nothing concerns the program', () => {
     expect(needsYou([item({ programId: 'p2' })], program, name)).toEqual([]);
+  });
+});
+
+describe('rule notices', () => {
+  const standing = (over: Partial<RuleStanding>): RuleStanding =>
+    ({ jurisdiction: 'CO', inForce: null, upcoming: null, noRuleInForce: null, upcomingNotice: null, sourceNotice: null, ...over });
+
+  it('says no rule is in force with a missing mark, and that the assessment does not run for the state', () => {
+    expect(ruleNotices(standing({ noRuleInForce: 'No rule in force on 2026-11-28' }), 'p1')).toEqual([
+      { mark: 'EVIDENCE_MISSING', tone: 'missing', text: 'No rule in force on 2026-11-28: the assessment does not run for this state', link: null },
+    ]);
+  });
+
+  it('names an upcoming rule and a stale source with neutral marks, the source linked to the state\'s sources', () => {
+    const notices = ruleNotices(standing({ upcomingNotice: 'Upcoming from 2027-01-01', sourceNotice: 'Source stale' }), 'p1');
+    expect(notices.map((n) => [n.text, n.tone])).toEqual([['Upcoming from 2027-01-01', 'neutral'], ['Source stale', 'neutral']]);
+    expect(notices[1].link).toEqual({ label: 'Source stale', commands: ['/programs', 'p1', 'rules', 'sources'], queryParams: { state: 'CO' } });
+  });
+
+  it('has nothing to say for a state in good standing, or one the overview did not report', () => {
+    expect(ruleNotices(standing({}), 'p1')).toEqual([]);
+    expect(ruleNotices(undefined, 'p1')).toEqual([]);
+  });
+
+  it('names the rule in force today over a newer approved one, and none when no rule is in force', () => {
+    const ref = { id: 'r', label: 'UT rules 2025', effectiveFrom: '2025-01-01' };
+    const rows = stateRows(program, assessment, [], versions,
+      [standing({ jurisdiction: 'UT', inForce: ref }), standing({ jurisdiction: 'CA', noRuleInForce: 'No rule in force on 2026-11-28' })], false, name);
+    expect(rows.map((r) => r.rules)).toEqual([null, 'UT rules 2025', null, null]);
+  });
+
+  it('puts each state\'s notices on its own row', () => {
+    const rows = stateRows(program, assessment, [], versions, [standing({ jurisdiction: 'UT', sourceNotice: 'Source stale' })], false, name);
+    expect(rows.map((r) => r.notices.length)).toEqual([0, 1, 0, 0]);
   });
 });
