@@ -414,6 +414,24 @@ Plan (`IndexUsageTest`, `backend/target/perf/pathway-plan.txt`, 100 renamed copi
 sequential scan of `pathway_group`, `pathway_group_course` or `course_version` (V026 adds `course_version_course_idx` and
 `pathway_group_program_idx`).
 
+## Academic exports (AC-2)
+
+`V027__academic_export.sql` adds the partial index `academic_source_due_idx ON academic_source (next_sync_at) WHERE active` and
+`academic_sync_latest_idx ON academic_sync (source_id, finished_at DESC)`. `PerfSeed.addAcademicExports` gives every tenant five
+sources (one due) with sixty sync reports each. `IndexUsageTest` plans the scheduler's statement under the worker flag across all
+tenants and the list of the newest reports of a source, and requires both indexes in the plans:
+
+```
+Bitmap Index Scan on academic_source_due_idx; Index Scan using job_entity_idx on job j
+Bitmap Index Scan on academic_sync_latest_idx
+```
+
+The manual sync's "already queued" check uses `job_entity_idx` like a rule source check. Read endpoints, in the same run as the
+other endpoints (one connection per request): `GET /academic-sources` p95 1.12 ms on the two seeded tenants and 2.63 ms with 62
+tenants, `GET /academic-sources/{id}/syncs` (the 50 newest of 60 reports) p95 1.54 ms and 3.97 ms. The sync itself is a background
+job and has no latency budget; its cost is one read of every ref of the source when it starts and one statement per record it
+writes, inside the job's transaction.
+
 ## Audit trail seal (SEC-3)
 
 `AuditSealPerfTest` (`make perf`, `docs/decisions/SEC-3.md` D-537): 20 000 audit entries of the perf seed's volume are
