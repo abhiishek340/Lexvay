@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3; later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3 (V034 reserved for AC-2c); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -6153,3 +6153,363 @@ Fetching any real page, a live replay of le.utah.gov's archived versions, and an
 and need the founder's approval and DOM-1: RG-3b, blocked, needs founder approval for live fetches. Also open: a profile
 for the DOPL licensing page and the BOARD_FORM class; the real layouts (D-577); promoting a queued observation to its
 own draft (D-555); showing `datesProposed` on a screen (UX-1).
+
+# FIX-9 — Report-check focus flake and audit-seal perf summary (D-648 to D-650)
+
+**D-648 — The result heading takes focus after the dialog has finished opening, not at the moment the answer renders.**
+`report-check.spec.ts` failed `toBeFocused` on the result heading intermittently under CPU load (2 of 20 runs with ten
+`yes` processes on a ten-core machine; `Received: inactive`). The cause is a race inside the dialog. PrimeNG's
+`Dialog.onAfterEnter` calls `focus()` when the opening animation ends, which focuses the first focusable control of the
+content (the heading has `tabindex="-1"` and is skipped). `ReportCheckDialog` focused the heading as soon as the answer
+rendered. When the answer arrived before the animation ended, which happens whenever the animation is late (load) or the
+answer is fast, PrimeNG then moved focus from the heading to "Copy SHA-256", and nothing moved it back. A focus probe
+with CPU throttling (CDP, rates 1 to 16) logged the order: heading focused at 103 ms, `animationend` of the dialog at
+208 ms, focus on the copy button at 208 ms; only at rate 16, where the animation ended before the answer, did the heading
+keep focus. The dialog now has an `entered` signal, set by the dialog's `onShow` (emitted after PrimeNG's own `focus()`)
+and cleared when the dialog closes, and an `afterRenderEffect` focuses the heading whenever `entered()` is true and the
+phase is `done`. Whichever of the answer and the animation's end comes last, the heading is focused after both and after
+the view has rendered, so the result no longer depends on timing. Rejected: a longer assertion timeout or retries (the
+focus never returns on its own, so they would only hide the fault); `[focusOnShow]="false"` (the drop zone would lose its
+initial focus, a regression for keyboard users); a `setTimeout` after the answer (a guess about the animation's length).
+`report-check.spec.ts` gains a deterministic test: it slows the dialog's animation to 1.5 s with a style rule, so the
+answer always comes first, and asserts the heading is focused before and after the animation ends. It fails on the old
+code on every run and passes with the fix.
+
+**D-649 — `AuditSealPerfTest` writes `target/perf/audit-seal.md`, and the CI summary prints it.** The test printed its
+timings but wrote no file, so OPS-3's summary of `target/perf` left the SEC-3 budget out. It now times every sealed batch
+and writes a table in the format of `latency.md` (median and p95 of sealing one batch of 500 and of verifying all
+entries against the 2 s budget, the run counts and the total seal time) before its assertions, so a failing run still
+reports. It reuses `EndpointLatencyTest.percentile`. The `perf` job's summary step names each report file explicitly (it
+does not glob, because each section needs its own heading); it gains the "Audit trail seal" section reading
+`audit-seal.md`, and the artifact upload already takes all of `target/perf`. With five verify runs the p95 is the slowest
+run.
+
+**D-650 — A flake is proved fixed by repetition under load against the real test, and its cause by a test that needs no
+load.** The 20 repeated passes (`--repeat-each=20` with ten CPU hogs) show the fix holds under the condition that failed,
+but repetition cannot prove a race is gone, so the cause also has its own deterministic test (D-648).
+
+# FIX-11 — A source that has never been read is not "Current" (D-661 to D-662)
+
+**D-661 — Health describes what was read, not how long the source has existed.** `SourceHealth.of` no longer falls back
+to the source's `createdAt`: HEALTHY needs a successful read (`lastSuccessAt`) within twice the check interval, and a
+source with none is STALE, after the checks for BLOCKED, UNREVIEWED, SUSPECT and FAILING (so a source whose first checks
+fail still becomes FAILING at the third). `createdAt` is gone from `SourceHealth.Facts` and from the overview's query,
+which has no other use for it. The old rule showed a green "Current" beside "Could not fetch" on a new source whose
+first check failed, and gave a source nobody ever read two days of being current. The health rule exists once, in Java:
+the Sources list and the overview's "Source stale" notice (`jurisdictionsWithUnhealthySource`) both build `Facts` from
+the same joins (`CHECK_JOINS`) and call `SourceHealth.of`; no SQL repeats it, so there is nothing to drift.
+`SourceHealthApiTest.theOverviewNoticeAgreesWithTheListedHealthOfEachSource` pins that the notice is present for a state
+exactly when a source listed there is not HEALTHY. Consequence for the demo: the seeded Colorado source is
+`example.invalid` and can never be read, so it shows as not reviewed and, once permitted, as not read yet, and the
+overview keeps showing "Source stale" for Colorado. That is truthful: nothing monitors Colorado's rules. Rejected:
+treating a never-read source as healthy until its first check is due, which would again say "Current" about a page nobody
+has read.
+
+**D-662 — "Not read yet" is a word for STALE with no successful read, not a new health.** The API keeps six healths; the
+Sources view (`healthView`) reads STALE with `lastSuccessAt` null as "Not read yet", with the same neutral mark and tone
+as "Stale", because a source that was never read is not out of date, there is nothing yet to be out of date. A STALE source
+that was read keeps "Stale". `lastSuccessAt` was already on `RuleSourceView`, so no API change was needed. Rejected: a
+seventh enum value, which would change the contract and every consumer for what is a presentation of one fact.
+
+### AC-2b — Assess exported programs safely: target states and withdrawals (D-654 to D-660)
+
+Work item AC-2b in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-654 — A program gets a target state from an administrator, add-only.** `POST /programs/{id}/jurisdictions` with
+`{ "jurisdiction": "UT" }` (ADMIN) adds one target state to any program, exported or not, through `ProgramRepository.insertJurisdiction`
+(the insert `ProgramService.create` uses). It answers 201 with the program, 409 when the state is already a target, 404 for an
+unknown code or program, 400 for a code that is not two capital letters, and is audited `PROGRAM_JURISDICTION_ADDED` (code and
+name). There is no removal: taking a state away needs a versioned membership, and a determination signed for the state names
+it (rule 6). A program from an export is therefore assessable once an administrator has named where its graduates seek a
+licence, which the institution's export does not say (D-599). This closes the first half of the gap AC-2 reported.
+
+**D-655 — A withdrawn pathway group is retired when the tombstone is written.** AC-2 did not retire it. `WithdrawalApplier` now
+writes the tombstone and, for a pathway group, retires the group through `PathwayService.retire`, the path of a person's action,
+with the reason "Withdrawn by the academic export <exportId>" (audited `PATHWAY_GROUP_RETIRED`, actor System). A group a person
+had already retired is left as it is: there is nothing to retire twice, and the tombstone is still written. The group stays on
+record (rule 5), and the pathway no longer holds it. A group the export replaces is unchanged (AC-2 retires and adds it).
+
+**D-656 — Withdrawals ride the statements that already read the record.** The spec reads the program's withdrawn ids with one
+query in the assessment's transaction. Each kind is read by the statement that already reads that kind, as a join or a
+sub-select on `academic_tombstone_entity_idx (tenant_id, kind, entity_id)` (V031), so an assessment makes no statement it did
+not make before (`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessmentReads` counts them), and the pathway
+view, the coverage matrix and the evaluation lab, which read the same statements, see withdrawals without a second path. Where:
+the PROGRAM tombstone is a lateral join of the program statement, and `AssessmentService.start` refuses with 409 "Withdrawn by
+export <exportId> on <date>" (assessments and signed determinations of the program are untouched, rule 6). A DOCUMENT tombstone
+is a `NOT EXISTS` of the passage search, both in the candidate pages and in the statistics BM25 ranks them by, so a withdrawn
+document's pages are never offered to the model; the same statement serves the reviewer's search, which then no longer finds
+them either (the pages stay stored and served by id). A COURSE tombstone is a lateral join of the passage search (`Passage.courseWithdrawnBy`)
+and a sub-select of each member of the pathway statement (`PathwayGroup.Member.withdrawnBy`). A withdrawn course does not
+bring its documents down with it: they stay searchable, because the evidence they hold is then shown to a person with its
+reason (D-657) instead of vanishing.
+
+**D-657 — Evidence from a withdrawn course is AMBIGUOUS, never found.** `DowngradeRule.withdrawnCourse` runs first: an
+EVIDENCE_FOUND whose passage belongs to a withdrawn course becomes AMBIGUOUS with "Cites <code>, withdrawn by export
+<exportId>." in the rationale, after which the other rules still add theirs (the course is not on every path). The quote and its
+verified span are kept, so a person can read what the institution has now withdrawn. A finding that was already AMBIGUOUS or
+MISSING stays. The cited program facts a person recorded are not re-read: a person chose them (rule 1), and a fact cites a
+document, not a course.
+
+**D-658 — A withdrawn course is on no path, and a pathway that can no longer be satisfied says nothing.** `PathwayCoverage`
+leaves the withdrawn members out of every group it reasons about, and a question about only withdrawn courses is FALSE
+(`onEveryPath` and `onSomePath`), as the spec says. A group that lost members and can no longer be satisfied by those that
+remain (a "choose 2" with one course left, credits that fall short) breaks the pathway: every other `onEveryPath` and
+`onSomePath` is UNKNOWN with the group named and the withdrawn codes in the reason, never TRUE, and the fewest credits are
+unknown. Before this, a group with fewer members than its minimum could not exist (creating one is refused), and the evaluator
+would have said TRUE for "every path contains this course" because no path exists at all; the withdrawal is what makes that
+state reachable, so it is handled where it can arise. A group that can still be satisfied is evaluated on what remains.
+
+**D-659 — Views carry the withdrawal.** The program, course, course-list and document views (`GET /programs/{id}`,
+`/programs`, `/programs/{id}/courses`, `/programs/{id}/documents`, `/documents/{id}`) carry
+`withdrawn: { exportId, at } | null`, from the oldest tombstone of the record (a record two ids of an export both withdrew is one
+row). No screen shows it in this item. Pathway members keep their `onEveryPath` and `onSomePath` (FALSE once withdrawn).
+
+**D-660 — A re-run does not carry withdrawn evidence; tests, and what is left out.** `RerunChangeHandler` carried a finding to a
+new rule version with its cited span and its decision, so an EVIDENCE_FOUND whose document, or whose course, an export had
+withdrawn since would have stayed found: the hole AC-2b exists to close. `MappingRepository.findCarryable` reads the old mapping with
+two more columns of the same statement (a lookup of the cited document and of the course of that document on
+`academic_tombstone_entity_idx`), so asking costs no statement. A MATCH finding that is EVIDENCE_FOUND and cites a withdrawn
+record is not carried: the new mapping is AMBIGUOUS, keeps the span so a person can read it, and appends "Downgraded to
+ambiguous: Cites COUN 605, withdrawn by export <id>." (a course, as in D-657) or "Cites <file name>, withdrawn by export <id>."
+(a document of a course that stays); the person's decision on the old finding is not carried either, so the new finding
+needs a decision. Downgrading and not re-evaluating keeps the re-run free of a model call and of statements, and gives the
+answer a fresh assessment would give for that quote (D-657). A numeric finding is carried as before: it cites a fact a person
+recorded (D-657). A re-run of a course version (`rerunCourseVersion`) re-cites a stale quote against the new version's documents
+only when the course is not withdrawn and only from documents no export withdrew (`DocumentRepository.findByCourseVersion` leaves
+them out); otherwise the mapping returns to review as EVIDENCE_MISSING, "Cites COUN 605, withdrawn by export <id>", reopened. The
+audit entry of a rule-version re-run counts `downgradedForWithdrawal`. Race: an assessment or a re-run that is already running
+when a withdrawal arrives has read the record before the tombstone existed and may carry its evidence; the next assessment or
+re-run corrects it, because every one reads the withdrawals again, and a person signs nothing until every mapping is decided.
+Tests: `ProgramJurisdictionApiTest`; `ExportedAssessmentTest` (each tombstone kind: an export that withdraws it and then a new
+assessment; the signed determination's rows are the same JSON after C2, D1, G1 and P1 are withdrawn; the minimum-count case; the
+statement count); `WithdrawnEvidenceRerunTest` (a finding found, withdraw its document or its course, then RERUN_CHANGE: not
+EVIDENCE_FOUND, no decision carried, and no more statements than the re-run that carries; and the course-version re-run);
+`PathwayCoverageTest` (the withdrawn truth table); `LabServiceTest.aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance` (the
+demo key, every course withdrawn after the seed's assessment and the program assessed again: severe false assurance 0 / 42, every
+remaining EVIDENCE_FOUND cites a course still on every path, and the answers that cited a withdrawn course are AMBIGUOUS);
+`IndexUsageTest` shows `academic_tombstone_entity_idx` chosen; Rule 9, `InputValidationTableTest` and `audit-sentence.ts`.
+Row-level security of `academic_tombstone` is unchanged (V029). `CountingDataSource` now also counts the statements prepared on its
+connections. Not done: a screen for any of it, and a way to reinstate a withdrawn record (an id that comes back needs a new id,
+D-604).
+
+### AC-1b — A signed determination names its pathway (D-663 to D-670)
+
+Work item AC-1b in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-663 — The version of a pathway is the set of its active group ids, in the program's own catalog year.** A group is
+created and retired, never edited (D-586), so its id names an exact version. The set is the groups of the program's catalog
+year that no row of `pathway_group_retirement` retires: the groups `PathwayRepository.ACTIVE_GROUPS` hands to the evaluator,
+so what an assessment records is what it evaluated. A group of another catalog year is not part of the set (the evaluator
+does not read it). V032 adds `assessment_pathway_group (assessment_id, pathway_group_id, tenant_id)` and
+`determination_pathway_group`, in the shape of `determination_course_version`: primary key on the pair, `created_at` and
+`created_by`, `forbid_change()` triggers, forced row-level security with the policy and tenant index of V002. The primary
+key serves the sign-time read; no other index is needed. Rejected: recording the groups' labels and minimums (they are
+the group, and the group does not change), and a version counter on the program (a second source of truth).
+
+**D-664 — The hash appends the groups only when there are some, so no stored hash changes.** `VersionsHash.compute(ruleVersionId,
+courseVersionIds, pathwayGroupIds)` hashes the material as before, `rule_version:<id>` then the sorted `course_version:<id>`
+lines, and appends `\npathway_group:<id>` lines (sorted) only when the set is not empty. A determination without groups
+therefore hashes byte for byte as it did before AC-1b, and every hash stored earlier still verifies; there is nothing to
+migrate. `Rule6_VersionsHashTest` pins two values computed outside the code base (the SHA-256 of the earlier material with
+two course versions, and with none) and one with a group. The two-argument form is gone: one definition, no second path
+to the hash. Signing snapshots the set into `determination_pathway_group` in one multi-row insert and names it in the audit
+detail (`pathwayGroupCount`); the read model of a determination carries `pathwayGroupIds`.
+
+**D-665 — The signing guard has one more clause, and the work queue shares its definition.** `DeterminationService.sign`
+refuses with 409 "The pathway changed after this assessment ran; run it again" when the program's active groups differ from
+the ones the assessment recorded, right after the clause for mappings that "still need a review decision or cite an outdated
+version" and in the same method, as that clause's sibling. The comparison is `PathwayRepository.unchangedSince`, one SQL
+expression (sorted array of the active group ids equals sorted array of the recorded ones, served by
+`pathway_group_program_idx` and the primary key of `assessment_pathway_group`). The work queue's `READY_TO_SIGN` embeds the
+same expression, so the queue still offers exactly what `POST /determinations` accepts (D-192) and cannot drift from it. The
+signed set is the assessment's recorded set, which the guard has just shown equal to the current one: the snapshot and hash
+describe what was assessed, not a second read that a concurrent change could have moved. An assessment that ran before
+AC-1b recorded nothing, so it cannot be signed for a program that has groups until it is run again; nothing is backfilled,
+because recording the current groups for an old assessment would claim a fact that was never observed. A signed determination
+is untouched.
+
+**D-666 — The assessment records its pathway before its first requirement, from the read it evaluates with.**
+`RunAssessmentHandler` takes the group ids from `MappingProducer.Basis` (`PathwayCoverage.groupIds`), the one pathway read of
+the run (D-591), and inserts them in a transaction of their own before the first requirement, in one statement
+(`AssessmentRepository.recordPathway`, `ON CONFLICT DO NOTHING`). Job retries after a crash keep what the first attempt recorded;
+a pathway that changed in between is caught by the signing guard, which compares with the first record. A program without
+groups records no rows, and its determinations hash as before (D-664).
+
+**D-667 — A pathway change is a change event, and it reopens like a course version change.** `ChangeKind.PATHWAY`, and V032
+widens the kind CHECK. `old_id` and `new_id` are both the id of the group (both are required), and the new column
+`pathway_change` (`ADDED`, `RETIRED`, `COURSE_ADDED`, required exactly for this kind) says what happened, because the Changes sentence
+needs it. `PathwayService.add` and `retire` call `ChangeService.onPathwayGroupChanged` in their own transaction, whoever the actor
+is (a person, or the system for an export sync): it inserts the event, reopens the program's `SIGNED` determinations, audits
+each as `DETERMINATION_REOPENED` with the event id (as a course version change does), and audits `CHANGE_EVENT_CREATED` with
+`kind=PATHWAY`. Only a group of the program's own catalog year is part of the pathway (D-663), so one of another year creates no event
+(a course version of a new catalog year already has its own COURSE_VERSION event, and its new year's groups would otherwise add
+a second, empty one). A program that has never been assessed has nothing resting on its pathway, so setting it up (the seed does,
+and an export sync, and a person before the first assessment) creates no event: the audit entries `PATHWAY_GROUP_CREATED` and
+`PATHWAY_GROUP_RETIRED` still say what happened. Without that, every seeded tenant starts with open changes for the groups it
+replaced before its first assessment. This narrows the spec's "creating or retiring a group of a program creates a change event"
+to programs that have an assessment; no determination can exist for the others. Every determination of the program is reopened, not only the ones whose snapshot holds the group: a
+created group is in no snapshot, and one that was retired was in the snapshot of exactly the determinations that rested on it,
+so for a retirement the two are the same set, and for a creation the program's determinations are the ones the new group applies to.
+The Changes screen's list view finds what an event reopened through the `DETERMINATION_REOPENED` entries that carry its id
+(`audit_log_entity_idx` serves it). The view adds `programId`, `programName`, `groupLabel` and `pathwayChange`; the work queue's
+`CHANGES_OPEN` and the overview's open changes include PATHWAY events through `AFFECTS_PROGRAM`.
+
+**D-668 — Re-running a pathway change assesses the program again.** The spec names no action for it, and an event that nothing
+could close would stay open for ever. `POST /change-events/{id}/rerun` for a PATHWAY event starts an assessment of the program
+through `AssessmentService.start` (so its refusal when no rule is in force applies, and `ASSESSMENT_STARTED` is audited), closes
+the event, audits `CHANGE_RERUN_REQUESTED` with `kind=PATHWAY` and returns the assessment's job, which the Changes screen already
+waits for. The new assessment records the pathway in force and its mappings are decided from the start; nothing is carried over from
+the earlier assessment, as the pathway touches the downgrade of every cited course (D-591). The action reads "Re-run assessment",
+as for a rule change.
+
+**D-669 — The members of a group are fixed when it is made, so a course joining a group is a replacement.** (Decision of the
+orchestrator after review.) A group id names an exact version only if its members never change, so V032 enforces it in the
+database: `pathway_group.created_tx` (`xid8`, default `pg_current_xact_id()`) records the transaction that made the group, and the
+trigger `pathway_group_course_members_fixed` refuses an insert into `pathway_group_course` unless the group's `created_tx` is the
+current transaction ("pathway_group_course is immutable: the members of a group are fixed in the transaction that creates it"). A
+transaction id is never reused, so no later transaction can append, whatever code tries it. Chosen over comparing `xmin`: an
+explicit column survives freezing and is readable in a query. `PathwayService.place` (D-588, at course creation and when a course
+version has a new catalog year) therefore no longer appends: when an active group of that label and kind exists it, in one
+transaction, makes a new group with the same program, catalog year, label, kind, minimum and citation and the old members plus the
+course, with `pathway_group.replaces_group_id` naming the old group (`PathwayRepository.insertReplacement`), retires the old group
+through the shared retire step (`PATHWAY_GROUP_RETIRED`, audited as before), audits `PATHWAY_GROUP_CREATED` with `replacesGroupId` and
+`addedCourseId`, and raises **one** PATHWAY event, `COURSE_ADDED`, for the new group (not one for the retirement and one for the
+creation): "<program> pathway changed: <label>, <code> added". The codes in the sentence are the courses the new group has and the
+replaced group has not (`ChangeEventView.addedCourses`). When no active group exists, `place` makes the group and the event is
+`ADDED`. The events obey D-667, so they exist only for a program that has been assessed, and they reopen signed determinations;
+creating a course in an assessed program is now a pathway change, as it should be. A signed determination keeps naming the old group
+id and the old members, and an unsigned assessment that recorded the old id is refused at signing (D-665). The academic export's
+`GroupApplier` (AC-2, D-601) never appended: it retires a group and adds the replacement, which is two events and stays so, because it
+is two person-visible changes (a retirement and a new statement of the pathway). The seed's active pathway is unchanged; its courses
+leave retired intermediate groups, which nothing reads. The other limit, reported earlier, is gone; what remains is that the report and
+package name a group by its label, kind and minimum, which are as signed because a group is never edited.
+
+**D-670 — The report and the package list the groups under the versions.** The evidence report's header has "Pathway groups
+locked: n" and one "Pathway group: <label>, <kind>, minimum <...>" line per group after "Course versions locked" (nothing when a
+determination has none); the minimum reads "2 courses", "9 credits" or "not recorded" and is absent for an `ALL_OF` group, which asks
+for every course. The evidence package adds `pathway-groups.csv` (Group, Catalog year, Kind, Minimum; the header row alone when
+there are none) after `quotes.csv`, `pathwayGroups` in `determination.json`, and the README names the groups. The report check
+(F14) compares the SHA-256 of the file with the one stored for the report, so it keeps working: a report made before AC-1b has the
+bytes it had. `LockedPathwayGroup` is the one description of a locked group for both.
+
+### AC-3 — Public catalog feasibility: proposed academic facts with citations (D-606 to D-615)
+
+Context: master prompt M4. Can a public university catalog feed the pathway model (AC-1) without manual data entry, and what can
+it not provide? Evidence class: fixtures, local runs. No university or other host was fetched by hand, by a test or by a script;
+no model is called by the reader; no paid service was used. Every fixture is invented and opens with "SYNTHETIC FIXTURE: not the
+text of any university catalog"; no real catalog text is committed. No dependency was added (nothing to record in D-002).
+
+**D-606 — `CatalogProfile` mirrors RG-3's `SourceProfile`, because their inputs differ.** When this item was written RG-3 was
+on `origin/rg-utah-sources` and `SourceProfile` was not on `main`; RG-3 has merged since (before this item), and the choice below
+stands: its interface takes a URL and fetched pages, so it is not reused. Its shape is a `name()` that is stored with what the profile made
+(the baseline label there, `parser_version` here), a `handles(...)` that decides by what the input is, and a method that reads
+the stored text. This item mirrors that shape in `com.lexvay.catalog` and does not import from `com.lexvay.rule.source.profile`:
+`CatalogProfile.handles(Document)` decides by document kind (a profile for URLs makes no sense for a stored document) and
+`profile(List<DocumentPage>)` reads the stored pages. `CatalogProfiles.select` picks the first handling profile in a fixed order and
+refuses a kind nobody handles with 400. There is one profile today, `ModernCatalogProfile` (label `modern-catalog-1`), for
+`DEGREE_PLAN` and `HANDBOOK` documents. The two interfaces are not merged because their inputs differ (a URL and fetched pages,
+against a stored document); unifying the name and the selection is a small follow-up for the orchestrator. Rejected: reading `SYLLABUS` and `ACCREDITATION` documents too (they are course or accreditor documents; a
+syllabus is already linked to its course version).
+
+**D-607 — What the reader reads, as a grammar over cells.** A page becomes a stream of cells: its lines, cut at tabs and bars.
+That is how both layouts arrive: a text layer puts a table row on a line, a web page puts every cell on a line of its own
+(`HtmlText`). `CatalogReader` reads:
+- A **course row**: a code (`COUN 601`, `COUN601`; two to five capitals and three or four digits), a title in the code's cell or the
+  next, and credits in the title's cell with a unit ("3 credits", "3 cr", "(3)") or in the cell after it. A number that merely ends a
+  title is not credits ("Research Methods 3"), and a row without credits gives no fact. Titles must start with a capital or a digit
+  and have at most 200 characters.
+- A **section**: a heading starting "Required" or "Core" makes the rows after it required courses; "Choose 2 of the following",
+  "Select two courses from the following", "Choose at least 6 credits from the following" open a group whose rows are its members;
+  any other line closes the section, so a row under no heading is read for nothing (rule 4: when the page does not say, no guess).
+  A group that asks for more courses than the page lists is not proposed (the page was read incompletely).
+- A **description**: under a course heading outside the two sections, after the credits and lines of metadata, the first paragraph
+  that is a whole sentence of at least five words, up to six lines, at most 2 000 characters; a "Description:" label is removed.
+- **Program statements**, on the text of the page: "Total credits: 60", "The program requires a total of 60 ... credit hours", "60
+  credit hours are required for graduation"; "Practicum: 100 hours", "a 100 clock hour practicum", "600 hours of supervised
+  internship". "3 credit hours of practicum" is credits, not hours, and is not read. A range ("60-63", "100 to 150") gives no fact.
+What a page states twice is proposed once per page (same kind and payload). The reader is a pure function of the stored pages:
+the same pages give the same candidates in the same order (`CatalogProfileTest`).
+Known limits, which AC-3b would measure on a real page: a table with a column between the title and the credits (a prerequisite
+column) gives no credits; a prerequisite cell that holds a course code breaks the row after it; web catalogs that show credits as
+"3.0 hrs" are not read.
+
+**D-608 — One number parser, no arithmetic, ranges stay ranges.** `CatalogNumbers` is the only place that turns text into
+numbers: a number (at most two decimals, thousands commas), a range written with a dash, an en or em dash or "to", and a count
+as digits or a word (one to twelve). It never adds, averages or rounds. Credits are limited to below 1 000 (the column is
+`numeric(5,2)`), hours to below 100 000. A range is a `Quantity(min, max)`; a single number has both equal. Numbers are
+`BigDecimal` all the way to the database and back (JSON numbers, no floating point). The reader compares counts only to refuse an
+incomplete group, and never sums credits; totals are for the rules engine (rule 3).
+
+**D-609 — Every proposal's quote is verified in code against the stored page (rule 2), and a reading is stored once.** The
+reader returns candidates with a page number and an exact quote; `ProposalVerifier` finds each quote with `QuoteVerifier` in the
+stored text of that page and stores the verifier's own exact text and offsets, not the reader's. A candidate whose quote is not
+found, or whose page does not exist, is dropped and counted (`dropped` in the audit entry). `academic_proposal` has
+`UNIQUE (document_id, parser_version, kind, page_number, char_start, char_end)`, so a retried job, or asking again, stores
+nothing new and a later parser version adds rows beside the earlier ones (rule 5). Its foreign key
+`(document_id, page_number)` to `document_page` means a proposal cannot point at a page that does not exist. All three tables are
+append-only with `forbid_change()` and have forced row-level security (V033).
+
+**D-610 — Accepting applies the fact through the existing services, in the decision's own transaction.** `ProposalApplier`:
+- `REQUIRED_COURSE`: `CourseService.create` (required, so it joins "Required courses" as for any new course, D-588).
+- `CHOICE_GROUP`: missing members through `CourseService.create` (not required, `GroupPlacement.NONE`), then `PathwayService.add`
+  with the proposal's quote as the group's citation, which verifies it again. The group's catalog year is the program's.
+- Totals and hours: `ProgramFactService.create`, which verifies the quote again.
+- `COURSE_DESCRIPTION`: nothing is created; the accepted proposal is the evidence (the manifest counts it).
+An entity that already exists is never changed: the same content is `MATCHED` and nothing is written; different content is a 409 that names
+the conflict and rolls the whole decision back. Conflicts: same code and other credits, or credits not recorded; a credits range
+that does not include the recorded credits; a current program fact with another value; a group in force with exactly the same
+courses (a second one would ask a graduate for the same thing twice). Filling in credits that are not recorded would be a new
+course version (and a change event that reopens determinations), which is a person's act, so it is refused rather than done.
+**A credits range is never narrowed**: the course is created with its credits not recorded, and the manifest then lists it.
+**The credit unit is the person's**: the catalog does not state semester or quarter credits in a table, so the decision may carry
+`creditUnit` (default `SEMESTER`, as `CreateCourseRequest` already defaults). The spec did not say what to do with a range or a unit;
+these are this item's choices for the orchestrator to confirm.
+
+**D-611 — The link from an entity back to its proposal is a table.** The spec says the created entity links back to the proposal.
+Courses, groups and facts are append-only tables owned by earlier items, and one decision can create several entities (a group and
+its members). `academic_proposal_entity (proposal_id, entity_kind, entity_id, outcome)` records every entity a decision created
+(`CREATED`) or found already saying the same (`MATCHED`), append-only, with forced row-level security. This adds a third table to
+the two the spec names. It has no index on the entity, because nothing reads from the entity side yet; a screen that does
+adds one. The decision also lists them in its audit entry. `academic_proposal_decision` has the proposal id as its key, so a
+proposal is decided once, and a rejection needs a reason (a database check, with `coalesce` so a missing reason cannot slip past it).
+
+**D-612 — The manifest lists gaps in evidence, computed on every read.** `GET /programs/{id}/evidence-manifest` reads, in one
+read-only transaction and one connection (`ReadPathConnectionsTest`), the program, the approved rule version in force for each
+target state (the one `ProgramOverviewService` uses), their requirements (one statement), the current program facts, the pathway
+and one statement over the stored documents. An entry has a kind, an optional subject (a course code or a group label), a reason
+and the requirements it blocks (jurisdiction, ref, title); an entry that blocks nothing is not listed. Kinds: `CATALOG_YEAR` (no
+page of any document of the program contains the catalog year as typed; blocks all requirements), `PROGRAM_TOTAL_CREDITS`,
+`PRACTICUM_HOURS`, `INTERNSHIP_HOURS` (no current program fact; blocks the requirements with that numeric field),
+`SUPERVISION_POLICY` (no handbook page contains "supervis"; blocks the supervised-hours requirements), `COURSE_DESCRIPTION` (a course
+of an `ALL_OF` group of the program's catalog year with neither a syllabus nor an accepted description; blocks the subject
+requirements), `COURSE_CREDITS` (a course of such a group with credits not recorded) and `GROUP_MINIMUM` (a choice group without
+its minimum), the last two blocking the total-credits requirements. "Required" means a member of an `ALL_OF` group, not the
+`required` flag, which D-591 says no code decides on. The text matches are string searches, not judgements: a catalog year written
+"2026-2027" is not found, and the manifest says what it searched for. Its words state absences ("records no", "is not recorded")
+and never a verdict about the program (rule 1; `ForbiddenWordsTest` and a test that scans a manifest).
+
+**D-613 — API, roles, audit.** `POST /programs/{id}/catalog-documents/{documentId}/propose` (administrator, reviewer) checks
+program, document, kind and that the text has been read (409 otherwise), queues `PROPOSE_ACADEMIC_FACTS` and answers 202 with the
+job. The job is audited `ACADEMIC_FACTS_PROPOSED` with the asking person as actor, the job id, program, parser version, number
+stored and number dropped. `GET /programs/{id}/proposals` is one statement (index `academic_proposal_program_idx`, checked by
+`IndexUsageTest`) for every signed-in role. `POST /proposals/{id}/decision` (administrator, reviewer) is audited
+`ACADEMIC_PROPOSAL_DECIDED` with the decision, the reason and what it made. Both mutating endpoints are in `Rule9_AuditCoverageTest`,
+`InputValidationTableTest` has rows for all four endpoints, and `audit-sentence.ts` words both actions and the job failure. A
+contributor and a signer may read but not propose or decide: deciding what the program records is the reviewer's act, as
+recording a pathway group is a contributor's or administrator's. (The spec lists ADMIN and REVIEWER.)
+
+**D-614 — Tests.** `CatalogProfileTest` (a table, a choose-count block, a choose-credits block, a range kept as a range, a missing
+credits column, rows in a text layer, a number that only ends a title, hours against credit hours, ranges of hours, rows under no
+heading, an incomplete group), `ProposalVerifierTest` (every candidate of every fixture is found at its offsets; a forged quote and a
+missing page are dropped and counted), `ProposalApiTest` (what is stored and audited, nothing applied without a decision, accept for
+every kind, the conflicts, the reject path, one decision, roles, the refusals), `EvidenceManifestApiTest` (before and after, per
+entry, no verdict words), `Rule5_ProposalImmutabilityTest`, `Rule7_ProposalIsolationTest`, rows in `InputValidationTableTest`,
+`Rule9_AuditCoverageTest` and `ReadPathConnectionsTest`, a candidate and a volume in `IndexUsageTest`. No test touches the network
+or needs a key.
+
+**D-615 — What this does not establish.** It does not show that a real catalog can be read: the layouts are the ones a modern
+catalog is believed to use, written down as invented fixtures. AC-3b (blocked: needs founder approval for live fetches) would run
+the reader on real pages and say how much of each program it reads, and what the manifest then lists. Until then the claim is only
+that the reader, the proposals, the review and the manifest work on pages shaped like that, and that what it cannot read gives no
+fact rather than a wrong one. Not done, on purpose: a screen (the API is for the next UX item), reading PDFs with a table layout
+beyond what the text layer gives, units other than the person's choice, course prerequisites, and any link to a university site.

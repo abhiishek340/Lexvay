@@ -675,6 +675,56 @@ course and document views show `withdrawn: { exportId, at }`, and what was asses
 A withdrawal is not undone: a record that comes back needs a new id in the export, and a person records the group that now
 describes the program.
 
+## Proposing academic facts from a catalog
+
+A degree plan or a handbook that follows a modern catalog (a program page with a requirements table, "choose n of" blocks,
+credit columns) can be read for the facts the pathway model needs, instead of typing them in (AC-3, D-606 to D-615). The reader
+is deterministic: no model and no arithmetic, and it is not connected to any university site. It reads only a document that
+is already stored, so a person uploads the page, or an academic export brings it in (HTML is accepted from an export only).
+
+1. Store the catalog page as a `DEGREE_PLAN` or a `HANDBOOK` document of the program and wait until its text has been read.
+2. `POST /api/v1/programs/{id}/catalog-documents/{documentId}/propose` (administrator or reviewer) answers 202 with a job. The
+   job stores proposals and audits `ACADEMIC_FACTS_PROPOSED` with how many it stored and how many it dropped. Asking again for
+   the same document stores nothing new.
+3. `GET /api/v1/programs/{id}/proposals` lists them, each with its kind, the parsed fact, the exact quote with its page and
+   offsets, the reader's label (`parserVersion`) and, once decided, the decision and what it made.
+4. `POST /api/v1/proposals/{id}/decision` with `{"decision": "ACCEPTED"}` or `{"decision": "REJECTED", "reason": "..."}`
+   (administrator or reviewer; a rejection needs a reason; a proposal is decided once). Nothing changes in the program until a
+   person accepts.
+
+What the reader proposes, and what accepting does:
+
+| Kind | Read from | Accepting |
+|---|---|---|
+| `REQUIRED_COURSE` | a row of code, title and credits under a heading that starts "Required" or "Core" | creates the course (required, in the "Required courses" group) with the credits stated |
+| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following" and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
+| `PROGRAM_TOTAL_CREDITS`, `PRACTICUM_HOURS`, `INTERNSHIP_HOURS` | a sentence that states one number ("Total credits: 60", "Practicum: 100 hours", "a 600 clock hour internship") | records a program fact through the facts service, which verifies the quote again |
+| `COURSE_DESCRIPTION` | the paragraph under a course heading | nothing is created; the accepted description counts as evidence in the manifest |
+
+What it deliberately does not read: a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
+"(3)" or a cell of its own do), a row under no required or choose heading, a range of hours or of total credits, and "3 credit
+hours of practicum" (credits, not hours). A credits range on a course ("3-4") is kept as a range; accepting such a course
+creates it with its credits **not recorded**, because choosing a number would be arithmetic the product does not do. The catalog
+does not say whether credits are semester or quarter credits, so the person says (`"creditUnit": "QUARTER"` in the decision;
+the default is `SEMESTER`, as for a course added by hand).
+
+An acceptance that conflicts with what the program already records is refused with 409, names the conflict and changes nothing:
+a course of the same code with other credits (or with credits not recorded), a program fact with another value, a member
+course with other credits, or a group that already holds exactly the same courses. Nothing is overwritten (product rule 5); a
+person adds a new course version or a new fact by the usual calls if the catalog is right. A proposal that says what the
+program already says is accepted without writing anything (`MATCHED`).
+
+`GET /api/v1/programs/{id}/evidence-manifest` lists what the stored documents and accepted facts do **not** yet supply for the
+approved rules in force in the program's target states: no document naming the catalog year, no total credits, practicum hours
+or internship hours recorded, no handbook that mentions supervision, no syllabus or accepted description for a required course,
+courses with credits not recorded, and graduation groups without a recorded minimum. Each entry names the requirements it
+blocks. It is computed on every request, stored nowhere, and states no verdict about the program. A state with no approved rule in
+force is listed under `jurisdictionsWithoutRule`, and the manifest says nothing for it.
+
+Whether a real university's pages can be read this way is not known yet. Every test uses invented pages (each opens with
+"SYNTHETIC FIXTURE: not the text of any university catalog"); a live check is AC-3b and needs the founder's approval for live
+fetches.
+
 ## Health
 
 | Where | Path | Use |
