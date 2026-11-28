@@ -58,9 +58,9 @@ public class ChangeService {
         return eventId;
     }
 
-    /** Called inside the transaction that creates the new course version. */
+    /** Called inside the transaction that creates the new course version, by a person or by an export sync (no user). */
     public UUID onCourseVersionAdded(UUID oldCourseVersionId, UUID newCourseVersionId, String courseCode) {
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         UUID eventId = changes.insert(TenantContext.require(), ChangeKind.COURSE_VERSION, oldCourseVersionId, newCourseVersionId, actor);
         List<UUID> reopened = jdbc.sql("""
                 UPDATE determination d SET status = 'REOPENED' WHERE d.status = 'SIGNED'
