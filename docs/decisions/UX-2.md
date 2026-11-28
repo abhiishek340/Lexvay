@@ -14,14 +14,16 @@ facts (`lastAttemptAt`, `lastSuccessAt`, `lastError`, `consecutiveFailures`) and
 `screens/academic-sources/academic-view.ts` is the only place it is computed, named for the backend's `AcademicSourceHealth.of`:
 1. any failure since the last success (`consecutiveFailures > 0`) is **FAILING**, "Failing, N in a row" (`missing`). One is
    enough: AC-2 records a failure only once the sync job has given up, so it is never a passing glitch;
-2. no successful sync is **NOT_SYNCED**, "Not synced yet" (neutral), FIX-11's rule: a source is never current for having existed;
-3. a last success older than twice the schedule is **STALE**, "Stale" (neutral);
+2. no successful sync is **NOT_SYNCED**, "Not synced yet", FIX-11's rule: a source is never current for having existed;
+3. a last success older than twice the schedule is **STALE**, "Stale";
 4. otherwise **CURRENT**, "Current" (`found`).
 Pausing does not enter the rule, though the item's direction listed `active` among its inputs: a paused source's last export
 ages like any other's, and saying "Current" for a source nobody has read in a month because it was paused would describe the
-setting rather than the data. The schedule column says "Paused" beside it. The shapes differ (ring, disc, dashed ring, square),
-so the word and the shape both carry the state; FIX-11 draws the rule Sources view's "Not read yet" with the stale source's
-dashed ring, because there it is a kind of STALE, while here it is a health of its own and keeps the outline ring. Health is about exports arriving, never about the programs or the law.
+setting rather than the data. The schedule column says "Paused" beside it. One meaning has one mark on both sources screens:
+"Not synced yet" is drawn exactly as FIX-11's "Not read yet" (the dashed ring, `ink-3` mark beside an `ink-2` word), and
+"Stale" as the rule sources' stale; the word tells the two apart. `academic-view.spec.ts` compares the marks and tones with
+the rule Sources view's `healthView`, and DESIGN.md's mark table has one row for "never read". Health is about exports
+arriving, never about the programs or the law.
 
 **D-673 — What the two sources screens share lives in ui/, the rest stays with each screen.** UX-1's relative time
 (`ui/relative-time.ts`), its request poller (`ui/pending.ts`, now generic over the marker that moves when the result is in: a
@@ -54,7 +56,10 @@ host key fingerprint in Plex Mono with "Compare with `ssh-keygen -l`", and the *
 request has none. The dialog checks every field by `CreateAcademicSourceRequest`'s patterns and `ExportPaths`, because bean
 validation answers with a generic sentence; an MD5 fingerprint is named as such. A path refusal from the server is shown beside
 its field, anything else above the form. The program scope is not asked: the spec does not list it, every program of the export
-is then accepted, and the detail says so.
+is then accepted, and the detail says so. Every dialog (`theme/dialog-tokens.ts`) now puts its footer under a hairline with
+16 px above the buttons: on a 400 px window a tall form scrolls inside its body, which ends at the line, so the buttons never
+seem to lie over the last field. `academic.spec.ts` measures it at 400 px for every form dialog: both Add source dialogs, Edit
+governance, New rule version, Record status, Add course and New catalog year.
 
 **D-677 — A withdrawal is shown where the record is, neutral, and counted out.** `ui/withdrawn.ts` draws the outline square in
 `ink-2` and "Withdrawn by export <id> on <date>", the date in UTC as the server's refusal names it. Courses and documents keep their
@@ -62,7 +67,10 @@ rows in setup with the line under their name; the setup step counts, `firstOpenS
 records out, as the assessment does (AC-2b). A withdrawn program shows the line and its reason at the top of setup and the
 overview. Run assessment is not offered on either; the overview's primary action is then empty, and Readiness says "Run assessment
 is not offered: an export withdrew this program." Signing an earlier assessment stays possible, as the API allows. "New catalog
-year" stays on a withdrawn course, because the API takes it and nothing is hidden.
+year" stays on a withdrawn course, because the API takes it and nothing is hidden. Two older faults of setup are fixed with it:
+the Courses table's "Required" and "Elective" were bordered Labels and are now plain words in `ink-2` (DESIGN.md's Label
+examples no longer name them), and `licenseLabel` no longer appends "license" to a type that already ends in the word, as an
+exported program's "Fictional counselor license" does ("license license" before).
 
 **D-678 — Target states are listed and added in Readiness.** Readiness lists the program's target states above the checklist,
 and an administrator adds one with a Select of the states that are not targets yet and "Add state". The help line under it says

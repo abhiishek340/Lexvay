@@ -24,7 +24,8 @@ orchestrator when the item merges. No backend change.
 
 ## Bundle
 
-The initial bundle grows by 467 bytes (117 gzipped): the rail entry, its route and the `ArrowLineDown` icon. The screen is its own
+The initial bundle grows by 495 bytes (141 gzipped) against main: the rail entry, its route, the `ArrowLineDown` icon and the
+`licenseLabel` fix. The screen is its own
 chunk (`academic-sources-routes`, 42.7 kB, 11.0 kB gzipped). The target-state call lives in `core/program-states-api.ts`, loaded
 with program setup.
 
@@ -46,10 +47,21 @@ with program setup.
 ## Screenshots
 
 `docs/screens/ux-2/`, light and dark at 1440 and 400 px: `empty`, `add-sftp`, `add-drop-folder`, `sources`, `setup-readiness`,
-`setup-withdrawn-course`, `overview-withdrawn`, `setup-withdrawn-program`.
+`setup-withdrawn-course`, `overview-withdrawn`, `setup-withdrawn-program`; and every form dialog at 400 px in both themes:
+`dialog-add-academic-sftp`, `dialog-add-rule-source`, `dialog-governance`, `dialog-new-rule-version`, `dialog-record-status`,
+`dialog-add-course`, `dialog-new-catalog-year`.
 
 ## Departures from the spec
 
 - Provenance ("From <source label>, export <id>") is not built: the API does not say where a record came from. Deferred to AC-2c
   by the orchestrator (D-671).
 - Health ignores the pause (D-672): a paused source's data ages like any other's.
+
+## Review fixes
+
+- Setup's Courses table says "Required" and "Elective" as plain words in `ink-2`, no longer as bordered Labels (older than UX-2).
+- `licenseLabel` no longer says "license license" for a type that already ends in the word (older than UX-2).
+- Every dialog's footer sits under a hairline, below a body that scrolls on its own; `academic.spec.ts` measures it at 400 px for
+  every form dialog, UX-1's included.
+- "Not synced yet" and "Stale" take the rule sources' quiet dashed ring, the same mark and tone as FIX-11's "Not read yet";
+  DESIGN.md's mark table has one row for "never read".

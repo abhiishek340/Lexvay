@@ -4,6 +4,7 @@ import { POLL_TIMEOUT_MS, pendingFrom, settle } from '../../ui/pending';
 import {
   academicActions, academicSourceHealth, healthView, lastAttemptAt, nextSyncText, scheduleLabel, scheduleText, sftpAddress, syncCountsText, syncOutcomeText,
 } from './academic-view';
+import { healthView as ruleHealth } from '../rules/sources/source-view';
 
 const NOW = Date.parse('2026-11-28T12:00:00Z');
 
@@ -37,11 +38,11 @@ describe('health', () => {
     expect(academicSourceHealth(source({ active: false }, { lastSuccessAt: '2026-11-20T00:00:00Z' }), NOW)).toBe('STALE');
   });
 
-  it('says each health in FIX-11 words with its tone: found for current, missing for failing, neutral otherwise', () => {
+  it('says each health in FIX-11 words with its tone: found for current, missing for failing, quiet otherwise', () => {
     const cases: [Partial<AcademicSourceView['health']>, string, string][] = [
-      [{}, 'Not synced yet', 'neutral'],
+      [{}, 'Not synced yet', 'quiet'],
       [{ lastSuccessAt: '2026-11-28T02:00:00Z' }, 'Current', 'found'],
-      [{ lastSuccessAt: '2026-11-20T02:00:00Z' }, 'Stale', 'neutral'],
+      [{ lastSuccessAt: '2026-11-20T02:00:00Z' }, 'Stale', 'quiet'],
       [{ lastSuccessAt: '2026-11-20T02:00:00Z', consecutiveFailures: 2 }, 'Failing, 2 in a row', 'missing'],
     ];
     for (const [health, label, tone] of cases) {
@@ -49,10 +50,13 @@ describe('health', () => {
     }
   });
 
-  it('gives every health its own shape, so the word and the shape both carry it', () => {
-    const marks = [{}, { lastSuccessAt: '2026-11-28T02:00:00Z' }, { lastSuccessAt: '2026-11-20T02:00:00Z' }, { consecutiveFailures: 1 }]
-      .map((health) => healthView(source({}, health), NOW).mark);
-    expect(new Set(marks).size).toBe(4);
+  it('draws "never read" and "stale" with the rule sources\' marks: one mark for one meaning on both screens', () => {
+    const rule = (lastSuccessAt: string | null) => ruleHealth({ health: 'STALE', consecutiveFailures: 0, lastSuccessAt });
+    const { mark, tone } = rule(null);
+    expect(healthView(source(), NOW)).toMatchObject({ mark, tone });
+    expect(healthView(source({}, { lastSuccessAt: '2026-11-20T02:00:00Z' }), NOW)).toMatchObject({ mark: rule('2026-11-20T02:00:00Z').mark, tone: rule('x').tone });
+    expect(ruleHealth({ health: 'HEALTHY', consecutiveFailures: 0, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { lastSuccessAt: '2026-11-28T02:00:00Z' }), NOW).mark);
+    expect(ruleHealth({ health: 'FAILING', consecutiveFailures: 3, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { consecutiveFailures: 1 }), NOW).mark);
   });
 });
 

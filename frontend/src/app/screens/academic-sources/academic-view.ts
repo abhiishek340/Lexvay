@@ -25,13 +25,15 @@ export function academicSourceHealth(source: Pick<AcademicSourceView, 'health' |
 }
 
 /**
- * The health as a mark and a word, in FIX-11's words: current is found, failing is missing, and the two that only say
- * nothing has arrived lately are neutral. Health is about the export arriving, never about the programs or the law.
+ * The health as a mark and a word, in FIX-11's words and marks: current is found, failing is missing, and the two that
+ * only say nothing has arrived lately take the rule sources' quiet dashed ring (an ink-3 mark beside an ink-2 word), so
+ * "never read" and "stale" look the same on both sources screens and the word tells them apart. Health is about the
+ * export arriving, never about the programs or the law.
  */
 const HEALTH: Record<AcademicSourceHealth, { readonly mark: Status; readonly tone: MarkTone; readonly word: string }> = {
-  NOT_SYNCED: { mark: 'NOT_REVIEWED', tone: 'neutral', word: 'Not synced yet' },
+  NOT_SYNCED: { mark: 'OUTDATED', tone: 'quiet', word: 'Not synced yet' },
   CURRENT: { mark: 'EVIDENCE_FOUND', tone: 'found', word: 'Current' },
-  STALE: { mark: 'OUTDATED', tone: 'neutral', word: 'Stale' },
+  STALE: { mark: 'OUTDATED', tone: 'quiet', word: 'Stale' },
   FAILING: { mark: 'EVIDENCE_MISSING', tone: 'missing', word: 'Failing' },
 };
 
