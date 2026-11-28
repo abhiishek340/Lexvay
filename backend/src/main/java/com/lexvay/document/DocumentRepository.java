@@ -104,8 +104,10 @@ public class DocumentRepository {
                 .optional();
     }
 
+    /** The documents of a course version that no academic export withdrew (AC-2b). */
     public List<Document> findByCourseVersion(UUID courseVersionId) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM document WHERE course_version_id = :cv ORDER BY created_at, id")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM document d WHERE d.course_version_id = :cv AND NOT EXISTS "
+                        + "(SELECT 1 FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = d.id) ORDER BY d.created_at, d.id")
                 .param("cv", courseVersionId).query(DOCUMENT).list();
     }
 

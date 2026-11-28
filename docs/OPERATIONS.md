@@ -637,6 +637,7 @@ course and document views show `withdrawn: { exportId, at }`, and what was asses
 | A program | Is refused with 409, "Withdrawn by export <id> on <date>". Its earlier assessments and signed determinations stay |
 | A document | Its pages are not offered to the model and not found by the reviewer's search; the pages stay stored |
 | A course | It is on no graduation path. A quote from its documents is never EVIDENCE_FOUND: it is AMBIGUOUS, "Cites COUN 650, withdrawn by export <id>", with the quote kept for a person. If a group that lost it can no longer be satisfied by the courses that remain, every other course's evidence is AMBIGUOUS as well, until a person records the group again |
+| A re-run of a change | Does not carry a finding whose document or course was withdrawn since: it becomes AMBIGUOUS with the reason, keeps its quote, and needs a new decision |
 | A pathway group | It is retired by the export (`PATHWAY_GROUP_RETIRED`, reason "Withdrawn by the academic export <id>"), and stays on record |
 
 A withdrawal is not undone: a record that comes back needs a new id in the export, and a person records the group that now

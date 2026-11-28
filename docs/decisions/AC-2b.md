@@ -51,13 +51,30 @@ state reachable, so it is handled where it can arise. A group that can still be 
 `withdrawn: { exportId, at } | null`, from the oldest tombstone of the record (a record two ids of an export both withdrew is one
 row). No screen shows it in this item. Pathway members keep their `onEveryPath` and `onSomePath` (FALSE once withdrawn).
 
-**D-660 — Tests, and what is left out.** `ProgramJurisdictionApiTest`; `ExportedAssessmentTest` (each tombstone kind: an export
-that withdraws it and then a new assessment; the signed determination's rows are the same JSON after C2, D1, G1 and P1 are
-withdrawn; the minimum-count case; the statement count); `PathwayCoverageTest` (the withdrawn truth table);
-`LabServiceTest.aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance` (the demo key, every course withdrawn after the seed's
-assessment and the program assessed again: severe false assurance 0 / 42, every remaining EVIDENCE_FOUND cites a course still on
-every path, and the answers that cited a withdrawn course are AMBIGUOUS); `IndexUsageTest` shows `academic_tombstone_entity_idx` chosen;
-Rule 9, `InputValidationTableTest` and `audit-sentence.ts`. Row-level security of `academic_tombstone` is unchanged (V029).
-`CountingDataSource` now also counts the statements prepared on its connections. Not done: a screen for any of it, a way to
-reinstate a withdrawn record (an id that comes back needs a new id, D-604), re-reading an assessment that was already running when
-the withdrawal arrived, and the re-run of a change (`RERUN_CHANGE`) carrying over evidence of a document withdrawn since.
+**D-660 — A re-run does not carry withdrawn evidence; tests, and what is left out.** `RerunChangeHandler` carried a finding to a
+new rule version with its cited span and its decision, so an EVIDENCE_FOUND whose document, or whose course, an export had
+withdrawn since would have stayed found: the hole AC-2b exists to close. `MappingRepository.findCarryable` reads the old mapping with
+two more columns of the same statement (a lookup of the cited document and of the course of that document on
+`academic_tombstone_entity_idx`), so asking costs no statement. A MATCH finding that is EVIDENCE_FOUND and cites a withdrawn
+record is not carried: the new mapping is AMBIGUOUS, keeps the span so a person can read it, and appends "Downgraded to
+ambiguous: Cites COUN 605, withdrawn by export <id>." (a course, as in D-657) or "Cites <file name>, withdrawn by export <id>."
+(a document of a course that stays); the person's decision on the old finding is not carried either, so the new finding
+needs a decision. Downgrading and not re-evaluating keeps the re-run free of a model call and of statements, and gives the
+answer a fresh assessment would give for that quote (D-657). A numeric finding is carried as before: it cites a fact a person
+recorded (D-657). A re-run of a course version (`rerunCourseVersion`) re-cites a stale quote against the new version's documents
+only when the course is not withdrawn and only from documents no export withdrew (`DocumentRepository.findByCourseVersion` leaves
+them out); otherwise the mapping returns to review as EVIDENCE_MISSING, "Cites COUN 605, withdrawn by export <id>", reopened. The
+audit entry of a rule-version re-run counts `downgradedForWithdrawal`. Race: an assessment or a re-run that is already running
+when a withdrawal arrives has read the record before the tombstone existed and may carry its evidence; the next assessment or
+re-run corrects it, because every one reads the withdrawals again, and a person signs nothing until every mapping is decided.
+Tests: `ProgramJurisdictionApiTest`; `ExportedAssessmentTest` (each tombstone kind: an export that withdraws it and then a new
+assessment; the signed determination's rows are the same JSON after C2, D1, G1 and P1 are withdrawn; the minimum-count case; the
+statement count); `WithdrawnEvidenceRerunTest` (a finding found, withdraw its document or its course, then RERUN_CHANGE: not
+EVIDENCE_FOUND, no decision carried, and no more statements than the re-run that carries; and the course-version re-run);
+`PathwayCoverageTest` (the withdrawn truth table); `LabServiceTest.aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance` (the
+demo key, every course withdrawn after the seed's assessment and the program assessed again: severe false assurance 0 / 42, every
+remaining EVIDENCE_FOUND cites a course still on every path, and the answers that cited a withdrawn course are AMBIGUOUS);
+`IndexUsageTest` shows `academic_tombstone_entity_idx` chosen; Rule 9, `InputValidationTableTest` and `audit-sentence.ts`.
+Row-level security of `academic_tombstone` is unchanged (V029). `CountingDataSource` now also counts the statements prepared on its
+connections. Not done: a screen for any of it, and a way to reinstate a withdrawn record (an id that comes back needs a new id,
+D-604).

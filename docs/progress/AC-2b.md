@@ -15,12 +15,14 @@ Branch `ac-exported-assessment`, migration V030, decisions D-654 to D-660 in `do
 - **Assessment**: `AssessmentService.start` refuses a withdrawn program with 409; `DowngradeRule.withdrawnCourse` turns evidence
   from a withdrawn course into AMBIGUOUS; `PathwayCoverage` leaves withdrawn courses out of every group, answers FALSE for a
   question about only withdrawn courses, and UNKNOWN (never TRUE) once a group that lost members cannot be satisfied.
+- **Re-runs**: `RerunChangeHandler` does not carry an EVIDENCE_FOUND whose document or course was withdrawn since (AMBIGUOUS, no decision
+  carried, reason "Cites ..., withdrawn by export ..."); a course-version re-run does not re-cite a withdrawn course or document (D-660).
 - **Export sync**: a withdrawn pathway group is retired through `PathwayService.retire` when its tombstone is written (D-655).
 - **Docs**: OPERATIONS "Assessing an exported program", RULES.md, this file and the decisions.
 
 ## Tests added or changed
 
-`ProgramJurisdictionApiTest` (4), `ExportedAssessmentTest` (9: the state, every tombstone kind, the signed determination, the
+`ProgramJurisdictionApiTest` (4), `WithdrawnEvidenceRerunTest` (3), `ExportedAssessmentTest` (9: the state, every tombstone kind, the signed determination, the
 minimum-count case, the group retirement, the statement count), `PathwayCoverageTest` (5 withdrawn cases),
 `LabServiceTest.aCourseWithdrawnByAnExportNeverRaisesSevereFalseAssurance`, `Rule9_AuditCoverageTest`,
 `InputValidationTableTest` (8 rows), `IndexUsageTest` (the tombstone lookup), `PerfSeed` (withdrawals), `CountingDataSource`
