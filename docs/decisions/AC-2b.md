@@ -18,7 +18,7 @@ record (rule 5), and the pathway no longer holds it. A group the export replaces
 
 **D-656 — Withdrawals ride the statements that already read the record.** The spec reads the program's withdrawn ids with one
 query in the assessment's transaction. Each kind is read by the statement that already reads that kind, as a join or a
-sub-select on `academic_tombstone_entity_idx (tenant_id, kind, entity_id)` (V030), so an assessment makes no statement it did
+sub-select on `academic_tombstone_entity_idx (tenant_id, kind, entity_id)` (V031), so an assessment makes no statement it did
 not make before (`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessmentReads` counts them), and the pathway
 view, the coverage matrix and the evaluation lab, which read the same statements, see withdrawals without a second path. Where:
 the PROGRAM tombstone is a lateral join of the program statement, and `AssessmentService.start` refuses with 409 "Withdrawn by

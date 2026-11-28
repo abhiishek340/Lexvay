@@ -434,7 +434,7 @@ writes, inside the job's transaction.
 
 ## Withdrawals (AC-2b)
 
-`V030__tombstone_entity_index.sql` adds `academic_tombstone_entity_idx ON academic_tombstone (tenant_id, kind, entity_id)`. Every
+`V031__tombstone_entity_index.sql` adds `academic_tombstone_entity_idx ON academic_tombstone (tenant_id, kind, entity_id)`. Every
 read of a withdrawn record is a join or a sub-select of a statement that already existed (the program, course and document
 views, the pathway statement, the passage search), so an assessment makes no statement it did not make before
 (`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessmentReads` counts them, and `GET /programs/{id}/courses`, `/documents`,

@@ -1,11 +1,11 @@
 ## AC-2b — Assess exported programs safely: target states and withdrawals
 
-Branch `ac-exported-assessment`, migration V030, decisions D-654 to D-660 in `docs/decisions/AC-2b.md`. Folded into
+Branch `ac-exported-assessment`, migration V031, decisions D-654 to D-660 in `docs/decisions/AC-2b.md`. Folded into
 `PROGRESS.md` by the orchestrator when the item merges.
 
 ## Built
 
-- **V030**: `academic_tombstone_entity_idx (tenant_id, kind, entity_id)`.
+- **V031**: `academic_tombstone_entity_idx (tenant_id, kind, entity_id)`.
 - **Target states**: `POST /programs/{id}/jurisdictions` (ADMIN, add-only, 201, 409 for a state already a target, 404 for an
   unknown code), audited `PROGRAM_JURISDICTION_ADDED`; Rule 9, `InputValidationTableTest` and `audit-sentence.ts` and its spec.
 - **Withdrawals read where the record is read**: the program, course and document statements join the tombstone
