@@ -1,15 +1,26 @@
 package com.lexvay.academic;
 
+import com.lexvay.academic.ExternalRefRepository.Tombstone;
+import com.lexvay.pathway.PathwayService;
+import com.lexvay.pathway.RetirePathwayGroupRequest;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
  * Records what the institution withdrew. Only {@code deletedIds} withdraw anything; a record missing from a full export is
  * reported and nothing more (D-602). A withdrawal is a tombstone row. The record, its versions and its documents stay,
- * because they are immutable (rule 5), and the tombstone is how they are shown as withdrawn.
+ * because they are immutable (rule 5), and the tombstone is how they are shown as withdrawn and left out of what is
+ * assessed from then on (AC-2b). A pathway group is also retired through the retire path of a person's action, with the
+ * export as the reason, so the group's history says why it stopped counting (D-655).
  */
 @Component
 class WithdrawalApplier {
+
+    private final PathwayService pathways;
+
+    WithdrawalApplier(PathwayService pathways) {
+        this.pathways = pathways;
+    }
 
     void apply(SyncRun run) {
         for (String id : run.manifest().deletedIds()) {
@@ -17,9 +28,19 @@ class WithdrawalApplier {
             if (kind.isEmpty()) {
                 run.report().warn("The id " + id + " withdrawn by the export is not one this source brought in");
             } else if (!run.refs().isWithdrawn(id)) {
-                run.refs().withdraw(id, run.manifest().exportId());
+                Tombstone tombstone = run.refs().withdraw(id, run.manifest().exportId());
                 run.report().withdrawn(kind.get(), id);
+                if (kind.get() == RefKind.PATHWAY_GROUP) {
+                    retire(tombstone, run.manifest().exportId());
+                }
             }
+        }
+    }
+
+    /** A group a person already retired has nothing left to retire. */
+    private void retire(Tombstone group, String exportId) {
+        if (pathways.activeGroup(group.entityId()).isPresent()) {
+            pathways.retire(group.entityId(), new RetirePathwayGroupRequest("Withdrawn by the academic export " + exportId));
         }
     }
 }

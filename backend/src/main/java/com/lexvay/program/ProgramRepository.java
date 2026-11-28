@@ -32,14 +32,14 @@ public class ProgramRepository {
     }
 
     public Optional<Program> findById(UUID id) {
-        return jdbc.sql(SELECT + " WHERE p.id = :id GROUP BY p.id")
+        return jdbc.sql(SELECT + " WHERE p.id = :id" + GROUP_BY)
                 .param("id", id)
                 .query(this::map)
                 .optional();
     }
 
     public List<Program> findAll() {
-        return jdbc.sql(SELECT + " GROUP BY p.id ORDER BY p.created_at, p.id").query(this::map).list();
+        return jdbc.sql(SELECT + GROUP_BY + " ORDER BY p.created_at, p.id").query(this::map).list();
     }
 
     /** Used by isolation tests: how many rows does an update touch from another tenant's context. */
@@ -48,13 +48,14 @@ public class ProgramRepository {
                 .param("name", newName).param("id", id).update();
     }
 
-    private static final String SELECT = """
-            SELECT p.id, p.name, p.license_type, p.catalog_year, p.created_at, p.created_by,
-                   array_remove(array_agg(j.code ORDER BY j.code), NULL) AS jurisdictions
-            FROM program p
-            LEFT JOIN program_jurisdiction pj ON pj.program_id = p.id
-            LEFT JOIN jurisdiction j ON j.id = pj.jurisdiction_id
-            """;
+    private static final String SELECT = "SELECT p.id, p.name, p.license_type, p.catalog_year, p.created_at, p.created_by, "
+            + "array_remove(array_agg(j.code ORDER BY j.code), NULL) AS jurisdictions, " + Withdrawal.columns("w") + " "
+            + "FROM program p "
+            + "LEFT JOIN program_jurisdiction pj ON pj.program_id = p.id "
+            + "LEFT JOIN jurisdiction j ON j.id = pj.jurisdiction_id "
+            + Withdrawal.join("PROGRAM", "p.id", "w");
+
+    private static final String GROUP_BY = " GROUP BY p.id, w.export_id, w.created_at";
 
     private Program map(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
         String[] codes = (String[]) rs.getArray("jurisdictions").getArray();
@@ -65,6 +66,7 @@ public class ProgramRepository {
                 rs.getString("catalog_year"),
                 List.of(codes),
                 rs.getObject("created_at", java.time.OffsetDateTime.class),
-                rs.getObject("created_by", UUID.class));
+                rs.getObject("created_by", UUID.class),
+                Withdrawal.read(rs, "w"));
     }
 }

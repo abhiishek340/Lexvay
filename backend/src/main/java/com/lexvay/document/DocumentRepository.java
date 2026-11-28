@@ -1,6 +1,7 @@
 package com.lexvay.document;
 
 import com.lexvay.program.CourseRepository;
+import com.lexvay.program.Withdrawal;
 import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
@@ -77,19 +78,30 @@ public class DocumentRepository {
                 SELECT d.id, d.filename, d.kind, d.course_version_id, c.code AS course_code, c.title AS course_title,
                        cv.catalog_year, cv.required AS course_required, d.created_at,
                        (SELECT count(*) FROM document_page p WHERE p.document_id = d.id) AS page_count,
-                       (cv.id IS NULL OR NOT %s) AS current
+                       (cv.id IS NULL OR NOT %s) AS current, %s
                 FROM document d
+                %s
                 LEFT JOIN course_version cv ON cv.id = d.course_version_id
                 LEFT JOIN course c ON c.id = cv.course_id
                 WHERE d.program_id = :programId
                 ORDER BY c.code NULLS FIRST, cv.catalog_year DESC NULLS FIRST, d.filename, d.id
-                """.formatted(CourseRepository.SUPERSEDED)).param("programId", programId)
+                """.formatted(CourseRepository.SUPERSEDED, Withdrawal.columns("w"), Withdrawal.join("DOCUMENT", "d.id", "w")))
+                .param("programId", programId)
                 .query((rs, i) -> new DocumentService.ProgramDocumentView(rs.getObject("id", UUID.class), rs.getString("filename"),
                         DocumentKind.valueOf(rs.getString("kind")), rs.getObject("course_version_id", UUID.class),
                         rs.getString("course_code"), rs.getString("course_title"), rs.getString("catalog_year"),
                         rs.getObject("course_required", Boolean.class), rs.getInt("page_count"), rs.getBoolean("current"),
-                        rs.getObject("created_at", java.time.OffsetDateTime.class)))
+                        rs.getObject("created_at", java.time.OffsetDateTime.class), Withdrawal.read(rs, "w")))
                 .list();
+    }
+
+    /** Whether an academic export withdrew the document, from {@code academic_tombstone_entity_idx}. */
+    public Optional<Withdrawal> withdrawal(UUID documentId) {
+        return jdbc.sql("SELECT t.export_id, t.created_at FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = :id "
+                        + "ORDER BY t.created_at LIMIT 1")
+                .param("id", documentId)
+                .query((rs, i) -> new Withdrawal(rs.getString("export_id"), rs.getObject("created_at", java.time.OffsetDateTime.class)))
+                .optional();
     }
 
     public List<Document> findByCourseVersion(UUID courseVersionId) {

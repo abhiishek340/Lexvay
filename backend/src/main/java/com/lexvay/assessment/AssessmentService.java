@@ -75,6 +75,10 @@ public class AssessmentService {
     @Transactional
     public StartResult start(UUID programId, LocalDate asOf) {
         Program program = programs.get(programId);
+        if (program.withdrawn() != null) {
+            throw new ConflictException("Withdrawn by export " + program.withdrawn().exportId() + " on "
+                    + program.withdrawn().at().withOffsetSameInstant(ZoneOffset.UTC).toLocalDate());
+        }
         if (program.jurisdictions().isEmpty()) {
             throw new ConflictException("The program has no target jurisdictions");
         }
