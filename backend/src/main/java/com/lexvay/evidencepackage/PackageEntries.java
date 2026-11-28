@@ -2,10 +2,12 @@ package com.lexvay.evidencepackage;
 
 import com.lexvay.assessment.Mapping;
 import com.lexvay.common.CsvWriter;
+import com.lexvay.determination.LockedPathwayGroup;
 import com.lexvay.evidencepackage.PackageSourceRepository.Quote;
 import com.lexvay.rule.LegalPosition;
 import com.lexvay.rule.RuleVersion;
 import com.lexvay.tenant.DataMode;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ final class PackageEntries {
 
     static final List<String> REQUIREMENT_COLUMNS = List.of("Requirement", "Title", "Kind", "Check", "Finding", "Decision",
             "Decided by", "Decided at (UTC)", "Note");
+    static final List<String> PATHWAY_GROUP_COLUMNS = List.of("Group", "Catalog year", "Kind", "Minimum");
     static final List<String> QUOTE_COLUMNS = List.of("Requirement", "Document", "Page", "Char start", "Char end", "Quote",
             "Page SHA-256");
 
@@ -38,7 +41,7 @@ final class PackageEntries {
 
     record DeterminationJson(UUID id, ProgramJson program, StateJson state, String outcome, String outcomeLabel, SignerJson signer,
                              Instant signedAt, String status, String versionsHash, RuleVersionJson ruleVersion,
-                             List<CourseVersionJson> courseVersions) {
+                             List<CourseVersionJson> courseVersions, List<PathwayGroupJson> pathwayGroups) {
     }
 
     record ProgramJson(UUID id, String name, String licenseType, String catalogYear) {
@@ -56,6 +59,10 @@ final class PackageEntries {
     }
 
     record CourseVersionJson(UUID id, String code, String title, String catalogYear) {
+    }
+
+    /** A pathway group the determination is locked to; the minimum is null for a group of every course and when it is not recorded. */
+    record PathwayGroupJson(UUID id, String catalogYear, String label, String kind, Integer minCount, BigDecimal minCredits) {
     }
 
     record ManifestJson(UUID packageId, UUID determinationId, DataMode dataMode, Instant generatedAt, String lexvayVersion, String hashAlgorithm,
@@ -81,7 +88,9 @@ final class PackageEntries {
                 new StateJson(s.state().code(), s.state().name()), d.outcome().name(), d.outcome().label(),
                 new SignerJson(d.signedBy(), d.signedByName()), d.signedAt().toInstant(), d.status().name(), d.versionsHash(),
                 ruleVersion(s.ruleVersion()),
-                s.courseVersions().stream().map(c -> new CourseVersionJson(c.id(), c.code(), c.title(), c.catalogYear())).toList());
+                s.courseVersions().stream().map(c -> new CourseVersionJson(c.id(), c.code(), c.title(), c.catalogYear())).toList(),
+                s.pathwayGroups().stream().map(g -> new PathwayGroupJson(g.id(), g.catalogYear(), g.label(), g.kind().name(), g.minCount(),
+                        g.minCredits())).toList());
     }
 
     private static RuleVersionJson ruleVersion(RuleVersion v) {
@@ -98,6 +107,14 @@ final class PackageEntries {
             csv.row(Arrays.asList(m.requirement().ref(), m.requirement().title(), m.requirement().type().name(), m.method().name(),
                     m.finding().name(), decision == null ? null : decision.kind(), decision == null ? null : decision.userDisplayName(),
                     decision == null ? null : decision.at().toInstant().toString(), decision == null ? null : decision.note()));
+        }
+    }
+
+    /** One row per pathway group the determination is locked to: what it asks for is in words, "not recorded" when nobody recorded it. */
+    static void pathwayGroups(CsvWriter csv, List<LockedPathwayGroup> groups) {
+        csv.row(PATHWAY_GROUP_COLUMNS);
+        for (LockedPathwayGroup g : groups) {
+            csv.row(Arrays.asList(g.label(), g.catalogYear(), g.kind().name(), g.minimum()));
         }
     }
 

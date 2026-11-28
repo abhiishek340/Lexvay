@@ -3,6 +3,8 @@ package com.lexvay.pathway;
 import com.lexvay.assessment.ProgramCitationService;
 import com.lexvay.audit.AuditService;
 import com.lexvay.auth.CurrentUser;
+import com.lexvay.change.ChangeService;
+import com.lexvay.change.PathwayChange;
 import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
@@ -19,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A program's graduation paths (AC-1). Groups are added and retired, never edited (product rule 5); every change is
- * audited (rule 9). The numbers it shows come from {@link PathwayCoverage}, not from a model (rule 3).
+ * audited (rule 9) and recorded as a change event that reopens the program's signed determinations (D-667). The numbers
+ * it shows come from {@link PathwayCoverage}, not from a model (rule 3).
  */
 @Service
 public class PathwayService {
@@ -35,12 +38,15 @@ public class PathwayService {
     private final PathwayRepository pathways;
     private final ProgramService programs;
     private final ProgramCitationService citations;
+    private final ChangeService changes;
     private final AuditService audit;
 
-    public PathwayService(PathwayRepository pathways, ProgramService programs, ProgramCitationService citations, AuditService audit) {
+    public PathwayService(PathwayRepository pathways, ProgramService programs, ProgramCitationService citations, ChangeService changes,
+                          AuditService audit) {
         this.pathways = pathways;
         this.programs = programs;
         this.citations = citations;
+        this.changes = changes;
         this.audit = audit;
     }
 
@@ -93,6 +99,7 @@ public class PathwayService {
                 request.minCredits(), spanId, actor);
         pathways.insertMembers(id, tenantId, courseIds);
         audit.record("PATHWAY_GROUP_CREATED", "pathway_group", id, detail);
+        changes.onPathwayGroupChanged(programId, id, catalogYear, request.label().trim(), PathwayChange.ADDED);
         return id;
     }
 
@@ -114,6 +121,7 @@ public class PathwayService {
      * group, whose minimum stays unknown until a person records it. A group that does not exist, or that was retired, is
      * made first. Membership rows are only ever added (D-586), so a new member is an append. A course that an active group
      * of that catalog year already holds stays where a person put it. Call it inside the transaction that creates the course.
+     * Placing a course is part of creating it, not an edit of the pathway, so it raises no change event (D-669).
      */
     public Optional<Placement> place(UUID programId, String catalogYear, UUID courseId, boolean required) {
         if (pathways.isPlaced(programId, catalogYear, courseId)) {
@@ -143,6 +151,7 @@ public class PathwayService {
         audit.record("PATHWAY_GROUP_RETIRED", "pathway_group", groupId, Map.of(
                 "programId", group.programId().toString(), "catalogYear", group.catalogYear(), "label", group.label(),
                 "reason", request.reason().trim()));
+        changes.onPathwayGroupChanged(group.programId(), groupId, group.catalogYear(), group.label(), PathwayChange.RETIRED);
         return read(group.programId(), group.catalogYear());
     }
 

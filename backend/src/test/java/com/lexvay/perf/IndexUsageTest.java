@@ -196,6 +196,11 @@ class IndexUsageTest extends AbstractDatabaseTest {
                 .replace(":program", "'" + northfieldProgram + "'").replace(":jurisdiction", "'CA'")).query(String.class).list());
         List<String> pathway = TenantContext.runAs(tenantId, () -> jdbc.sql("EXPLAIN (ANALYZE, BUFFERS) " + PathwayRepository.READ
                 .replace(":program", "'" + northfieldProgram + "'").replace(":catalogYear", "NULL")).query(String.class).list());
+        UUID northfieldAssessment = TenantContext.runAs(tenantId, () -> jdbc.sql("SELECT id FROM assessment WHERE program_id = :p ORDER BY created_at LIMIT 1")
+                .param("p", northfieldProgram).query(UUID.class).single());
+        List<String> signGuard = TenantContext.runAs(tenantId, () -> jdbc.sql("EXPLAIN (ANALYZE, BUFFERS) SELECT "
+                + PathwayRepository.unchangedSince("CAST('" + northfieldAssessment + "' AS uuid)", "CAST('" + northfieldProgram + "' AS uuid)"))
+                .query(String.class).list());
         UUID northfieldRuleVersion = TenantContext.runAs(tenantId, () -> jdbc.sql("SELECT id FROM rule_version ORDER BY id LIMIT 1").query(UUID.class).single());
         List<String> latestUsing = TenantContext.runAs(tenantId, () -> jdbc.sql("EXPLAIN (ANALYZE, BUFFERS) " + MappingRepository.LATEST_ASSESSMENTS_USING
                 .replace(":rv", "'" + northfieldRuleVersion + "'")).query(String.class).list());
@@ -288,6 +293,11 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Files.writeString(pathwayPlan, String.join("\n", pathway) + "\n");
         assertThat(pathway).as("the pathway read scans neither its tables nor course_version sequentially (plan in target/perf/pathway-plan.txt)")
                 .noneMatch(line -> line.matches(".*Seq Scan on (pathway_group|pathway_group_course|course_version)\\b.*") && !line.contains("never executed"));
+        Path signGuardPlan = Path.of("target", "perf", "sign-pathway-guard-plan.txt");
+        Files.writeString(signGuardPlan, String.join("\n", signGuard) + "\n");
+        assertThat(signGuard).as("the sign-time pathway read uses an index on pathway_group and assessment_pathway_group (plan in target/perf/sign-pathway-guard-plan.txt)")
+                .noneMatch(line -> line.matches(".*Seq Scan on (pathway_group|assessment_pathway_group)\\b.*") && !line.contains("never executed"))
+                .anyMatch(line -> line.matches(".*(Index (Only )?Scan using|Bitmap Index Scan on) pathway_group_[a-z_]*idx.*"));
         Path latestUsingPlan = Path.of("target", "perf", "latest-assessments-using-plan.txt");
         Files.writeString(latestUsingPlan, String.join("\n", latestUsing) + "\n");
         assertThat(latestUsing).as("the re-run statement scans neither mapping nor assessment sequentially (plan in target/perf/latest-assessments-using-plan.txt)")
