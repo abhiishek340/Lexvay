@@ -49,13 +49,13 @@ public class ProgramRepository {
     }
 
     private static final String SELECT = "SELECT p.id, p.name, p.license_type, p.catalog_year, p.created_at, p.created_by, "
-            + "array_remove(array_agg(j.code ORDER BY j.code), NULL) AS jurisdictions, " + Withdrawal.columns("w") + " "
-            + "FROM program p "
+            + "array_remove(array_agg(j.code ORDER BY j.code), NULL) AS jurisdictions, " + Withdrawal.columns("w") + ", "
+            + Origin.columns("o") + " FROM program p "
             + "LEFT JOIN program_jurisdiction pj ON pj.program_id = p.id "
             + "LEFT JOIN jurisdiction j ON j.id = pj.jurisdiction_id "
-            + Withdrawal.join("PROGRAM", "p.id", "w");
+            + Withdrawal.join("PROGRAM", "p.id", "w") + " " + Origin.join("PROGRAM", "p.id", "o");
 
-    private static final String GROUP_BY = " GROUP BY p.id, w.export_id, w.created_at";
+    private static final String GROUP_BY = " GROUP BY p.id, w.export_id, w.created_at, " + Origin.groupBy("o");
 
     private Program map(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
         String[] codes = (String[]) rs.getArray("jurisdictions").getArray();
@@ -67,6 +67,7 @@ public class ProgramRepository {
                 List.of(codes),
                 rs.getObject("created_at", java.time.OffsetDateTime.class),
                 rs.getObject("created_by", UUID.class),
-                Withdrawal.read(rs, "w"));
+                Withdrawal.read(rs, "w"),
+                Origin.read(rs, "o"));
     }
 }

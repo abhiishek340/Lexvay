@@ -117,7 +117,7 @@ final class PerfSeed {
     }
 
     /**
-     * Academic sources, their sync reports and withdrawals, for every tenant that has none: five sources of which one is due, and sixty
+     * Academic sources, their sync reports, withdrawals and origins, for every tenant that has none: five sources of which one is due, and sixty
      * reports each (a source that syncs daily for two months), so the due query and the newest-reports list are planned
      * on tables the planner may index. Synthetic; inserted as the database superuser, which bypasses row-level security.
      */
@@ -146,6 +146,17 @@ final class PerfSeed {
                 JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = w.tenant_id ORDER BY x.id LIMIT 1) s ON true
                 WHERE abs(hashtext(w.id::text)) % 3 = 0
                   AND NOT EXISTS (SELECT 1 FROM academic_tombstone t WHERE t.entity_id = w.id)
+                """);
+        // Which export created a record (AC-2c): every program, course and document of every tenant was created by the first
+        // source's newest sync, so that the origin lookups of the views run on a table the planner may index.
+        admin.execute("""
+                INSERT INTO external_ref (tenant_id, source_id, academic_sync_id, kind, external_id, external_version, entity_id)
+                SELECT s.tenant_id, s.id, y.id, w.kind, w.kind || '-' || w.id, CASE WHEN w.kind = 'DOCUMENT' THEN 1 END, w.id
+                FROM (SELECT tenant_id, id, 'PROGRAM' AS kind FROM program UNION ALL SELECT tenant_id, id, 'COURSE' FROM course
+                      UNION ALL SELECT tenant_id, id, 'DOCUMENT' FROM document) w
+                JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = w.tenant_id ORDER BY x.id LIMIT 1) s ON true
+                JOIN LATERAL (SELECT z.id FROM academic_sync z WHERE z.source_id = s.id ORDER BY z.finished_at DESC LIMIT 1) y ON true
+                WHERE NOT EXISTS (SELECT 1 FROM external_ref r WHERE r.entity_id = w.id)
                 """);
     }
 

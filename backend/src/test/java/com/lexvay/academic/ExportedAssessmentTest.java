@@ -215,6 +215,9 @@ class ExportedAssessmentTest extends AbstractAcademicTest {
         JsonNode pathway = fx.pathway(t, program);
         assertThat(pathway.get("groups").get(0).get("members")).extracting(m -> m.get("code").asString() + ":" + m.get("onEveryPath").asString())
                 .contains("COUN 650:FALSE", "COUN 605:TRUE");
+        assertThat(pathway.get("groups").get(0).get("members")).extracting(m -> m.get("code").asString() + ":"
+                + (m.get("withdrawn").isNull() ? "-" : m.get("withdrawn").get("exportId").asString() + ":" + !m.get("withdrawn").get("at").asString().isBlank()))
+                .contains("COUN 650:export-2:true", "COUN 605:-");
     }
 
     @Test

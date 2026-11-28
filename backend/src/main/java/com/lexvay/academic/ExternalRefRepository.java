@@ -31,10 +31,11 @@ public class ExternalRefRepository {
                 .list();
     }
 
-    public void insertRef(UUID tenantId, UUID sourceId, Ref ref) {
-        jdbc.sql("INSERT INTO external_ref (tenant_id, source_id, kind, external_id, external_version, entity_id) "
-                        + "VALUES (:tenantId, :sourceId, :kind, :externalId, :version, :entityId)")
-                .param("tenantId", tenantId).param("sourceId", sourceId).param("kind", ref.kind().name())
+    /** Writes a ref that the sync {@code syncId} created; the sync's own row is written last in the same transaction (V034). */
+    public void insertRef(UUID tenantId, UUID sourceId, UUID syncId, Ref ref) {
+        jdbc.sql("INSERT INTO external_ref (tenant_id, source_id, academic_sync_id, kind, external_id, external_version, entity_id) "
+                        + "VALUES (:tenantId, :sourceId, :syncId, :kind, :externalId, :version, :entityId)")
+                .param("tenantId", tenantId).param("sourceId", sourceId).param("syncId", syncId).param("kind", ref.kind().name())
                 .param("externalId", ref.externalId()).param("version", ref.version()).param("entityId", ref.entityId()).update();
     }
 

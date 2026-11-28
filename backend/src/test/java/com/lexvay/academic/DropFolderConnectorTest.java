@@ -33,7 +33,7 @@ class DropFolderConnectorTest {
 
     private static AcademicSource source(String dropPath) {
         return new AcademicSource(UUID.randomUUID(), "Fictional", AcademicSourceKind.DROP_FOLDER, null, 60, true,
-                new AcademicSource.Connection(dropPath, null, null, null, null, null, null), new AcademicSource.Health(null, null, null, 0),
+                new AcademicSource.Connection(dropPath, null, null, null, null, null, null), new AcademicSource.Health(null, null, null, 0, AcademicSourceHealth.NOT_SYNCED),
                 null, null, null);
     }
 

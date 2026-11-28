@@ -204,6 +204,6 @@ public class PathwayService {
     private static PathwayView.Member member(PathwayCoverage coverage, PathwayGroup.Member m) {
         List<PathwayCoverage.Course> course = List.of(new PathwayCoverage.Course(m.courseId(), m.code()));
         return new PathwayView.Member(m.courseId(), m.code(), m.title(), m.credits(), m.creditUnit(),
-                coverage.onEveryPath(course).value(), coverage.onSomePath(course).value());
+                coverage.onEveryPath(course).value(), coverage.onSomePath(course).value(), m.withdrawn());
     }
 }

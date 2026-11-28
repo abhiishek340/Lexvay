@@ -50,7 +50,7 @@ class Rule7_AcademicIsolationTest extends AbstractDatabaseTest {
                     .param("t", a.tenantId()).param("s", id).param("e", UUID.randomUUID()).update();
             jdbc.sql("INSERT INTO academic_tombstone (tenant_id, source_id, kind, external_id, entity_id, export_id) VALUES (:t, :s, 'PROGRAM', 'P1', :e, 'x')")
                     .param("t", a.tenantId()).param("s", id).param("e", UUID.randomUUID()).update();
-            syncs.insert(a.tenantId(), id, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL", OffsetDateTime.now(), OffsetDateTime.now(),
+            syncs.insert(UUID.randomUUID(), a.tenantId(), id, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL", OffsetDateTime.now(), OffsetDateTime.now(),
                     null, Map.of());
             return id;
         });
@@ -91,7 +91,7 @@ class Rule7_AcademicIsolationTest extends AbstractDatabaseTest {
         TenantContext.runAs(b.tenantId(), () -> {
             assertThatThrownBy(() -> jdbc.sql("INSERT INTO external_ref (tenant_id, source_id, kind, external_id, entity_id) VALUES (:t, :s, 'COURSE', 'C1', :e)")
                     .param("t", a.tenantId()).param("s", sourceOfA).param("e", UUID.randomUUID()).update()).isInstanceOf(DataAccessException.class);
-            assertThatThrownBy(() -> syncs.insert(a.tenantId(), sourceOfA, UUID.randomUUID(), AcademicSync.Status.FAILED, null, null, null,
+            assertThatThrownBy(() -> syncs.insert(UUID.randomUUID(), a.tenantId(), sourceOfA, UUID.randomUUID(), AcademicSync.Status.FAILED, null, null, null,
                     OffsetDateTime.now(), "x", Map.of())).isInstanceOf(DataAccessException.class);
             assertThat(sources.updateOperation(sourceOfA, false, 60)).isFalse();
             return null;

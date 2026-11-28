@@ -60,13 +60,13 @@ public class CourseRepository {
     }
 
     private List<Course> findCourses(String where, Map<String, Object> params) {
-        var spec = jdbc.sql("SELECT c.id, c.program_id, c.code, c.title, " + Withdrawal.columns("w") + " FROM course c "
-                + Withdrawal.join("COURSE", "c.id", "w") + " " + where + " ORDER BY c.code");
+        var spec = jdbc.sql("SELECT c.id, c.program_id, c.code, c.title, " + Withdrawal.columns("w") + ", " + Origin.columns("o")
+                + " FROM course c " + Withdrawal.join("COURSE", "c.id", "w") + " " + Origin.join("COURSE", "c.id", "o") + " " + where + " ORDER BY c.code");
         params.forEach(spec::param);
         Map<UUID, Course> byId = new LinkedHashMap<>();
         spec.query((rs, i) -> byId.put(rs.getObject("id", UUID.class), new Course(rs.getObject("id", UUID.class),
                 rs.getObject("program_id", UUID.class), rs.getString("code"), rs.getString("title"), new ArrayList<>(),
-                Withdrawal.read(rs, "w")))).list();
+                Withdrawal.read(rs, "w"), Origin.read(rs, "o")))).list();
         if (byId.isEmpty()) {
             return List.of();
         }
