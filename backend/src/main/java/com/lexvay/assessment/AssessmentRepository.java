@@ -1,5 +1,7 @@
 package com.lexvay.assessment;
 
+import com.lexvay.pathway.PathwayRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -52,6 +54,33 @@ public class AssessmentRepository {
     public List<Assessment> findByProgram(UUID programId) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM assessment WHERE program_id = :programId ORDER BY created_at DESC")
                 .param("programId", programId).query(ROW).list();
+    }
+
+    /**
+     * Records the pathway groups the assessment evaluates, in one statement (D-664). A job that runs again after a crash
+     * keeps what the first run recorded: nothing is overwritten (product rule 5).
+     */
+    public void recordPathway(UUID assessmentId, UUID tenantId, Collection<UUID> pathwayGroupIds, UUID createdBy) {
+        if (pathwayGroupIds.isEmpty()) {
+            return;
+        }
+        jdbc.sql("INSERT INTO assessment_pathway_group (assessment_id, pathway_group_id, tenant_id, created_by) "
+                        + "SELECT :assessmentId, g, :tenantId, :createdBy FROM unnest(CAST(:groupIds AS uuid[])) AS g "
+                        + "ON CONFLICT DO NOTHING")
+                .param("assessmentId", assessmentId).param("tenantId", tenantId).param("createdBy", createdBy)
+                .param("groupIds", pathwayGroupIds.stream().map(UUID::toString).toArray(String[]::new)).update();
+    }
+
+    /** The groups the assessment recorded, sorted. Empty for an assessment that ran before AC-1b or for a program without groups. */
+    public List<UUID> pathwayGroupIds(UUID assessmentId) {
+        return jdbc.sql("SELECT pathway_group_id FROM assessment_pathway_group WHERE assessment_id = :a ORDER BY pathway_group_id")
+                .param("a", assessmentId).query(UUID.class).list();
+    }
+
+    /** False when the program's pathway groups have changed since the assessment recorded them ({@link PathwayRepository#unchangedSince}). */
+    public boolean pathwayUnchanged(UUID assessmentId, UUID programId) {
+        return jdbc.sql("SELECT " + PathwayRepository.unchangedSince(":a", ":p")).param("a", assessmentId).param("p", programId)
+                .query(Boolean.class).single();
     }
 
     public void markRunning(UUID id) {

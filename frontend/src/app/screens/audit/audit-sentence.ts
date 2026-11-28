@@ -37,7 +37,8 @@ function roleWithArticle(role: unknown): string {
 const ref = (d: Record<string, unknown>): string => text(d, 'requirementRef') ?? 'a requirement';
 const email = (d: Record<string, unknown>): string => text(d, 'email') ?? 'a user';
 const withCount = (base: string, n: string | null): string => (n ? `${base} (${n})` : base);
-const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION';
+const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION' && d['kind'] !== 'PATHWAY';
+const isPathway = (d: Record<string, unknown>): boolean => d['kind'] === 'PATHWAY';
 
 const JOB_NOUN: Record<string, string> = {
   INGEST_DOCUMENT: 'reading a document',
@@ -145,6 +146,13 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
       ? `${actor} changed the access of a rule source from ${ACCESS_WORD[before] ?? before.toLowerCase()} to ${ACCESS_WORD[after] ?? after.toLowerCase()}`
       : `${actor} changed how a rule source is governed`;
   },
+  RULE_SOURCES_IMPORTED: ({ actor, detail }) => {
+    const imported = number(detail, 'count');
+    if (imported === null) { return `${actor} imported a registry of rule sources`; }
+    return imported === 0
+      ? `${actor} imported a registry of rule sources, and every source in it was already monitored`
+      : `${actor} imported a registry of rule sources and added ${count(imported, 'rule source')}`;
+  },
   RULE_SOURCE_CHECKED: ({ actor, detail }) => {
     const result = CHECK_RESULT[String(detail['outcome'])];
     const checked = result ? `${actor} checked a rule source: ${result}` : `${actor} checked a rule source`;
@@ -197,12 +205,14 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     return `${base}: broken${entry === null ? '' : ` at entry ${entry}`}`;
   },
   CHANGE_EVENT_CREATED: ({ actor, detail }) => {
-    const base = `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
+    const base = isPathway(detail) ? `${actor} recorded a pathway change` : `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
     const reopened = number(detail, 'reopenedDeterminations');
     return reopened ? `${base}, reopening ${count(reopened, 'signed determination')}` : base;
   },
-  CHANGE_RERUN_REQUESTED: ({ actor, detail }) =>
-    isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`,
+  CHANGE_RERUN_REQUESTED: ({ actor, detail }) => {
+    if (isPathway(detail)) { return `${actor} re-ran the assessment for a pathway change`; }
+    return isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`;
+  },
   CHANGE_RERUN: ({ actor, detail }) => {
     if (isRule(detail)) {
       const carried = number(detail, 'carriedOver');
@@ -266,6 +276,7 @@ export const ACTION_LABEL: Record<string, string> = {
   RULE_SOURCE_CHECK_REQUESTED: 'Rule source check requested',
   RULE_SOURCE_ACTIVE_CHANGED: 'Rule source paused or resumed',
   RULE_SOURCE_GOVERNANCE_CHANGED: 'Rule source governance changed',
+  RULE_SOURCES_IMPORTED: 'Rule sources imported',
   RULE_SOURCE_CHECKED: 'Rule source checked',
   ACADEMIC_SOURCE_CREATED: 'Academic source added',
   ACADEMIC_SOURCE_CHANGED: 'Academic source changed',

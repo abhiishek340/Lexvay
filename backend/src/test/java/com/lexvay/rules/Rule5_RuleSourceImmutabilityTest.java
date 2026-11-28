@@ -39,7 +39,7 @@ class Rule5_RuleSourceImmutabilityTest extends AbstractDatabaseTest {
         TenantContext.runAs(tenant.tenantId(), () -> {
             sourceId = service.register(new CreateRuleSourceRequest("CA", "LICENSE", "Source", "https://rules.example.test/a.pdf", 24));
             checkId = repository.insertCheck(tenant.tenantId(), sourceId, OffsetDateTime.now(), AccessStatus.UNREVIEWED,
-                    new CheckFinding(CheckOutcome.UNCHANGED, 200, "a".repeat(64), null, null, null, null));
+                    new CheckFinding(CheckOutcome.UNCHANGED, 200, "a".repeat(64), null, null, null, null, null, null));
         });
     }
 
@@ -52,7 +52,7 @@ class Rule5_RuleSourceImmutabilityTest extends AbstractDatabaseTest {
     void whatIsMonitoredCannotBeChanged(String assignment) {
         assertThatThrownBy(() -> update("UPDATE rule_source SET " + assignment + " WHERE id = :id"))
                 .hasMessageContaining("only active, last_checked_at, last_content_hash, next_check_at, consecutive_failures, last_etag, last_modified, "
-                        + "authority_class, allowed_hosts, allowed_path_prefixes, expected_identifiers, access_status, access_note, owner_user_id may change");
+                        + "authority_class, allowed_hosts, allowed_path_prefixes, expected_identifiers, access_status, access_note, owner_user_id, baseline_profile may change");
     }
 
     @Test
@@ -86,7 +86,7 @@ class Rule5_RuleSourceImmutabilityTest extends AbstractDatabaseTest {
     void onlyAChangedCheckCarriesADocumentAndAVersion() {
         TenantContext.runAs(tenant.tenantId(), () -> {
             assertThatThrownBy(() -> repository.insertCheck(tenant.tenantId(), sourceId, OffsetDateTime.now(), AccessStatus.UNREVIEWED,
-                    new CheckFinding(CheckOutcome.CHANGED, 200, null, null, null, null, null)))
+                    new CheckFinding(CheckOutcome.CHANGED, 200, null, null, null, null, null, null, null)))
                     .hasMessageContaining("rule_source_check_changed_has_both");
         });
     }

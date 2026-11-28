@@ -7,7 +7,7 @@ import { MarkTone, Status } from '../../../ui/status-mark';
 /**
  * A source's health as a mark and a word (UX-1). The tones are found, missing and quiet (an ink-3 mark beside an ink-2
  * word): health is about the monitoring, never about the law, so nothing here borrows a finding's meaning beyond its
- * colour. The shapes keep the states apart without the colour: a disc for current, a dashed ring for stale, a filled
+ * colour. The shapes keep the states apart without the colour: a disc for current, a dashed ring for stale or not read yet, a filled
  * square for failing, an outline square for blocked, a half disc for content that may not be the rule text, an
  * outline ring for not reviewed.
  */
@@ -22,9 +22,13 @@ const HEALTH: Record<SourceHealth, { readonly mark: Status; readonly tone: MarkT
 
 export interface HealthView { readonly mark: Status; readonly tone: MarkTone; readonly label: string }
 
-/** "Failing, 4 in a row" says how many checks in a row could not fetch the source. */
-export function healthView(source: Pick<RuleSourceView, 'health' | 'consecutiveFailures'>): HealthView {
+/**
+ * "Failing, 4 in a row" says how many checks in a row could not fetch the source. A stale source that no check has ever
+ * read says "Not read yet": it is not out of date, there is nothing to be out of date.
+ */
+export function healthView(source: Pick<RuleSourceView, 'health' | 'consecutiveFailures' | 'lastSuccessAt'>): HealthView {
   const h = HEALTH[source.health];
+  if (source.health === 'STALE' && !source.lastSuccessAt) { return { mark: h.mark, tone: h.tone, label: 'Not read yet' }; }
   return { mark: h.mark, tone: h.tone, label: source.health === 'FAILING' ? `${h.word}, ${source.consecutiveFailures} in a row` : h.word };
 }
 

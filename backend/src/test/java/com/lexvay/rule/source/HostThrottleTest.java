@@ -3,6 +3,7 @@ package com.lexvay.rule.source;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lexvay.audit.AuditService;
+import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.TextExtractor;
 import com.lexvay.job.JobRunner;
@@ -11,6 +12,7 @@ import com.lexvay.job.JobType;
 import com.lexvay.observability.LexvayMetrics;
 import com.lexvay.rule.RuleVersionRepository;
 import com.lexvay.rule.RuleVersionService;
+import com.lexvay.rule.source.profile.SourceProfiles;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -41,8 +43,11 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     @Autowired RuleSourceRepository sources;
     @Autowired RuleVersionRepository ruleVersions;
     @Autowired RuleVersionService ruleVersionService;
+    @Autowired SourceObservationHintRepository hints;
     @Autowired DocumentService documents;
+    @Autowired DocumentRepository storedDocuments;
     @Autowired TextExtractor extractor;
+    @Autowired SourceProfiles profiles;
     @Autowired AuditService auditService;
     @Autowired LexvayMetrics metrics;
     @Autowired ObjectMapper mapper;
@@ -54,7 +59,8 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     @BeforeEach
     void throttledRunner() {
         var admission = new HostAdmission(hosts, fetcher, THIRTY_SECONDS);
-        var handler = new CheckRuleSourceHandler(sources, ruleVersions, ruleVersionService, documents, extractor, fetcher, admission, THIRTY_SECONDS, auditService);
+        var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
+                profiles, fetcher, admission, THIRTY_SECONDS, auditService);
         throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
     }
 
