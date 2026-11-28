@@ -178,9 +178,11 @@ export class CatalogStep {
     if (this.polling) { return; }
     this.polling = true;
     try {
-      const jobs: JobMarker[] = await Promise.all(this.pending().map((p) => firstValueFrom(this.api.jobStatus(p.id))));
-      const { waiting, finished, timedOut } = settle(this.pending(), jobs, finishedStatus, Date.now());
-      this.pending.set(waiting);
+      const asked = this.pending();
+      const jobs: JobMarker[] = await Promise.all(asked.map((p) => firstValueFrom(this.api.jobStatus(p.id))));
+      const { waiting, finished, timedOut } = settle(asked, jobs, finishedStatus, Date.now());
+      // A reading asked for while this poll was out is not in `jobs`; it keeps waiting for the next tick.
+      this.pending.update((now) => [...waiting, ...now.filter((p) => !asked.includes(p))]);
       for (const p of timedOut) {
         this.setReading(this.jobDocument.get(p.id)!, { state: 'STALLED', text: 'Still reading. Open this step again later to see what it found.' });
       }
