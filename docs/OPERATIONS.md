@@ -98,6 +98,7 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_RATELIMIT_LOGIN_PER_MINUTE`, `LEXVAY_RATELIMIT_API_PER_MINUTE`, `LEXVAY_RATELIMIT_UPLOAD_PER_MINUTE`, `LEXVAY_UPLOAD_MAX_MB` | Rate limits and upload size (WS-SEC) | 10, 600, 30, 25 |
 | `LEXVAY_PACKAGE_MAX_BYTES` | Largest evidence package, in bytes; a larger one fails its job with a message and nothing is stored (F15) | 536870912 (512 MB) |
 | `LEXVAY_PASSWORD_HASH_CONCURRENCY` | How many password hashes (sign-in, choosing a password) may run at once, 32 MiB of heap each; a caller that waits 2 seconds gets 503 with `Retry-After: 2` (D-407) | processors, at least 2 |
+| `LEXVAY_ACADEMIC_ENABLED`, `LEXVAY_ACADEMIC_POLL_INTERVAL_MS`, `LEXVAY_ACADEMIC_DROP_ROOT`, `LEXVAY_ACADEMIC_SFTP_TIMEOUT`, `LEXVAY_ACADEMIC_KEY_<NAME>` | Academic exports (AC-2, D-596 to D-605; see "Academic exports"): whether the scheduler queues due syncs, how often it looks, the folder under which drop folders live (empty: none can be added), the connect, login and idle time of an SFTP account, and one variable per SFTP private key whose value is the path of the key file | `false`, `60000`, empty, `30s`, none |
 | `LEXVAY_AUDIT_SEAL_INTERVAL_MS` | How often the sealer chains new audit entries into the tamper-evident trail (SEC-3, D-533); an entry is sealed within about this time of being written | 2000 |
 
 OCR of scanned PDFs (`LEXVAY_OCR`) checkpoints every page in its own committed transaction (`document_ocr_page`, FIX-6), so a retried ingest resumes after the last page that was read instead of recognising the whole document again.
@@ -346,6 +347,127 @@ SHA-256 of the ZIP, and `GET /api/v1/packages/{id}/file` streams it. Requesting,
   `JOB_FAILED`. Request a new package after fixing the cause; a finished package is never changed.
 - A package is deterministic for the same inputs: entries in a fixed order with the time of generation as their one
   timestamp. Anyone can verify one with `unzip` and `sha256sum` against `manifest.json`.
+
+## Academic exports
+
+An institution that already produces an export of its curriculum can hand it over once and never upload again (AC-2,
+D-596 to D-605). The export is a `manifest.json` and the documents it lists, left in a drop folder on the server or on a
+read-only SFTP account. A source (`/api/v1/academic-sources`, administrators only) says where; a scheduled job reads the
+manifest, checks every file against its SHA-256 and brings the programs, courses, graduation groups and documents in through the
+same services a person's actions use, so audit, course versioning and the change events apply and every document goes through
+ingest. Nothing here decides anything about a licence: the export is material the people who review it will read.
+
+**No student data, ever (product rule 8).** The manifest describes the curriculum: programs, courses, credits, graduation
+groups and documents. A key anywhere in it that contains `student`, `grade`, `roster`, `enrol`, `ssn`, `dob` or `transcript`
+(any case) refuses the whole manifest, before anything is read from it, and so does any field the schema does not list. Tell the
+people who prepare the export: if a field holds anything about a person who studies here, leave it out. A course's grade
+distribution, a roster and a class list are examples of what must never be in it.
+
+### The manifest, version 1
+
+`backend/src/main/resources/schemas/academic-export-v1.json` is the contract (JSON Schema 2020-12, no unknown field at any level).
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | `1` |
+| `exportId` | The institution's id for this export. An export with the id of the last one applied is not applied again |
+| `sourceId` | The id of the source in Lexvay (shown when the source is added). An export for another source is refused |
+| `generatedAt` | When the institution produced it (RFC 3339). One older than the last applied export is refused |
+| `mode` | `FULL` lists everything; `DELTA` lists what changed |
+| `programs[]` | `id`, `name`, `licenseType`, `catalogYear` |
+| `courses[]` | `id`, `programId`, `code`, `title`, `catalogYear`, `required`, and optionally `credits` (at most two decimals) and `creditUnit` (`SEMESTER` by default, or `QUARTER`) |
+| `pathwayGroups[]` | Optional. `id`, `programId`, `catalogYear`, `label`, `kind` (`ALL_OF`, `CHOOSE_COUNT`, `CHOOSE_CREDITS`), `minCount` or `minCredits` when the kind has one, `courseIds[]`. Where an export states the groups of a program and catalog year, its courses are placed by them and by nothing else |
+| `documents[]` | `id`, `version` (1, 2, ...), `sha256` (lower-case hex), `relativePath`, `type` (`SYLLABUS`, `DEGREE_PLAN`, `HANDBOOK`, `ACCREDITATION`), and exactly one of `courseId` and `programId` |
+| `deletedIds[]` | Ids the institution withdraws |
+
+The ids are the institution's own and stay the same from export to export; one id names one thing (a program, a course, a group
+or a document). `relativePath` is relative to the directory that holds `manifest.json`: no `..`, no leading `/`, no backslash,
+and no symbolic link on the way. Files are PDF (text-based), DOCX, UTF-8 TXT or HTML, within `LEXVAY_UPLOAD_MAX_MB`. A revised
+document gets the next `version`; the same version with other content is refused. Withdrawing deletes nothing: the record, its
+versions and its documents stay, because they are immutable, and the withdrawal is recorded with the export that made it. An id
+that was withdrawn cannot be listed again. A program in an export has no jurisdiction yet (D-599).
+
+A fictional sample, with the document it lists, is in `docs/samples/academic-export/`; `AcademicSyncTest` applies it, so it stays
+valid. Replace `sourceId` with the id of your source:
+
+```json
+{
+  "schemaVersion": 1,
+  "exportId": "fictional-2026-11-28T0200",
+  "sourceId": "00000000-0000-0000-0000-000000000000",
+  "generatedAt": "2026-11-28T02:00:00Z",
+  "mode": "FULL",
+  "programs": [
+    { "id": "P-CMHC", "name": "Fictional M.S. in Clinical Mental Health Counseling", "licenseType": "Fictional counselor license", "catalogYear": "2026-27" }
+  ],
+  "courses": [
+    { "id": "C-600", "programId": "P-CMHC", "code": "COUN 600", "title": "Fictional Professional Orientation", "catalogYear": "2026-27", "credits": 3, "creditUnit": "SEMESTER", "required": true },
+    { "id": "C-650", "programId": "P-CMHC", "code": "COUN 650", "title": "Fictional Addictions Counseling", "catalogYear": "2026-27", "credits": 3, "required": false },
+    { "id": "C-660", "programId": "P-CMHC", "code": "COUN 660", "title": "Fictional Crisis Counseling", "catalogYear": "2026-27", "credits": 3, "required": false }
+  ],
+  "pathwayGroups": [
+    { "id": "G-core", "programId": "P-CMHC", "catalogYear": "2026-27", "label": "Core", "kind": "ALL_OF", "courseIds": ["C-600"] },
+    { "id": "G-electives", "programId": "P-CMHC", "catalogYear": "2026-27", "label": "Electives: choose 1", "kind": "CHOOSE_COUNT", "minCount": 1, "courseIds": ["C-650", "C-660"] }
+  ],
+  "documents": [
+    { "id": "D-600", "version": 1, "sha256": "f7ce56add2dee9c3566d6f5cde302a6286610a9c8a9b331640fc09a9bd4291df", "relativePath": "docs/coun600-syllabus.txt", "type": "SYLLABUS", "courseId": "C-600" }
+  ],
+  "deletedIds": []
+}
+```
+
+### Set up a drop folder
+
+1. Set `LEXVAY_ACADEMIC_DROP_ROOT` to a directory the service can read (a mounted volume), for example `/var/lexvay/drop`. The
+   service never writes there. Give the institution's process, or an operator, write access to one folder per source.
+2. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
+   "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the root and is a folder of its own. Add
+   `"programScope": ["P-CMHC"]` to bring in only those programs of the export (the others are counted as out of scope).
+3. Tell the institution the `id` in the answer: it goes in `sourceId` of every manifest. The institution writes the documents,
+   then `manifest.json` last, so a sync never reads a manifest whose files are not there yet.
+
+### Set up an SFTP account
+
+1. The institution (or you) creates a read-only SFTP account on the server that holds the export, and a key pair for it:
+   `ssh-keygen -t ed25519 -N "" -f lexvay-export` (an unencrypted OpenSSH key, ed25519 or RSA; the public half goes to the
+   account's authorized keys). Put the private key on the Lexvay host with permissions only the service can read, and point one
+   environment variable at it: `LEXVAY_ACADEMIC_KEY_NORTHFIELD=/etc/lexvay/keys/northfield`. The name must start with
+   `LEXVAY_ACADEMIC_KEY_`.
+2. Get the server's host key fingerprint from the institution, not from the connection you are about to trust:
+   `ssh-keyscan -t ed25519 files.example.edu | ssh-keygen -lf -` prints `SHA256:...`; compare it with what their administrator says.
+3. `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "SFTP", "scheduleMinutes": 1440, "host":
+   "files.example.edu", "port": 22, "user": "lexvay-export", "remoteDirectory": "/exports/lexvay", "hostKeyFingerprint":
+   "SHA256:...", "privateKeyEnv": "LEXVAY_ACADEMIC_KEY_NORTHFIELD"}`. The server's host key must be exactly the pinned one:
+   there is no trust on first use, and the check happens before the account name or the key is offered. A server that changes its
+   host key is a new source, with the new fingerprint.
+4. Allow the service's outbound connection to that host and port, and nothing more. The SFTP host is chosen by an administrator
+   of the tenant and is not checked against private address ranges, because a campus server is often on one, so restrict egress
+   at the network (security group or firewall) to the hosts the pilot uses.
+
+### Run and watch it
+
+Set `LEXVAY_ACADEMIC_ENABLED=true` to let the scheduler queue a sync for every active source that is due (every
+`scheduleMinutes`, after a failure too); without it nothing runs by itself. `POST /api/v1/academic-sources/{id}/sync` asks
+for one now, and `PUT /api/v1/academic-sources/{id}` with `{"active": false, "scheduleMinutes": 1440}` pauses or reschedules a
+source. `GET /api/v1/academic-sources` shows each source with its health (last attempt, last success, last error, failures in a
+row), its checkpoint (the last export applied) and when it is next due. `GET /api/v1/academic-sources/{id}/syncs` shows the
+reports, newest first: the export id and mode, counts of what was created, versioned, left as it was or skipped, the ids a full
+export no longer lists (`NOT_IN_LAST_FULL`; nothing is deleted for them), the withdrawals and any warnings.
+
+A sync applies an export completely or not at all, and moves the checkpoint in the same transaction as its last write. A failed
+sync keeps the checkpoint where it was, shows its reason in the health and the report, is audited as `ACADEMIC_SYNC_FAILED`, and
+is tried again at the next schedule. The reasons name ids, paths and counts, never text from a document:
+
+| Reason shown | What to do |
+|---|---|
+| `The path "manifest.json" does not exist` | The export has not been left yet |
+| `The manifest is for the source ...` | The export was written for another source; use the id shown for this one |
+| `does not follow schema 1: ...`, `suggests data about students` | The institution changes the export; nothing was read |
+| `does not match the SHA-256 in the manifest` | A file changed after the manifest was written, or is incomplete; write the manifest last |
+| `goes through a symbolic link`, `leaves the export` | A file is not a regular file inside the export directory |
+| `is not the pinned one`, `did not accept the login` | The host key changed or the key was revoked; confirm with the institution before changing the source |
+| `already exists in the program and was not brought in by this source` | A person added a course with that code; resolve it with the institution |
+| `needs a new version number` | A document changed under the same version |
 
 ## Health
 
