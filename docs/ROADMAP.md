@@ -611,6 +611,23 @@ false `EVIDENCE_FOUND`, the worst error (rule 4).
 5. **Docs:** decisions go in `docs/decisions/AC-2b.md`, progress in `docs/progress/AC-2b.md`. OPERATIONS covers
    "Assessing an exported program".
 
+### FIX-11 — A source that has never been read is not "Current" (backend and frontend; slot 5; Sonnet 5.5; no migration; D-661 to D-662)
+`SourceHealth.of` falls back to the source's `createdAt` when it has never had a successful read, so a new source
+whose first check failed shows a green "Current" next to "Could not fetch" (UX-1's Sources view). Health must describe
+what we have read, not how long the source has existed.
+1. HEALTHY requires `lastSuccessAt != null`. A source with no successful read is `STALE`, after the existing checks
+   for BLOCKED, UNREVIEWED, SUSPECT and FAILING. Remove the `createdAt` fallback and drop `createdAt` from `Facts` if
+   nothing else uses it.
+2. The overview's "Source stale" notice follows automatically. Check that the seeded demo stays coherent: its
+   Colorado source is `example.invalid`, so it will show stale. That is truthful; say so in D-661.
+3. On the Sources view, `STALE` with no successful read reads "Not read yet" (neutral); with a read it stays "Stale".
+   Use `lastSuccessAt`, or the field the list view already exposes. If none is exposed, add `lastSuccessAt` to
+   `RuleSourceView`.
+4. Tests:
+   - `SourceHealthTest`: never read and checked, never read and unchecked, read within and outside twice the interval.
+   - The overview stale flag for a never-read source.
+   - The frontend word table.
+
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
 a comparison against a strong generic baseline. `make eval` today is a scripted regression against a single golden file.
