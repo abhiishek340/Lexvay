@@ -1,4 +1,4 @@
-## AC-1b — A signed determination names its pathway (PR pending)
+## AC-1b — A signed determination names its pathway
 
 Work item AC-1b in `docs/ROADMAP.md`; decisions D-663 to D-670 in `docs/decisions/AC-1b.md`. Folded into `PROGRESS.md` by the
 orchestrator when the item merges.
@@ -35,8 +35,8 @@ pathway leaves ready-to-sign and opens a change), `PackageApiTest` and `PackageS
 
 ## Test results
 
-`make backend-test`: 1811 tests, 0 failures, BUILD SUCCESS. `make frontend-test`: 50 files, 417 tests passed. `LEXVAY_E2E_SLOT=8 make
-e2e`: 56 passed, 8 skipped (as before), exit 0. `IndexUsageTest` (perf group): passed; the sign-time guard's plan is in
+`make backend-test`: 1811 tests, 0 failures, BUILD SUCCESS. `make frontend-test`: 55 files, 456 tests passed (after rebasing on main).
+`LEXVAY_E2E_SLOT=8 make e2e`: 62 passed, 8 skipped (as before), exit 0. `IndexUsageTest` (perf group): passed; the sign-time guard's plan is in
 `backend/target/perf/sign-pathway-guard-plan.txt`.
 
 ## Reported to the orchestrator
