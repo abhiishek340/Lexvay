@@ -48,9 +48,9 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
           <div class="lx-field">
             <label for="acs-dropPath" class="lx-field-label">Folder</label>
             <input pInputText id="acs-dropPath" class="lx-mono-input" [ngModel]="f.dropPath" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('dropPath', $event)"
-                   [invalid]="!!p.dropPath" [attr.aria-describedby]="p.dropPath ? 'acs-dropPath-hint acs-dropPath-error' : 'acs-dropPath-hint'" placeholder="registrar/nightly"
+                   [invalid]="!!p.dropPath" [attr.aria-describedby]="p.dropPath ? 'acs-dropPath-hint acs-dropPath-error' : 'acs-dropPath-hint'"
                    spellcheck="false" autocomplete="off" [fluid]="true" />
-            <p class="lx-meta" id="acs-dropPath-hint">A folder under the server’s drop root.</p>
+            <p class="lx-meta" id="acs-dropPath-hint">A folder under the server’s drop root, such as registrar/nightly.</p>
             @if (p.dropPath; as e) { <p-message id="acs-dropPath-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
           </div>
         } @else {
@@ -79,7 +79,7 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
               <label for="acs-remoteDirectory" class="lx-field-label">Directory</label>
               <input pInputText id="acs-remoteDirectory" class="lx-mono-input" [ngModel]="f.remoteDirectory" [ngModelOptions]="{ standalone: true }"
                      (ngModelChange)="set('remoteDirectory', $event)" [invalid]="!!p.remoteDirectory" [attr.aria-describedby]="p.remoteDirectory ? 'acs-remoteDirectory-error' : null"
-                     placeholder="/exports" spellcheck="false" autocomplete="off" [fluid]="true" />
+                     spellcheck="false" autocomplete="off" [fluid]="true" />
               @if (p.remoteDirectory; as e) { <p-message id="acs-remoteDirectory-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
             </div>
           </div>
@@ -88,7 +88,7 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
             <input pInputText id="acs-hostKeyFingerprint" class="lx-mono-input" [ngModel]="f.hostKeyFingerprint" [ngModelOptions]="{ standalone: true }"
                    (ngModelChange)="set('hostKeyFingerprint', $event)" [invalid]="!!p.hostKeyFingerprint"
                    [attr.aria-describedby]="p.hostKeyFingerprint ? 'acs-fingerprint-hint acs-fingerprint-error' : 'acs-fingerprint-hint'"
-                   placeholder="SHA256:" spellcheck="false" autocomplete="off" [fluid]="true" />
+                   spellcheck="false" autocomplete="off" [fluid]="true" />
             <p class="lx-meta" id="acs-fingerprint-hint">Compare with <code class="lx-mono">ssh-keygen -l</code></p>
             @if (p.hostKeyFingerprint; as e) { <p-message id="acs-fingerprint-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
           </div>
@@ -97,8 +97,8 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
             <input pInputText id="acs-privateKeyEnv" class="lx-mono-input" [ngModel]="f.privateKeyEnv" [ngModelOptions]="{ standalone: true }"
                    (ngModelChange)="set('privateKeyEnv', $event)" [invalid]="!!p.privateKeyEnv"
                    [attr.aria-describedby]="p.privateKeyEnv ? 'acs-key-hint acs-privateKeyEnv-error' : 'acs-key-hint'"
-                   placeholder="LEXVAY_ACADEMIC_KEY_REGISTRAR" spellcheck="false" autocomplete="off" [fluid]="true" />
-            <p class="lx-meta" id="acs-key-hint">The server’s environment variable that holds the path of the private key file. The key stays on the server.</p>
+                   spellcheck="false" autocomplete="off" [fluid]="true" />
+            <p class="lx-meta" id="acs-key-hint">The server variable that points at the key file. The key stays there.</p>
             @if (p.privateKeyEnv; as e) { <p-message id="acs-privateKeyEnv-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
           </div>
         }

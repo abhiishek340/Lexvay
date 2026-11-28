@@ -2,10 +2,11 @@
   <header class="lx-page-header">
     <div>
       <h1>Academic sources</h1>
-      @if (sources()) { <p class="lx-meta">{{ meta() }}</p> }
+      @if (sources()?.length) { <p class="lx-meta">{{ meta() }}</p> }
     </div>
     <div class="lx-title-actions">
-      @if (actions().add) {
+      <!-- With no source yet, the empty state holds the one Add source. -->
+      @if (actions().add && sources()?.length) {
         <button pButton type="button" size="large" id="add-academic-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
       }
       <lx-help [terms]="help" />
@@ -20,7 +21,7 @@
       <div class="lx-empty-state">
         <p>No academic sources yet.</p>
         @if (actions().add) {
-          <button pButton type="button" severity="secondary" [outlined]="true" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+          <button pButton type="button" id="add-academic-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
         }
       </div>
     } @else {
@@ -42,7 +43,7 @@
             @let open = isOpen(s.id);
             <tr class="lx-academic-row" [class.lx-open]="open" [class.lx-added]="added() === s.id" [attr.data-testid]="'academic-source-' + s.id">
               <th scope="row" class="lx-source-label">
-                <button type="button" class="lx-disclose" [attr.aria-expanded]="open" [attr.aria-controls]="open ? 'academic-detail-' + s.id : null" (click)="toggle(s.id)">
+                <button type="button" class="lx-disclose" [id]="'academic-disclose-' + s.id" [attr.aria-expanded]="open" [attr.aria-controls]="open ? 'academic-detail-' + s.id : null" (click)="toggle(s.id)">
                   <ng-icon name="phosphorCaretDown" size="16" class="lx-caret" aria-hidden="true" />
                   <span class="lx-label-text">{{ s.label }}</span>
                 </button>
@@ -137,7 +138,7 @@
                                     </span>
                                     @if (y.report.counts; as c) {
                                       <span class="lx-sync-counts" data-testid="sync-counts">
-                                        @for (part of counts(c); track $index; let last = $last) {<span>{{ part }}</span>@if (!last) {<span class="lx-muted" aria-hidden="true"> · </span>}}
+                                        @for (part of counts(c); track $index; let first = $first, last = $last) {<span [class.lx-part]="!first">{{ part }}@if (!last) {&nbsp;<span class="lx-muted" aria-hidden="true">·</span>}</span>@if (!last) { {{ ' ' }}}}
                                       </span>
                                     }
                                     @if (y.report.warnings?.length) {

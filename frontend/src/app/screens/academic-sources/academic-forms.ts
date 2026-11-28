@@ -61,10 +61,10 @@ export function academicProblems(form: AcademicSourceForm): AcademicProblems {
   const user = form.user.trim();
   if (!USER.test(user)) { problems.user = user ? 'Use letters, digits, dots, dashes and underscores.' : 'Enter the user name.'; }
   const directory = form.remoteDirectory.trim();
-  if (!directory.startsWith('/') || directory.length > 500 || !relativePathOk(directory.slice(1))) { problems.remoteDirectory = 'Enter the directory as an absolute path, such as /exports/catalog.'; }
+  if (!directory.startsWith('/') || directory.length > 500 || !relativePathOk(directory.slice(1))) { problems.remoteDirectory = 'Enter an absolute path, such as /exports/catalog.'; }
   const fingerprint = fingerprintProblem(form.hostKeyFingerprint);
   if (fingerprint) { problems.hostKeyFingerprint = fingerprint; }
-  if (!KEY_ENV.test(form.privateKeyEnv.trim())) { problems.privateKeyEnv = 'Enter the name of the variable, LEXVAY_ACADEMIC_KEY_ and capitals, digits or underscores.'; }
+  if (!KEY_ENV.test(form.privateKeyEnv.trim())) { problems.privateKeyEnv = 'Use LEXVAY_ACADEMIC_KEY_ followed by capitals, digits or underscores.'; }
   return problems;
 }
 

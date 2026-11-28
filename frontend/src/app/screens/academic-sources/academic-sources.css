@@ -23,7 +23,7 @@
  * shows its mark and word where the export would be, and its reason behind a disclosure.
  */
 .lx-sync {
-  display: grid; grid-template-columns: 8.5rem minmax(0, 13rem) minmax(0, 1fr); align-items: baseline; gap: 4px 16px;
+  display: grid; grid-template-columns: 8.5rem minmax(0, 12rem) minmax(0, 1fr); align-items: baseline; gap: 4px 16px;
   padding: 8px 0; border-bottom: 1px solid var(--p-lx-line); font-size: 13px; line-height: 20px;
 }
 .lx-sync-time { color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -31,6 +31,10 @@
 .lx-sync-export .lx-mono { line-height: 20px; overflow-wrap: anywhere; }
 .lx-sync-mode { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
 .lx-sync-counts { min-width: 0; font-variant-numeric: tabular-nums; }
+/* A line breaks only after a part's dot, never inside "0 unchanged". */
+.lx-part { white-space: nowrap; }
+/* From 1024 px, where the two sit side by side, the syncs carry more than the definition list and take the wider share. */
+@media (min-width: 1024px) { .lx-detail-columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
 .lx-sync-more { grid-column: 3; }
 .lx-warnings { margin: 8px 0 0; padding: 8px 12px 8px 28px; background: var(--p-lx-sunken); }
 
@@ -55,8 +59,8 @@
   .lx-attempt { grid-area: attempt; }
   .lx-success { grid-area: success; text-align: right; }
   .lx-kind, .lx-schedule, .lx-attempt, .lx-success { font-size: 13px; color: var(--p-lx-ink-2); }
-  .lx-attempt::before { content: 'Attempt '; }
-  .lx-success::before { content: 'Success '; }
+  .lx-attempt::before { content: 'Last attempt · '; }
+  .lx-success::before { content: 'Last success · '; }
   .lx-detail-row { display: block; border-bottom: 1px solid var(--p-lx-line); }
   .lx-detail-row > td { display: block; padding: 0 0 16px 24px; border: 0; }
   .lx-sync { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'export time' 'counts counts'; }

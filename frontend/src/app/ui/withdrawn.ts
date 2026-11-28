@@ -22,8 +22,9 @@ export function withdrawnText(withdrawal: Withdrawal): string {
   template: `<lx-mark-shape class="lx-mark" shape="open-square" /><span>{{ text() }}</span>`,
   host: { 'data-testid': 'withdrawn' },
   styles: `
-    :host { display: inline-flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--p-lx-ink-2); }
-    .lx-mark { align-self: center; color: var(--p-lx-ink-2); }
+    :host { display: inline-flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--p-lx-ink-2); }
+    /* On the first line however the words wrap: 5 px down centres the 10 px mark on a 20 px line. */
+    .lx-mark { margin-top: 5px; color: var(--p-lx-ink-2); }
   `,
 })
 export class Withdrawn {

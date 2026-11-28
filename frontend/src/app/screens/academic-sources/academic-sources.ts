@@ -175,11 +175,15 @@ export class AcademicSources {
     requestAnimationFrame(() => document.getElementById('add-academic-source')?.focus());
   }
 
+  /** The new source fades in and takes the focus, so Sync now is one key press away. */
   async sourceAdded(id: string): Promise<void> {
     await this.load();
     const source = this.sources()?.find((s) => s.id === id);
     this.added.set(id);
-    if (source) { this.say(`${source.label} added. Nothing is read until it syncs.`, true); }
+    if (source) {
+      this.say(`${source.label} added. Nothing is read until it syncs.`, true);
+      requestAnimationFrame(() => document.getElementById(`academic-disclose-${id}`)?.focus());
+    }
   }
 
   /** "Still syncing": read the list again, and stop saying so once the attempt is there. */
