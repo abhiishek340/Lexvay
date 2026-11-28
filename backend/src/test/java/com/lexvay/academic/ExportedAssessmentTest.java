@@ -162,11 +162,17 @@ class ExportedAssessmentTest extends AbstractAcademicTest {
         assertThat(signed).hasStatus(201);
         String snapshot = determinations(program);
 
-        withdraw("C2", "D1", "G1", "P1");
+        withdraw("C2", "D1", "P1");
 
         assertThat(determinations(program)).isEqualTo(snapshot);
         assertThat(fx.read(mvc.get().uri("/api/v1/programs/" + program + "/determinations").with(user(t.reviewer())).exchange()).get(0)
                 .get("status").asString()).isEqualTo("SIGNED");
+
+        // Retiring a group reopens the program's determinations (AC-1b), and the export retires the group it withdraws
+        // (D-655): the status moves and nothing the determination names does.
+        withdraw("G1");
+
+        assertThat(determinations(program)).isEqualTo(snapshot.replace("\"status\":\"SIGNED\"", "\"status\":\"REOPENED\""));
     }
 
     private String determinations(UUID program) {

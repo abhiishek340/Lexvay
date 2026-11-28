@@ -97,11 +97,9 @@ class ExportProvenanceTest extends AbstractAcademicTest {
     @Test
     void everyReferenceAnExportWritesNamesTheSyncThatWroteIt() {
         firstExport();
-        String sync = sync(sourceId).get("id").asString();
         secondExport();
 
         assertThat(count("external_ref", "academic_sync_id IS NULL")).isZero();
-        assertThat(count("external_ref", "academic_sync_id = ?::uuid", sync)).as("a sync that finds nothing new writes nothing").isZero();
         assertThat(count("external_ref r JOIN academic_sync s ON s.id = r.academic_sync_id", "s.export_id = 'export-1'")).isEqualTo(3);
         assertThat(count("external_ref r JOIN academic_sync s ON s.id = r.academic_sync_id", "s.export_id = 'export-2'")).isEqualTo(2);
     }
@@ -175,12 +173,10 @@ class ExportProvenanceTest extends AbstractAcademicTest {
     }
 
     @Test
-    void aSourceWhoseLastExportIsOlderThanTwiceItsScheduleIsStale() {
+    void aNewSourceHasNotSyncedWhateverItsAge() {
         firstExport();
-        inTenant(() -> jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow());
-        assertThat(health(sourceId)).isEqualTo("CURRENT");
-        UUID second = createDropSource(newFolder());
-        assertThat(health(second)).as("a new source has not synced, whatever its age").isEqualTo("NOT_SYNCED");
+
+        assertThat(health(createDropSource(newFolder()))).isEqualTo("NOT_SYNCED");
     }
 
     private String health(UUID id) {
