@@ -32,7 +32,7 @@
         <label for="rv-effectiveFrom" class="lx-field-label">Effective date</label>
         <p-datepicker inputId="rv-effectiveFrom" [ngModel]="f.effectiveFrom" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('effectiveFrom', $event)"
                       dataType="string" dateFormat="yy-mm-dd" placeholder="yyyy-mm-dd" [invalid]="!!p.effectiveFrom" appendTo="body" [fluid]="true"
-                      />
+                      (keydown.escape)="keepOpenWhenEscapeWasTaken($event)" />
         @if (p.effectiveFrom; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
       </div>
     </div>
