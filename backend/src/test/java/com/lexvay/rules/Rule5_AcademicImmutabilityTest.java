@@ -47,7 +47,8 @@ class Rule5_AcademicImmutabilityTest extends AbstractDatabaseTest {
                     .param("t", tenant.tenantId()).param("s", sourceId).param("e", UUID.randomUUID()).update();
             jdbc.sql("INSERT INTO academic_tombstone (tenant_id, source_id, kind, external_id, entity_id, export_id) VALUES (:t, :s, 'PROGRAM', 'P1', :e, 'x')")
                     .param("t", tenant.tenantId()).param("s", sourceId).param("e", UUID.randomUUID()).update();
-            syncId = syncs.insert(tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL",
+            syncId = UUID.randomUUID();
+            syncs.insert(syncId, tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL",
                     OffsetDateTime.now(), OffsetDateTime.now(), null, Map.of());
         });
     }
@@ -103,9 +104,9 @@ class Rule5_AcademicImmutabilityTest extends AbstractDatabaseTest {
     @Test
     void aSyncThatFailedNeedsItsReasonAndOneThatCompletedHasNone() {
         TenantContext.runAs(tenant.tenantId(), () -> {
-            assertThatThrownBy(() -> syncs.insert(tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.FAILED, null, null, null,
+            assertThatThrownBy(() -> syncs.insert(UUID.randomUUID(), tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.FAILED, null, null, null,
                     OffsetDateTime.now(), null, Map.of())).hasMessageContaining("academic_sync_error_iff_failed");
-            assertThatThrownBy(() -> syncs.insert(tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL",
+            assertThatThrownBy(() -> syncs.insert(UUID.randomUUID(), tenant.tenantId(), sourceId, UUID.randomUUID(), AcademicSync.Status.COMPLETED, "x", "FULL",
                     OffsetDateTime.now(), OffsetDateTime.now(), "an error", Map.of())).hasMessageContaining("academic_sync_error_iff_failed");
             return null;
         });

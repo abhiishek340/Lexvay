@@ -3,6 +3,7 @@ package com.lexvay.academic;
 import com.lexvay.common.ConflictException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.program.CourseRepository;
+import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,8 +34,9 @@ class ExportApplier {
         this.withdrawals = withdrawals;
     }
 
-    SyncReport apply(AcademicSource source, ExportManifest manifest, ExportSession export) {
-        SyncRun run = new SyncRun(source, manifest, new SyncRefs(refs, TenantContext.require(), source.id()), courses);
+    /** {@code syncId} is the id the sync's report is recorded under; every reference the export creates names it (AC-2c). */
+    SyncReport apply(AcademicSource source, ExportManifest manifest, ExportSession export, UUID syncId) {
+        SyncRun run = new SyncRun(source, manifest, new SyncRefs(refs, TenantContext.require(), source.id(), syncId), courses);
         try {
             programs.apply(run);
             courseApplier.apply(run);

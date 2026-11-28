@@ -3,11 +3,11 @@ package com.lexvay.academic;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +19,6 @@ public class AcademicSourceRepository {
             s.id, s.label, s.kind, s.program_scope, s.schedule_minutes, s.active, s.drop_path, s.sftp_host, s.sftp_port,
             s.sftp_user, s.sftp_directory, s.host_key_fingerprint, s.private_key_env, s.last_attempt_at, s.last_success_at,
             s.last_error, s.consecutive_failures, s.checkpoint_export_id, s.checkpoint_generated_at, s.next_sync_at, s.created_at""";
-
-    private static final RowMapper<AcademicSource> SOURCE = AcademicSourceRepository::map;
 
     /**
      * Queues one SYNC_ACADEMIC_SOURCE job for every source the {@code %s} predicate selects, unless one is already QUEUED
@@ -40,9 +38,11 @@ public class AcademicSourceRepository {
     public static final String DUE = "s.active AND s.next_sync_at <= now()";
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    public AcademicSourceRepository(JdbcClient jdbc) {
+    public AcademicSourceRepository(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     public void insert(UUID id, UUID tenantId, String label, AcademicSourceKind kind, List<String> programScope, int scheduleMinutes,
@@ -61,11 +61,11 @@ public class AcademicSourceRepository {
     }
 
     public Optional<AcademicSource> findById(UUID id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM academic_source s WHERE s.id = :id").param("id", id).query(SOURCE).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM academic_source s WHERE s.id = :id").param("id", id).query(this::map).optional();
     }
 
     public List<AcademicSource> list() {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM academic_source s ORDER BY s.label, s.created_at, s.id").query(SOURCE).list();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM academic_source s ORDER BY s.label, s.created_at, s.id").query(this::map).list();
     }
 
     public boolean updateOperation(UUID id, boolean active, int scheduleMinutes) {
@@ -116,7 +116,7 @@ public class AcademicSourceRepository {
         return jdbc.sql(ENQUEUE.formatted(DUE)).param("createdBy", null).query(UUID.class).list().size();
     }
 
-    private static AcademicSource map(ResultSet rs, int row) throws SQLException {
+    private AcademicSource map(ResultSet rs, int row) throws SQLException {
         Array scope = rs.getArray("program_scope");
         AcademicSourceKind kind = AcademicSourceKind.valueOf(rs.getString("kind"));
         String exportId = rs.getString("checkpoint_export_id");
@@ -125,9 +125,17 @@ public class AcademicSourceRepository {
                 new AcademicSource.Connection(rs.getString("drop_path"), rs.getString("sftp_host"), rs.getObject("sftp_port", Integer.class),
                         rs.getString("sftp_user"), rs.getString("sftp_directory"), rs.getString("host_key_fingerprint"),
                         rs.getString("private_key_env")),
-                new AcademicSource.Health(rs.getObject("last_attempt_at", OffsetDateTime.class),
-                        rs.getObject("last_success_at", OffsetDateTime.class), rs.getString("last_error"), rs.getInt("consecutive_failures")),
+                health(rs),
                 exportId == null ? null : new AcademicSource.Checkpoint(exportId, rs.getObject("checkpoint_generated_at", OffsetDateTime.class)),
                 rs.getObject("next_sync_at", OffsetDateTime.class), rs.getObject("created_at", OffsetDateTime.class));
+    }
+
+    private AcademicSource.Health health(ResultSet rs) throws SQLException {
+        OffsetDateTime lastSuccessAt = rs.getObject("last_success_at", OffsetDateTime.class);
+        int failures = rs.getInt("consecutive_failures");
+        AcademicSourceHealth status = AcademicSourceHealth.of(
+                new AcademicSourceHealth.Facts(failures, lastSuccessAt, rs.getInt("schedule_minutes")), OffsetDateTime.now(clock));
+        return new AcademicSource.Health(rs.getObject("last_attempt_at", OffsetDateTime.class), lastSuccessAt, rs.getString("last_error"),
+                failures, status);
     }
 }

@@ -1,6 +1,7 @@
 package com.lexvay.pathway;
 
 import com.lexvay.program.CreditUnit;
+import com.lexvay.program.Withdrawal;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -17,8 +18,11 @@ public record PathwayView(UUID programId, String catalogYear, List<Group> groups
                         PathwayGroup.Citation citation, List<Member> members) {
     }
 
-    /** {@code onEveryPath} and {@code onSomePath}: whether the course alone is on every valid path, and on some valid path. */
+    /**
+     * {@code onEveryPath} and {@code onSomePath}: whether the course alone is on every valid path, and on some valid path.
+     * {@code withdrawn} is set when an academic export withdrew the course (AC-2c).
+     */
     public record Member(UUID courseId, String code, String title, BigDecimal credits, CreditUnit creditUnit,
-                         Tri onEveryPath, Tri onSomePath) {
+                         Tri onEveryPath, Tri onSomePath, Withdrawal withdrawn) {
     }
 }

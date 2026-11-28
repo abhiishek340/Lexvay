@@ -87,7 +87,10 @@ async function syncNow(page: Page, exportId: string): Promise<Locator> {
 async function openSetupStep(page: Page, id: string, step: string): Promise<void> {
   await page.goto(`/programs/${id}/setup`);
   await expect(page.getByRole('heading', { level: 1, name: 'Program setup' })).toBeVisible();
+  // Setup opens the first step with work left once the program has loaded; choose the step after that, or it is moved.
+  await expect(page.getByRole('button', { name: /^3\. Courses, (?!None yet)/ })).toBeVisible();
   await page.getByRole('button', { name: new RegExp(`^\\d\\. ${step},`) }).click();
+  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible();
 }
 
 /** Presses Tab until `target` has the focus, as a keyboard user would reach it. */
@@ -323,4 +326,77 @@ test('a third export withdraws the program: setup and the overview say so and of
   await signInAs(page, PRIYA);
   await openSetupStep(page, id, 'Courses');
   await expect(page.getByRole('table', { name: 'Courses' }).getByRole('row').filter({ hasText: 'COUN 600' })).toBeVisible();
+});
+
+/** The open dialog's footer starts where its body ends: the buttons never lie over a field, however short the window. */
+async function expectFooterClear(page: Page, dialog: Locator, name: string): Promise<void> {
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => dialog.evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+  // Measured once the dialog has stopped scaling in (its enter motion).
+  await expect.poll(async () => {
+    const body = (await dialog.locator('.p-dialog-content').boundingBox())!;
+    const footer = (await dialog.locator('.p-dialog-footer').boundingBox())!;
+    return footer.y - (body.y + body.height);
+  }, { message: `${name}: the footer starts below the body` }).toBeGreaterThanOrEqual(-0.5);
+  if (!SCREENSHOTS) { return; }
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(600);
+    await expect(dialog).toBeVisible();
+    await page.screenshot({ path: `../docs/screens/ux-2/dialog-${name}-400-${theme}.png` });
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+}
+
+test('every form dialog keeps its footer under its body at 400 px', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 860 });
+  await signInAs(page, ADMIN);
+  const programs = await (await page.request.get('/api/v1/programs')).json() as { id: string; name: string }[];
+  const seeded = programs.find((p) => p.name === 'M.S. Clinical Mental Health Counseling')!.id;
+
+  // Academic sources, SFTP, with every field's message showing: the tallest form.
+  await page.goto('/academic-sources');
+  await page.getByRole('button', { name: 'Add source' }).first().click();
+  const academic = page.getByRole('dialog', { name: 'Add source' });
+  await academic.getByRole('button', { name: 'SFTP' }).click();
+  await academic.getByRole('button', { name: 'Add source' }).click();
+  await expectFooterClear(page, academic, 'add-academic-sftp');
+  await page.keyboard.press('Escape');
+
+  // Rule sources (UX-1): Add source with its messages, then Edit governance.
+  await page.goto(`/programs/${seeded}/rules/sources`);
+  await page.getByRole('button', { name: 'Add source' }).first().click();
+  const rule = page.getByRole('dialog', { name: 'Add source' });
+  await rule.getByRole('button', { name: 'Add source' }).click();
+  await expectFooterClear(page, rule, 'add-rule-source');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Demo rule source - Colorado (fictional)' }).click();
+  await page.getByRole('button', { name: 'Edit governance' }).click();
+  await expectFooterClear(page, page.getByRole('dialog', { name: /^Governance of / }), 'governance');
+  await page.keyboard.press('Escape');
+
+  // Rules: New rule version, and Record status on a version.
+  const versions = await (await page.request.get('/api/v1/rule-versions')).json() as { id: string }[];
+  // On a version's own address, so the list's first selection does not move the screen under the open dialog.
+  await page.goto(`/programs/${seeded}/rules/${versions[0].id}`);
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'New rule version' }).click();
+  await expectFooterClear(page, page.getByRole('dialog', { name: 'New rule version' }), 'new-rule-version');
+  await page.keyboard.press('Escape');
+  await signInAs(page, PRIYA); // A reviewer records a legal status.
+  await page.goto(`/programs/${seeded}/rules/${versions[0].id}`);
+  await page.getByRole('button', { name: 'Record status' }).click();
+  await expectFooterClear(page, page.getByRole('dialog', { name: 'Record status' }), 'record-status');
+  await page.keyboard.press('Escape');
+
+  // Program setup: Add course and New catalog year.
+  await signInAs(page, ADMIN);
+  await openSetupStep(page, seeded, 'Courses');
+  await page.getByRole('button', { name: 'Add course' }).click();
+  await expectFooterClear(page, page.getByRole('dialog', { name: 'Add course' }), 'add-course');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^New catalog year for / }).first().click();
+  await expectFooterClear(page, page.getByRole('dialog', { name: 'New catalog year' }), 'new-catalog-year');
+  await page.keyboard.press('Escape');
 });

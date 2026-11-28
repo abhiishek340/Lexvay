@@ -17,7 +17,7 @@
 .lx-switch label { font-size: 13px; line-height: 20px; }
 .lx-version-course { font-weight: 500; }
 
-/* Courses: a table of 40 px rows; the code in tabular figures, the status a Label, one text action. */
+/* Courses: a table of 40 px rows; the code in tabular figures, required or elective as a plain word in ink-2, one text action. */
 .lx-courses .lx-code { margin-right: 0; white-space: nowrap; }
 /* A record an export withdrew keeps its row; the line under its name says so, and the row grows to hold it. */
 .lx-row-note { display: flex; padding-bottom: 8px; }

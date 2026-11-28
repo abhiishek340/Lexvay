@@ -66,8 +66,9 @@ public class SyncAcademicSourceHandler implements JobHandler {
                 return;
             }
             requireNotOlderThanCheckpoint(source, manifest);
-            SyncReport report = applier.apply(source, manifest, export);
-            UUID syncId = syncs.insert(TenantContext.require(), source.id(), job.id(), AcademicSync.Status.COMPLETED, manifest.exportId(),
+            UUID syncId = UUID.randomUUID();
+            SyncReport report = applier.apply(source, manifest, export, syncId);
+            syncs.insert(syncId, TenantContext.require(), source.id(), job.id(), AcademicSync.Status.COMPLETED, manifest.exportId(),
                     manifest.mode().name(), manifest.generatedAt(), started(job), null, report.toMap());
             sources.recordSuccess(source.id(), new AcademicSource.Checkpoint(manifest.exportId(), manifest.generatedAt()));
             Map<String, Object> detail = new LinkedHashMap<>();
@@ -83,7 +84,7 @@ public class SyncAcademicSourceHandler implements JobHandler {
     @Override
     public void onFailed(Job job) {
         String error = truncated(jobs.findById(job.id()).map(Job::error).orElse("The sync failed"));
-        syncs.insert(TenantContext.require(), job.entityId(), job.id(), AcademicSync.Status.FAILED, null, null, null, started(job), error, Map.of());
+        syncs.insert(UUID.randomUUID(), TenantContext.require(), job.entityId(), job.id(), AcademicSync.Status.FAILED, null, null, null, started(job), error, Map.of());
         sources.recordFailure(job.entityId(), error);
         audit.recordAs(null, "ACADEMIC_SYNC_FAILED", "academic_source", job.entityId(), Map.of("jobId", job.id().toString(), "reason", error));
     }

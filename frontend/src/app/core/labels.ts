@@ -65,10 +65,13 @@ export const LEGAL_STATUS_LABEL: Record<LegalStatus, string> = {
   UNKNOWN: 'Status not recorded',
 };
 
-/** "CLINICAL_MENTAL_HEALTH_COUNSELING" becomes "Clinical mental health counseling license". */
+/**
+ * "CLINICAL_MENTAL_HEALTH_COUNSELING" becomes "Clinical mental health counseling license". A license type already named
+ * in words that end in "license" (as an export may name it, AC-2) keeps its own last word.
+ */
 export function licenseLabel(program: { licenseType: string }): string {
   const words = humanize(program.licenseType);
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)} license`;
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}${/\blicen[cs]e$/.test(words) ? '' : ' license'}`;
 }
 
 /** "COURSE_VERSION" and "courseVersion" both become "course version". */

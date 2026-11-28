@@ -18,7 +18,9 @@ public record AcademicSource(UUID id, String label, AcademicSourceKind kind, Lis
                              String hostKeyFingerprint, String privateKeyEnv) {
     }
 
-    public record Health(OffsetDateTime lastAttemptAt, OffsetDateTime lastSuccessAt, String lastError, int consecutiveFailures) {
+    /** The facts of the last attempts, and the {@code status} computed from them when the source is read (AC-2c). */
+    public record Health(OffsetDateTime lastAttemptAt, OffsetDateTime lastSuccessAt, String lastError, int consecutiveFailures,
+                         AcademicSourceHealth status) {
     }
 
     public record Checkpoint(String exportId, OffsetDateTime generatedAt) {

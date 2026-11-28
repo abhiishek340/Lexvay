@@ -11,7 +11,6 @@ import { Course } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { currentVersion, groupRule, memberCodes, minimumCreditsLabel } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
-import { Label } from '../../ui/label';
 import { Withdrawn } from '../../ui/withdrawn';
 
 interface CourseRow { course: Course; catalogYear: string; required: boolean; versions: number }
@@ -24,7 +23,7 @@ interface VersionForm { catalogYear: string; required: boolean }
  */
 @Component({
   selector: 'lx-setup-courses',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Skeleton, Label, ToggleSwitch, Withdrawn],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Skeleton, ToggleSwitch, Withdrawn],
   templateUrl: './courses-step.html',
   styleUrl: './steps.css',
 })

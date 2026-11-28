@@ -3674,3 +3674,123 @@ Results (run on this machine, 2026-11-28):
   are a 409 and never a new version.
 - No screen yet; the API is what a later UX item builds on.
 - The migration is V033: RG-3 (V030), AC-2b (V031) and AC-1b (V032) merge first, as the orchestrator decided.
+
+# FIX-12 progress (PR #76)
+
+## Done
+- `frontend/playwright.config.ts`: `reuseExistingServer` is false unless `LEXVAY_E2E_REUSE_SERVER=1`; the dev server gets
+  `CI=1`, which makes the Angular CLI skip its persistent cache (D-685, D-686).
+- `scripts/e2e.sh`: keeps Playwright's exit status and, on failure, names the slot, the web and backend ports and how to
+  find the owner of a busy port.
+- `scripts/lib/e2e-isolation-test.sh`, run by `make test-scripts`: the config's reuse and `CI` settings, and a leftover
+  HTTP server on the web port failing the run with "is already used" before any test executes.
+- `CLAUDE.md`: one note on `LEXVAY_E2E_REUSE_SERVER` and the cache-free dev server.
+- `frontend/e2e/rules.spec.ts`: Tab instead of Escape after typing the effective date (D-687).
+
+## Evidence
+- Leftover server, old setup: with the old config and an HTTP server on the web port, Playwright reused it and started
+  running specs against it (the run had to be stopped by hand). New setup: it fails at once with "is already used".
+- Stale cache, old setup: not reproduced. A warm cache from an older commit's sources, then main's sources, served the
+  same application strings as a cache-free run; a same-size edit with the modification time restored and a no-op edit
+  while serving were also built correctly. What was found: in a git worktree the compiler cache is the main checkout's
+  (`<main>/frontend/.angular/cache/22.3.0/frontend/dev-server/.tsbuildinfo`), shared by all checkouts and the owner's
+  preview; running `ng serve` in a worktree changed its modification time, and running it with `CI=1` did not.
+- New setup on the same sequence: no cache file is read or written (modification times unchanged), so no stale state can
+  be built.
+- Cost: the dev server loads dependencies unbundled (no Vite prebundle). Full suite on slot 8: 63 passed, 8 skipped,
+  5.8 minutes, with the Tab change; two tests in `rules.spec.ts` failed without it.
+
+## Tests
+`make test-scripts` exit 0, `make frontend-test` exit 0 (55 files, 458 tests), `LEXVAY_E2E_SLOT=8 make e2e` exit 0
+(63 passed, 8 skipped), all run on the branch after merging origin/main.
+
+## Remaining unknowns
+- The shared compiler cache can still go stale for `ng serve` and `ng test` run by hand in a worktree; this item covers
+  end-to-end runs only.
+- The date picker's Escape behaviour before the calendar opens (D-687) is unchanged for people.
+
+## AC-2c — Export provenance and academic source health in the API (PR #77)
+
+Branch `ac-export-provenance`, migration V034, decisions D-679 to D-684 in `docs/decisions/AC-2c.md`. Folded into `PROGRESS.md`
+by the orchestrator when the item merges.
+
+## Built
+
+- **V034**: `external_ref.academic_sync_id` (nullable, deferred foreign key) and `external_ref_entity_idx (tenant_id, kind, entity_id, seq)`.
+- **Provenance**: every reference an export writes names its sync; `origin: { sourceId, sourceLabel, exportId | null } | null` on the
+  program list and view, the course list, the program document list and the document view, read in the view's own statement.
+- **Pathway member**: `withdrawn: { exportId, at } | null` on `PathwayView.Member`, from the statement that already read the tombstone.
+- **Health**: `AcademicSourceHealth` (`CURRENT`, `NOT_SYNCED`, `STALE`, `FAILING`) computed when a source is read and returned as `health.status`.
+- **Not in this PR**: the frontend part (items 3 and 4 on the screens), which waits for UX-2 to merge.
+
+## Tests added or changed
+
+`AcademicSourceHealthTest`, `ExportProvenanceTest`, `IndexUsageTest` and `PerfSeed` (origins), `Rule5_AcademicImmutabilityTest`, `Rule7_AcademicIsolationTest` and `DropFolderConnectorTest` (new signatures).
+
+## UX-2 — Academic sources and exported programs in v3 (PR #75)
+
+Branch `ux-academic`, no migration, decisions D-671 to D-678 in `docs/decisions/UX-2.md`. Folded into `PROGRESS.md` by the
+orchestrator when the item merges. No backend change.
+
+## Built
+
+- **Academic sources** (`/academic-sources`, Workspace, after People, its own lazy chunk; every role reads it). One
+  `GET /academic-sources` as a hairline table: label, kind (SFTP host in Plex Mono), schedule or Paused, last attempt and last
+  success as relative time with the absolute time in a `title`, health as a mark and a word (D-672). An open row reads
+  `GET /academic-sources/{id}/syncs` once and lists the last 20 syncs, newest first: export id, mode, checkpoint, what each created,
+  left unchanged and withdrew, a failed sync's reason and an applied sync's warnings behind `<details>` (D-675).
+- **Administrator actions**, hidden for every other role: Sync now (one screen-wide poller every 2 s, at most 60 s, then "Still
+  syncing" with Refresh), Pause and Resume (optimistic, put back with the server's reason), and Add source, a dialog for a drop
+  folder or an SFTP account with the pinned fingerprint and the server-side key reference; no key is entered or sent (D-676).
+- **Program setup**: withdrawn courses and documents keep their rows with "Withdrawn by export <id> on <date>" and leave the counts
+  and the readiness checks; a withdrawn program says so at the top and Run assessment is not offered, with the reason in words
+  (D-677). Readiness lists the target states and lets an administrator add one, add-only, with the reason removal is not
+  available; a program without target states is blocked with "No target states yet" (D-678).
+- **Overview**: a withdrawn program's notice under the title and no Run assessment.
+- **Shared in `ui/`** (D-673): `relative-time.ts`, `pending.ts`, `disclosure.css`, `form-dialog.css` (moved from `screens/rules`),
+  `withdrawn.ts`. UX-1's Sources view uses them, unchanged in behaviour and look.
+- **Docs**: DESIGN.md's screen list has "Academic sources"; this file and the decisions.
+
+## Bundle
+
+The initial bundle grows by 495 bytes (141 gzipped) against main: the rail entry, its route, the `ArrowLineDown` icon and the
+`licenseLabel` fix. The screen is its own
+chunk (`academic-sources-routes`, 42.7 kB, 11.0 kB gzipped). The target-state call lives in `core/program-states-api.ts`, loaded
+with program setup.
+
+## Tests added or changed
+
+- Unit: `academic-view.spec.ts` (health table, shapes, schedule and next sync words, sync count formatting, role gating, the
+  poller's marker, the outcome sentence), `academic-forms.spec.ts` (fingerprint validation, drop folder and SFTP rules, the request
+  never carries a key, refusals beside their field), `withdrawn.spec.ts` (the withdrawn line, UTC day), `relative-time.spec.ts`,
+  `setup-model.spec.ts` (no target states, withdrawals left out of readiness and the first step, addable states),
+  `overview-view.spec.ts` (no run for a withdrawn program), `navigation.spec.ts` and `commands.spec.ts` (the new entry),
+  `icons.spec.ts` (the new chunk's icons). Fixtures that build programs, courses and documents name `withdrawn`.
+- End to end, `e2e/academic.spec.ts` (its own project, last), axe on every view at zero serious or critical in both themes: an
+  administrator adds a drop folder for the fictional sample export and syncs it (created counts); the history; the exported program
+  gets a target state and the audit trail records it; a second export withdraws COUN 650 and setup says so on that course; a
+  reviewer sees no administrator control; keyboard-only operation; 400 px in the dark theme; a third export withdraws the program
+  and setup and the overview say so with no run. `people.spec.ts` and `shell.spec.ts` expect the new entry behind More at 400 px.
+- `scripts/e2e.sh` sets `LEXVAY_ACADEMIC_DROP_ROOT` to a folder under the stack's temporary file store.
+
+## Screenshots
+
+`docs/screens/ux-2/`, light and dark at 1440 and 400 px: `empty`, `add-sftp`, `add-drop-folder`, `sources`, `setup-readiness`,
+`setup-withdrawn-course`, `overview-withdrawn`, `setup-withdrawn-program`; and every form dialog at 400 px in both themes:
+`dialog-add-academic-sftp`, `dialog-add-rule-source`, `dialog-governance`, `dialog-new-rule-version`, `dialog-record-status`,
+`dialog-add-course`, `dialog-new-catalog-year`.
+
+## Departures from the spec
+
+- Provenance ("From <source label>, export <id>") is not built: the API does not say where a record came from. Deferred to AC-2c
+  by the orchestrator (D-671).
+- Health ignores the pause (D-672): a paused source's data ages like any other's.
+
+## Review fixes
+
+- Setup's Courses table says "Required" and "Elective" as plain words in `ink-2`, no longer as bordered Labels (older than UX-2).
+- `licenseLabel` no longer says "license license" for a type that already ends in the word (older than UX-2).
+- Every dialog's footer sits under a hairline, below a body that scrolls on its own; `academic.spec.ts` measures it at 400 px for
+  every form dialog, UX-1's included.
+- "Not synced yet" and "Stale" take the rule sources' quiet dashed ring, the same mark and tone as FIX-11's "Not read yet";
+  DESIGN.md's mark table has one row for "never read".

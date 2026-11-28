@@ -80,14 +80,14 @@ public final class PathwayCoverage {
         List<PathwayGroup> available = new ArrayList<>();
         List<String> reasons = new ArrayList<>();
         for (PathwayGroup group : groups) {
-            List<PathwayGroup.Member> remaining = group.members().stream().filter(m -> !m.withdrawn()).toList();
-            group.members().stream().filter(PathwayGroup.Member::withdrawn).forEach(m -> gone.add(m.courseId()));
+            List<PathwayGroup.Member> remaining = group.members().stream().filter(m -> m.withdrawn() == null).toList();
+            group.members().stream().filter(m -> m.withdrawn() != null).forEach(m -> gone.add(m.courseId()));
             PathwayGroup effective = new PathwayGroup(group.id(), group.label(), group.kind(), group.minCount(), group.minCredits(),
                     remaining, group.citation());
             available.add(effective);
             if (remaining.size() < group.members().size() && satisfiable(effective).value() == Tri.FALSE) {
                 reasons.add(group.label() + ": "
-                        + group.members().stream().filter(PathwayGroup.Member::withdrawn).map(PathwayGroup.Member::code).collect(Collectors.joining(", "))
+                        + group.members().stream().filter(m -> m.withdrawn() != null).map(PathwayGroup.Member::code).collect(Collectors.joining(", "))
                         + " withdrawn by an academic export, so the courses that remain no longer satisfy it");
             }
         }
