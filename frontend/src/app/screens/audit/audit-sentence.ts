@@ -47,6 +47,7 @@ const JOB_NOUN: Record<string, string> = {
   GENERATE_REPORT: 'an evidence report PDF',
   BUILD_PACKAGE: 'an evidence package',
   CHECK_RULE_SOURCE: 'a rule source check',
+  SYNC_ACADEMIC_SOURCE: 'an academic export sync',
 };
 
 const CHECK_RESULT: Record<string, string> = {
@@ -123,6 +124,15 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     const result = CHECK_RESULT[String(detail['outcome'])];
     return result ? `${actor} checked a rule source: ${result}` : `${actor} checked a rule source`;
   },
+  ACADEMIC_SOURCE_CREATED: ({ actor, detail }) =>
+    `${actor} added the academic export source${text(detail, 'label') ? ` ${text(detail, 'label')}` : ''}`,
+  ACADEMIC_SOURCE_CHANGED: ({ actor, detail }) => {
+    if (detail['active'] === detail['previousActive']) { return `${actor} changed how often an academic export source runs`; }
+    return detail['active'] === false ? `${actor} paused an academic export source` : `${actor} resumed an academic export source`;
+  },
+  ACADEMIC_SYNC_REQUESTED: ({ actor }) => `${actor} asked for an academic export sync`,
+  ACADEMIC_SYNC_COMPLETED: ({ actor, detail }) => `${actor} applied the academic export${text(detail, 'exportId') ? ` ${text(detail, 'exportId')}` : ''}`,
+  ACADEMIC_SYNC_FAILED: ({ actor }) => `${actor} could not apply an academic export`,
   ASSESSMENT_STARTED: ({ actor, detail }) => {
     const jurisdictions = Array.isArray(detail['jurisdictions']) ? detail['jurisdictions'].length : null;
     return `${actor} started an assessment${jurisdictions ? ` of ${count(jurisdictions, 'jurisdiction')}` : ''}`;
@@ -229,6 +239,11 @@ export const ACTION_LABEL: Record<string, string> = {
   RULE_SOURCE_CHECK_REQUESTED: 'Rule source check requested',
   RULE_SOURCE_ACTIVE_CHANGED: 'Rule source paused or resumed',
   RULE_SOURCE_CHECKED: 'Rule source checked',
+  ACADEMIC_SOURCE_CREATED: 'Academic source added',
+  ACADEMIC_SOURCE_CHANGED: 'Academic source changed',
+  ACADEMIC_SYNC_REQUESTED: 'Academic sync requested',
+  ACADEMIC_SYNC_COMPLETED: 'Academic export applied',
+  ACADEMIC_SYNC_FAILED: 'Academic sync failed',
   ASSESSMENT_STARTED: 'Assessment started',
   ASSESSMENT_FINISHED: 'Assessment finished',
   REVIEW_RECORDED: 'Review decision recorded',
