@@ -143,10 +143,15 @@
         </p-step-panel>
         <p-step-panel [value]="5" [pt]="panelPt">
           <ng-template #content>
-            <div class="lx-step-panel" id="setup-panel-FACTS" role="region" aria-labelledby="setup-step-FACTS"><lx-setup-facts (announce)="announce($event)" /></div>
+            <div class="lx-step-panel" id="setup-panel-CATALOG" role="region" aria-labelledby="setup-step-CATALOG"><lx-setup-catalog (announce)="announce($event)" (goTo)="step.set($event)" /></div>
           </ng-template>
         </p-step-panel>
         <p-step-panel [value]="6" [pt]="panelPt">
+          <ng-template #content>
+            <div class="lx-step-panel" id="setup-panel-FACTS" role="region" aria-labelledby="setup-step-FACTS"><lx-setup-facts (announce)="announce($event)" /></div>
+          </ng-template>
+        </p-step-panel>
+        <p-step-panel [value]="7" [pt]="panelPt">
           <ng-template #content>
             <div class="lx-step-panel" id="setup-panel-READINESS" role="region" aria-labelledby="setup-step-READINESS"><lx-setup-readiness (announce)="announce($event)" (goTo)="step.set($event)" /></div>
           </ng-template>

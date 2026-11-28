@@ -266,6 +266,53 @@ export interface ProgramDocument {
   catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string; withdrawn: Withdrawal | null;
 }
 
+/** AC-3: what a fact a catalog page appears to state is about. */
+export type ProposalKind = 'PROGRAM_TOTAL_CREDITS' | 'REQUIRED_COURSE' | 'CHOICE_GROUP' | 'PRACTICUM_HOURS' | 'INTERNSHIP_HOURS' | 'COURSE_DESCRIPTION';
+/** An amount as the page states it: a single number has `min` equal to `max`; a range stays a range (rule 3). */
+export interface Quantity { min: number; max: number; }
+/** A member of a proposed group; `credits` is null when the page lists the course without them. */
+export interface ProposedMember { code: string; title: string; credits: Quantity | null; }
+/** The payload of each kind as the server stores it (ProposalPayload.java). Every number is one the page states. */
+export interface TotalCreditsPayload { credits: number; }
+export interface RequiredCoursePayload { code: string; title: string; credits: Quantity; }
+export interface ChoiceGroupPayload {
+  label: string; rule: 'CHOOSE_COUNT' | 'CHOOSE_CREDITS'; minCount: number | null; minCredits: number | null; members: ProposedMember[];
+}
+export interface HoursPayload { hours: number; }
+export interface CourseDescriptionPayload { code: string; text: string; }
+/** What a decision made: a record it CREATED, or one that already said the same and was MATCHED (nothing written). */
+export interface ProposalApplied { kind: 'COURSE' | 'PATHWAY_GROUP' | 'PROGRAM_FACT'; id: string; effect: 'CREATED' | 'MATCHED'; }
+export interface ProposalDecision { outcome: 'ACCEPTED' | 'REJECTED'; reason: string | null; decidedBy: string; decidedByName: string | null; decidedAt: string; }
+interface ProposalBase {
+  id: string; programId: string; documentId: string; filename: string; pageNumber: number; quote: string; charStart: number; charEnd: number;
+  parserVersion: string; createdAt: string; decision: ProposalDecision | null; applied: ProposalApplied[];
+}
+/**
+ * GET /programs/{id}/proposals (AC-3): a fact a catalog page appears to state, with the quote the server verified on the
+ * stored page (rule 2). Nothing is recorded until a person accepts it. The kind decides the payload.
+ */
+export type Proposal = ProposalBase & (
+  | { kind: 'PROGRAM_TOTAL_CREDITS'; payload: TotalCreditsPayload }
+  | { kind: 'REQUIRED_COURSE'; payload: RequiredCoursePayload }
+  | { kind: 'CHOICE_GROUP'; payload: ChoiceGroupPayload }
+  | { kind: 'PRACTICUM_HOURS' | 'INTERNSHIP_HOURS'; payload: HoursPayload }
+  | { kind: 'COURSE_DESCRIPTION'; payload: CourseDescriptionPayload }
+);
+/** POST /proposals/{id}/decision. A rejection needs a reason (at most 500 characters). */
+export interface ProposalDecisionBody { decision: 'ACCEPTED' | 'REJECTED'; reason?: string; }
+export type ManifestKind =
+  | 'CATALOG_YEAR' | 'PROGRAM_TOTAL_CREDITS' | 'PRACTICUM_HOURS' | 'INTERNSHIP_HOURS' | 'SUPERVISION_POLICY' | 'COURSE_DESCRIPTION' | 'COURSE_CREDITS' | 'GROUP_MINIMUM';
+export interface ManifestRequirement { jurisdiction: string; ref: string; title: string; }
+/** A gap in evidence: its kind, the course or group it is about (null for the program), why, and the requirements it leaves without evidence. */
+export interface ManifestEntry { kind: ManifestKind; subject: string | null; reason: string; requirements: ManifestRequirement[]; }
+/**
+ * GET /programs/{id}/evidence-manifest (AC-3, D-612): what the stored documents and accepted facts do not yet supply for the
+ * approved rules in force of the target states. Gaps in evidence, never a verdict; computed on every read.
+ */
+export interface EvidenceManifest {
+  programId: string; catalogYear: string; rules: { jurisdiction: string; label: string }[]; jurisdictionsWithoutRule: string[]; entries: ManifestEntry[];
+}
+
 /** OPEN: waiting for an answer. ANSWERED: answered and back with the reviewer. ALL is a filter only. */
 export type EvidenceRequestStatus = 'OPEN' | 'ANSWERED';
 export interface EvidenceResponseSummary { id: string; providedBy: string; providedByName: string; createdAt: string; filename: string; pageNumber: number; }

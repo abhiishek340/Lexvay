@@ -1,8 +1,14 @@
-import { NUMERIC_FIELD_LABEL, NUMERIC_TYPES } from '../../core/labels';
+import { NUMERIC_FIELD_LABEL, NUMERIC_TYPES, humanize } from '../../core/labels';
 import {
   Course, CourseVersion, DocumentView, Jurisdiction, NumericField, Pathway, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView,
   RuleVersionView, Withdrawal,
 } from '../../core/models';
+
+/** A document kind as the steps name it: "Degree plan", "Syllabus". */
+export function documentKindLabel(kind: string): string {
+  const words = humanize(kind);
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** The version a course is taught under now: the one no other version of the course supersedes. */
 export function currentVersion(course: Course): CourseVersion | null {
@@ -180,6 +186,6 @@ export function firstOpenStep(courses: readonly Course[], documents: readonly Se
   return 'READINESS';
 }
 
-export type SetupStep = 'DETAILS' | 'STATES' | 'COURSES' | 'DOCUMENTS' | 'FACTS' | 'READINESS';
+export type SetupStep = 'DETAILS' | 'STATES' | 'COURSES' | 'DOCUMENTS' | 'CATALOG' | 'FACTS' | 'READINESS';
 /** The Stepper's values, in order. */
-export const SETUP_STEPS: readonly SetupStep[] = ['DETAILS', 'STATES', 'COURSES', 'DOCUMENTS', 'FACTS', 'READINESS'];
+export const SETUP_STEPS: readonly SetupStep[] = ['DETAILS', 'STATES', 'COURSES', 'DOCUMENTS', 'CATALOG', 'FACTS', 'READINESS'];

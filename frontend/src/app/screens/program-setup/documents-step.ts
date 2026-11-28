@@ -5,12 +5,11 @@ import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { FileSelectEvent, FileUpload } from 'primeng/fileupload';
 import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
-import { humanize } from '../../core/labels';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { Sheet } from '../../shared/sheet/sheet';
 import { Withdrawn } from '../../ui/withdrawn';
-import { DocumentState, currentVersion } from './setup-model';
+import { DocumentState, currentVersion, documentKindLabel } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
 import { UploadEntry, UploadState } from './upload-queue';
 
@@ -58,8 +57,8 @@ export class DocumentsStep {
   private readonly uploader = viewChild<FileUpload>('uploader');
 
   readonly documentState = DOCUMENT_STATE;
-  readonly kinds = KINDS.map((value) => ({ value, label: capitalised(humanize(value)) }));
-  readonly kindLabel = (kind: string): string => capitalised(humanize(kind));
+  readonly kinds = KINDS.map((value) => ({ value, label: documentKindLabel(value) }));
+  readonly kindLabel = documentKindLabel;
 
   /** Where the next chosen files go: a course id, or '' for the program's own documents. */
   readonly target = signal('');
@@ -133,8 +132,4 @@ export class DocumentsStep {
       .sort((a, b) => Number(b.current) - Number(a.current));
     return { key: course.id, label: course.title, code: course.code, documents: own };
   }
-}
-
-function capitalised(words: string): string {
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
