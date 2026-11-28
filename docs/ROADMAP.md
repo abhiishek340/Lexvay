@@ -2540,10 +2540,6 @@ self-verifying ZIP built by a job.
 
 ## Follow-ups recorded from reviews
 - OPS-3: `AuditSealPerfTest` publishing its numbers is scheduled as FIX-9.
-- AC-1 (rule 6): a signed determination does not yet name the pathway groups it was assessed against. Add the active
-  pathway group ids to the determination's dependency snapshot and its versions hash, so a later group change marks it
-  for reassessment like a course or rule change.
-
 - F5a security: any ADMIN can issue a setup code for any user, including a SIGNER, and so could sign in as them; the
   actions are audited (`USER_SETUP_CODE_ISSUED`, `PASSWORD_SET`). Without email delivery this is inherent to
   password accounts. Production deployments should use OIDC for SIGNER and ADMIN accounts; `docs/OPERATIONS.md`
