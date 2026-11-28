@@ -42,6 +42,7 @@ runs, sandbox, authorized real data or production.
 | AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
+| AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | next free | queued |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | in progress |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
@@ -815,6 +816,40 @@ someone else's code.
    - Run `make test-scripts` if the script change is covered there; add a case if not.
 4. Docs: CLAUDE.md's local-environment notes get one line on `LEXVAY_E2E_REUSE_SERVER`. Decisions go in
    `docs/decisions/FIX-12.md`, progress in `docs/progress/FIX-12.md`.
+
+### AC-2d — A withdrawal reopens the signed determinations that cite it (backend with one frontend word; slot 8; Sonnet 5.5; migration V035; D-688 to D-693)
+Found when AC-2b and AC-1b met on main (see the follow-up). Withdrawing a pathway group reopens a signed determination,
+because a pathway change does (AC-1b). Withdrawing a course, or a document that a signed determination's accepted
+evidence cites, does not. Yet what was signed now rests on a record the institution has withdrawn. Treat it exactly like
+a course version change.
+1. When a sync writes `COURSE` or `DOCUMENT` tombstones, in the same transaction as the tombstones, it finds the
+   program's `SIGNED` determinations whose assessment has a mapping, decided and accepted, citing:
+   - a page of a withdrawn document; or
+   - a document of a withdrawn course's course versions.
+   It reopens them through the existing reopen path (`ChangeService`, the same statement shape as a course version
+   change), not a parallel one.
+2. **One change event per sync and program,** of new kind `WITHDRAWAL`. The migration (**V035**) extends the
+   `change_event` kind CHECK and adds the columns the event needs: the export id, the academic sync, and the withdrawn
+   external ids as `text[]`. It is append-only, as `change_event` is. Audit `CHANGE_EVENT_CREATED` with
+   `kind=WITHDRAWAL` and `DETERMINATION_REOPENED` per determination.
+3. **Re-running** a WITHDRAWAL event starts an assessment of the program (the AC-1b D-668 semantics) and closes the
+   event. AC-2b's carry-over rule then downgrades withdrawn evidence.
+4. **Not reopened:** a determination whose evidence cites nothing withdrawn; and a withdrawal of a record of another
+   catalog year that no mapping cites. Say so in D-689.
+5. The Changes screen's `change-kind.ts` gets "Withdrawal" and the sentence "<program>: <codes or file names>
+   withdrawn by export <id>".
+6. **Tests:**
+   - a signed determination citing a document, then a delta export withdraws it, gives REOPENED, one WITHDRAWAL event
+     and the audit entries;
+   - the same for a course;
+   - an uncited withdrawal reopens nothing;
+   - two withdrawals in one sync give one event;
+   - re-run;
+   - the statement count of a sync with no signed determinations is unchanged;
+   - RLS;
+   - Rule 9 for the new kind.
+7. **Docs:** decisions go in `docs/decisions/AC-2d.md`, progress in `docs/progress/AC-2d.md`. Remove the AC-2b with
+   AC-1b line from "Follow-ups recorded from reviews" in the same PR.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
