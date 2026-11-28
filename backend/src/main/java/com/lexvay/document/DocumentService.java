@@ -80,12 +80,19 @@ public class DocumentService {
             throw new IllegalArgumentException("Rule text is entered through rule versions, not uploaded to a program");
         }
         byte[] bytes = read(file);
-        if (bytes.length == 0) {
-            throw new IllegalArgumentException("File is empty");
-        }
         String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
-        requireUsableFilename(filename);
-        FileType type = FileType.detect(filename, bytes);
+        requireUsableFile(filename, bytes);
+        return store(programId, filename, bytes, kind, courseVersionId, FileType.detect(filename, bytes));
+    }
+
+    /**
+     * Stores a program document that arrived by a way other than a person's upload, such as an academic export: the same
+     * limits, the same duplicate rule (the same content in a program is a {@link DuplicateDocumentException} carrying the
+     * existing document), the same audit entry and the same ingest job. It runs in the caller's transaction and is not
+     * itself transactional, so a caller that handles the duplicate does not find the transaction marked for rollback.
+     * The actor is the signed-in user, or the system (no user) for a job.
+     */
+    public UploadResult store(UUID programId, String filename, byte[] bytes, DocumentKind kind, UUID courseVersionId, FileType type) {
         if (type == FileType.DOCX) {
             ContentLimits.requireSafeDocx(bytes);
         } else if (type == FileType.PDF) {
@@ -104,7 +111,7 @@ public class DocumentService {
         });
 
         UUID tenantId = TenantContext.require();
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         UUID documentId = UUID.randomUUID();
         String storageKey = tenantId + "/" + documentId;
         files.put(storageKey, bytes);
@@ -180,7 +187,11 @@ public class DocumentService {
         return documents.pageWithContext(id, pageNumber).orElseThrow(() -> new NotFoundException("Document page not found"));
     }
 
-    private static void requireUsableFilename(String filename) {
+    /** A file that is not empty and whose name can be stored; the checks that come before its type is detected. */
+    public static void requireUsableFile(String filename, byte[] bytes) {
+        if (bytes.length == 0) {
+            throw new IllegalArgumentException("File is empty");
+        }
         if (filename.length() > MAX_FILENAME_LENGTH || filename.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("File name must be at most " + MAX_FILENAME_LENGTH
                     + " characters and contain no control characters");

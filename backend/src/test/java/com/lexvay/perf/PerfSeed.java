@@ -117,6 +117,29 @@ final class PerfSeed {
     }
 
     /**
+     * Academic sources and their sync reports, for every tenant that has none: five sources of which one is due, and sixty
+     * reports each (a source that syncs daily for two months), so the due query and the newest-reports list are planned
+     * on tables the planner may index. Synthetic; inserted as the database superuser, which bypasses row-level security.
+     */
+    static void addAcademicExports(Statement admin) throws SQLException {
+        admin.execute("""
+                INSERT INTO academic_source (tenant_id, label, kind, drop_path, schedule_minutes, next_sync_at)
+                SELECT t.id, 'Synthetic export ' || g, 'DROP_FOLDER', 'synthetic-' || g, 1440, now() + (g - 1) * interval '1 hour'
+                FROM tenant t CROSS JOIN generate_series(1, 5) g
+                WHERE NOT EXISTS (SELECT 1 FROM academic_source s WHERE s.tenant_id = t.id)
+                """);
+        admin.execute("""
+                INSERT INTO academic_sync (tenant_id, source_id, job_id, status, export_id, mode, generated_at, started_at, finished_at, report)
+                SELECT s.tenant_id, s.id, gen_random_uuid(), 'COMPLETED', 'export-' || g, 'DELTA', now() - g * interval '1 day',
+                       now() - g * interval '1 day', now() - g * interval '1 day',
+                       jsonb_build_object('counts', jsonb_build_object('programsCreated', 0, 'coursesCreated', 3, 'documentsStored', 2),
+                                          'notInLastFull', '[]'::jsonb, 'withdrawn', '[]'::jsonb, 'warnings', '[]'::jsonb)
+                FROM academic_source s CROSS JOIN generate_series(1, 60) g
+                WHERE NOT EXISTS (SELECT 1 FROM academic_sync x WHERE x.source_id = s.id)
+                """);
+    }
+
+    /**
      * Audit entries as a log that has been used for months holds them: {@code perTenant} for every tenant, spread over
      * 180 days with five actions, inserted oldest first as a log grows, and {@code extra} more for {@code tenantId}, the tenant the planner
      * checks run as. The entries are append-only in the product (a trigger refuses updates and deletes) but may be

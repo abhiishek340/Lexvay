@@ -1,5 +1,6 @@
 package com.lexvay.common;
 
+import com.lexvay.academic.AcademicTestFiles;
 import com.lexvay.document.FakeOcrEngine;
 import com.lexvay.rule.source.FakeHostResolver;
 import com.lexvay.rule.source.FakeHttpFetcher;
@@ -57,6 +58,9 @@ public abstract class AbstractDatabaseTest {
             .withEnv("LEXVAY_DB_OWNER_PASSWORD", OWNER_PASSWORD)
             .withEnv("LEXVAY_DB_APP_USER", APP_USER)
             .withEnv("LEXVAY_DB_APP_PASSWORD", APP_PASSWORD)
+            // Every distinct test configuration is a cached application context with a pool of its own; the server's default of
+            // 100 connections is used up once a suite has about ten of them.
+            .withCommand("postgres", "-c", "max_connections=300")
             .withCopyFileToContainer(
                     MountableFile.forHostPath(Path.of("..", "db", "initdb", "01-roles.sh"), 0755),
                     "/docker-entrypoint-initdb.d/01-roles.sh");
@@ -81,6 +85,7 @@ public abstract class AbstractDatabaseTest {
         registry.add("lexvay.audit.sealing-enabled", () -> "false");
         registry.add("lexvay.llm.rates", () -> "fake-llm=2.00:10.00");
         registry.add("lexvay.filestore.path", () -> FILE_STORE_DIR.toString());
+        AcademicTestFiles.register(registry);
     }
 
     protected static final Path FILE_STORE_DIR = createTempDir();

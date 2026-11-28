@@ -53,11 +53,20 @@ public class PathwayService {
 
     @Transactional
     public PathwayView create(UUID programId, CreatePathwayGroupRequest request) {
+        add(programId, request);
+        return read(programId, request.catalogYear().trim());
+    }
+
+    /**
+     * Adds a group and audits it, in the caller's transaction; the group's id. The actor is the signed-in user, or the system
+     * (null) when an export sync adds it.
+     */
+    public UUID add(UUID programId, CreatePathwayGroupRequest request) {
         Program program = programs.get(programId);
         String catalogYear = request.catalogYear().trim();
         List<UUID> courseIds = validatedCourses(program, request);
         UUID tenantId = TenantContext.require();
-        UUID actor = CurrentUser.require().id();
+        UUID actor = CurrentUser.idOrNull();
         UUID spanId = null;
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("programId", programId.toString());
@@ -84,7 +93,19 @@ public class PathwayService {
                 request.minCredits(), spanId, actor);
         pathways.insertMembers(id, tenantId, courseIds);
         audit.record("PATHWAY_GROUP_CREATED", "pathway_group", id, detail);
-        return read(programId, catalogYear);
+        return id;
+    }
+
+    /** A group that is in force, with the catalog year it belongs to. */
+    public record ActiveGroup(String catalogYear, PathwayView.Group group) {
+    }
+
+    /** The group as it is now, or empty when it does not exist or a person has retired it. Two statements. */
+    @Transactional(readOnly = true)
+    public Optional<ActiveGroup> activeGroup(UUID groupId) {
+        return pathways.findGroup(groupId).filter(group -> !group.retired())
+                .flatMap(group -> read(group.programId(), group.catalogYear()).groups().stream()
+                        .filter(g -> g.id().equals(groupId)).findFirst().map(g -> new ActiveGroup(group.catalogYear(), g)));
     }
 
     /**
@@ -104,7 +125,7 @@ public class PathwayService {
         Optional<UUID> existing = pathways.findActiveGroup(programId, catalogYear, label, kind);
         UUID groupId = existing.orElseGet(UUID::randomUUID);
         if (existing.isEmpty()) {
-            pathways.insertGroup(groupId, tenantId, programId, catalogYear, label, kind, null, null, null, CurrentUser.require().id());
+            pathways.insertGroup(groupId, tenantId, programId, catalogYear, label, kind, null, null, null, CurrentUser.idOrNull());
             audit.record("PATHWAY_GROUP_CREATED", "pathway_group", groupId, Map.of("programId", programId.toString(),
                     "catalogYear", catalogYear, "label", label, "kind", kind.name(), "courseIds", List.of(courseId.toString())));
         }
@@ -118,7 +139,7 @@ public class PathwayService {
         if (group.retired()) {
             throw new ConflictException("This pathway group is already retired");
         }
-        pathways.retire(groupId, TenantContext.require(), CurrentUser.require().id(), request.reason().trim());
+        pathways.retire(groupId, TenantContext.require(), CurrentUser.idOrNull(), request.reason().trim());
         audit.record("PATHWAY_GROUP_RETIRED", "pathway_group", groupId, Map.of(
                 "programId", group.programId().toString(), "catalogYear", group.catalogYear(), "label", group.label(),
                 "reason", request.reason().trim()));

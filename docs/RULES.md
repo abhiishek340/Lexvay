@@ -76,3 +76,18 @@ A package hands over what already exists; it decides nothing (rule 1) and adds n
 | The same inputs give the same bytes | `PackageZip`, `PackageEntries` | `PackageApiTest.buildingTwiceWithTheSameClockGivesTheSameBytes` |
 | Request, completion and download are audited | `PackageService`, `BuildPackageHandler` | `Rule9_AuditCoverageTest`, `PackageApiTest` |
 | The README inside the package contains no forbidden wording | `evidence-package/README.txt` | `ForbiddenWordsTest` |
+
+## Academic exports (AC-2, decisions D-596 to D-605)
+
+An export brings curriculum structure and documents in; it decides nothing (rule 1) and holds no student data (rule 8).
+
+| Control | Enforcement | Tests |
+|---|---|---|
+| A manifest with a key that suggests student data (`student`, `grade`, `roster`, `enrol`, `ssn`, `dob`, `transcript`, any depth, any case) is refused whole, before the schema; any other unknown field is refused too | `ManifestParser`, `schemas/academic-export-v1.json` (`additionalProperties: false`) | `ManifestParserTest`, `AcademicSyncTest.aKeyThatSuggestsStudentDataRefusesTheWholeExport` |
+| A file is used only when its SHA-256 equals the manifest's; a path leaves the export, a symbolic link on the way, a directory, a missing or an oversized file is refused | `DocumentApplier`, `ExportPaths`, `DropFolderConnector`, `SftpConnector` | `AcademicSyncTest`, `DropFolderConnectorTest`, `SftpSyncTest.aLinkInTheExportIsNotFollowed` |
+| An SFTP server is trusted only by its pinned host key, checked before any credential is offered; the private key is never in the database | `PinnedHostKey`, `SftpConnector`, `academic_source` (no key column) | `SftpSyncTest.aHostKeyThatIsNotThePinnedOneIsRefusedBeforeAnyCredentialIsOffered` |
+| An export is applied entirely or not at all, and the checkpoint moves only with the last write | `SyncAcademicSourceHandler` (the job's transaction) | `AcademicSyncTest.aFailureMidwayKeepsTheCheckpointAndTheRetryCompletes`, `theSameExportAgainIsANoOp` |
+| Nothing is overwritten or deleted: a changed course or document is a new version, a changed group is retired and added again, a withdrawal is a tombstone, a full export that omits a record only reports it | `CourseApplier`, `GroupApplier`, `DocumentApplier`, `WithdrawalApplier`; V029 triggers | `AcademicSyncTest`, `Rule5_AcademicImmutabilityTest` |
+| Only an administrator adds, changes or runs a source; where a source reads from never changes | `AcademicSourceController`, V029 trigger `academic_source_operation_only` | `AcademicSourceApiTest`, `Rule5_AcademicImmutabilityTest` |
+| Sources, refs, tombstones and reports are tenant-isolated; the scheduler's cross-tenant statement is the only other use of the worker flag | V029 policies | `Rule7_AcademicIsolationTest`, `AcademicSourceEnqueueTest` |
+| Every write is audited, including the system's sync and its failure | `AcademicSourceService`, `SyncAcademicSourceHandler`, the services an export calls | `Rule9_AuditCoverageTest`, `AcademicSourceApiTest`, `AcademicSyncTest` |

@@ -9,7 +9,8 @@ import org.springframework.http.MediaType;
 
 /**
  * The accepted formats. Uploads are PDF, DOCX or TXT, detected from the file name and the leading bytes
- * ({@link #detect}); HTML is accepted only from the rule source fetcher ({@link #detectFetched}), never as an upload.
+ * ({@link #detect}); HTML is accepted only from the rule source fetcher ({@link #detectFetched}) and from an academic
+ * export ({@link #detectExported}), never as an upload.
  */
 public enum FileType {
     PDF(MediaType.APPLICATION_PDF),
@@ -45,6 +46,22 @@ public enum FileType {
             return TXT;
         }
         throw new IllegalArgumentException("Unsupported file type. Upload a text-based PDF, a DOCX or a UTF-8 TXT file");
+    }
+
+    /**
+     * The format of a file of an academic export, from its name and leading bytes: what an upload accepts, and HTML that
+     * starts like a page. The export's own manifest vouches for the file, so no content type exists to ask.
+     */
+    public static FileType detectExported(String filename, byte[] bytes) {
+        String name = filename == null ? "" : filename.toLowerCase(Locale.ROOT);
+        if (name.endsWith(".html") && isUtf8Text(bytes) && looksLikeHtml(bytes)) {
+            return HTML;
+        }
+        try {
+            return detect(filename, bytes);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Unsupported file type. An export holds text-based PDF, DOCX, UTF-8 TXT and HTML files");
+        }
     }
 
     /**
