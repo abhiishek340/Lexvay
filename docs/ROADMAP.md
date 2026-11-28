@@ -42,6 +42,7 @@ runs, sandbox, authorized real data or production.
 | AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
+| UX-2 | Academic sources screen, export provenance and withdrawals in setup, and adding target states, in v3 | AC-2b, UX-1 | Opus 5.5 | — | queued |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
 | SP-1 | SharePoint least-privilege spike (`Sites.Selected`, delta under selected scope) | an authorized test tenant | Sonnet 5.5 | — | **blocked: needs a tenant from the founder** |
 | DOM-1 | Expert review of the Utah pathway and source checklist | a qualified licensure expert | — | — | **blocked: needs a person** |
@@ -721,6 +722,65 @@ Live feasibility is AC-3b, **blocked: needs founder approval for live fetches**.
 6. **Docs:** OPERATIONS covers "Proposing academic facts from a catalog". Decisions go in `docs/decisions/AC-3.md`,
    progress in `docs/progress/AC-3.md`. The PR states the evidence class "fixtures, local runs" and carries the
    no-cost declaration.
+
+### UX-2 — Academic sources and exported programs in v3 (frontend; slot 5; Opus 5.5; no migration; D-671 to D-678)
+AC-2 and AC-2b let a university feed Lexvay from an export, but no screen shows it. An administrator cannot see
+whether the nightly drop arrived, what it changed, or which courses it withdrew. Build it in v3 "Ledger"
+(docs/DESIGN.md), on the patterns UX-1 set for the rule Sources view: a hairline table, a mark plus a word, one
+screen-wide poller, and actions hidden by role. **No backend change.** If an endpoint is missing, stop and report.
+Starts after AC-2b (#70) merges.
+1. **Academic sources:** a Workspace entry, after People, at `/academic-sources`, as its own lazy chunk. The initial
+   bundle grows by at most 0.5 kB.
+   - The data is one `GET /academic-sources`.
+   - Rows show:
+     - the label;
+     - the kind ("Drop folder" or "SFTP", with the host in Plex Mono for SFTP);
+     - the schedule, or "Paused";
+     - the last attempt and last success, as relative time with the absolute time in a `title`;
+     - the health as a mark plus a word, using AC-2's health. Never-synced reads "Not synced yet", neutral, following
+       FIX-11's rule.
+   - Opening a row loads `GET /academic-sources/{id}/syncs` once and shows a hairline list, newest first:
+     - export id in Plex Mono;
+     - full or delta;
+     - counts (programs, courses, groups and documents created, unchanged and withdrawn);
+     - checkpoint;
+     - the failure reason behind a `<details>` for a failed sync.
+   - Actions:
+     - **Sync now** (ADMIN): one poller, at most 60 s, as in UX-1.
+     - **Pause and Resume** (ADMIN): optimistic.
+     - **Add source** (ADMIN): a Dialog for a drop folder (path) or SFTP (host, port, user, path, pinned host-key
+       fingerprint).
+       - The fingerprint is entered and shown in Plex Mono, with the help line "Compare with `ssh-keygen -l`".
+       - The private key is **never** sent from the browser. The dialog names the server-side key reference AC-2
+         uses. If the API needs a secret in the body, stop and report.
+2. **Exported programs in Program setup:**
+   - A program, course or document created by an export shows a quiet provenance line, "From <source label>, export
+     <id>", in the setup steps.
+   - A withdrawn record shows a neutral mark with "Withdrawn by export <id> on <date>". It stays visible (nothing is
+     hidden or removed) and is excluded from counts the way the backend excludes it.
+   - A withdrawn program shows the notice at the top of setup and the overview. Run assessment is not offered, and the
+     reason is given in words.
+3. **Target states:** the program's target states are listed in setup's readiness step. "Add a target state" (ADMIN)
+   is a Select of jurisdictions that are not yet targets, posting `POST /programs/{id}/jurisdictions`. It is add-only,
+   as the API is, and the help says removal is not available and why (versioned membership is out of scope).
+4. **Words:** "compliant" and "meets requirements" never appear, and `ForbiddenWordsTest` scans the new templates.
+5. **Tests:**
+   - Unit tests for health words, sync count formatting, role gating, the fingerprint field validation, and the
+     provenance and withdrawn lines.
+   - End-to-end, with axe on each new view at zero serious or critical:
+     - An ADMIN adds a drop-folder source pointing at the fictional sample export, syncs it, and sees the created
+       counts.
+     - Open the history.
+     - The exported program shows the provenance line in setup.
+     - Add a target state, and the audit trail shows it.
+     - A second export that withdraws a course shows "Withdrawn by export" on that course.
+     - A REVIEWER sees no admin controls.
+     - Keyboard-only operation.
+     - 400 px and dark theme.
+   - Use the e2e stack's drop root; check how AC-2's tests and `docs/samples/academic-export/` do it.
+   - Use the `consoleGuard` fixture.
+6. **Docs:** DESIGN.md's screen list gets an "Academic sources" entry. Decisions go in `docs/decisions/UX-2.md`,
+   progress in `docs/progress/UX-2.md`, and screenshots in light, dark and 400 px in `docs/screens/ux-2/`.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
