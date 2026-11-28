@@ -10,6 +10,7 @@
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
   @if (store.error(); as e) { <p-message severity="error">{{ e }}</p-message> }
   @if (context.error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (store.program()?.withdrawn; as w) { <lx-program-withdrawn [withdrawal]="w" /> }
 
   <!-- PrimeNG's Stepper marks itself a tablist holding its panels; the steps here are a list of buttons with aria-current
        instead (the WAI pattern for a step sequence), so its roles are replaced through pass-through (D-087). The steps are a
@@ -94,13 +95,17 @@
               <div class="lx-states">
                 <div class="lx-states-pick">
                   @if (store.program()) {
-                    <table class="lx-table lx-state-table" aria-label="Target states">
-                      <thead><tr><th scope="col">State</th><th scope="col">Code</th></tr></thead>
-                      <tbody>
-                        @for (s of stateNames(); track s.code) { <tr><th scope="row">{{ s.name }}</th><td class="lx-muted">{{ s.code }}</td></tr> }
-                      </tbody>
-                    </table>
-                    <p class="lx-meta lx-fixed-note">Fixed once created</p>
+                    @if (store.targetStates().length === 0) {
+                      <p class="lx-muted">No target states yet.</p>
+                    } @else {
+                      <table class="lx-table lx-state-table" aria-label="Target states">
+                        <thead><tr><th scope="col">State</th><th scope="col">Code</th></tr></thead>
+                        <tbody>
+                          @for (s of store.targetStates(); track s.code) { <tr><th scope="row">{{ s.name }}</th><td class="lx-muted">{{ s.code }}</td></tr> }
+                        </tbody>
+                      </table>
+                    }
+                    <p class="lx-meta lx-fixed-note">More are added in Readiness</p>
                   } @else {
                     @let p = problems();
                     <div class="lx-field">

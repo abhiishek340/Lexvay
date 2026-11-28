@@ -1,0 +1,45 @@
+/*
+ * A hairline table whose rows open in place (rule sources, academic sources): the label is the disclosure, a caret that
+ * turns down when the row is open, then the label. The open row's history is a hairline list under a meta heading, and
+ * a technical reason waits behind a <details>. Each screen lays out its own columns and history rows.
+ */
+.lx-disclose {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; padding: 0; border: 0; background: none;
+  font: inherit; font-weight: 500; color: var(--p-lx-ink); text-align: left; cursor: pointer;
+}
+.lx-disclose:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; border-radius: 2px; }
+.lx-label-text { overflow-wrap: anywhere; }
+.lx-caret { flex: none; color: var(--p-lx-ink-2); transform: rotate(-90deg); transition: transform var(--lx-t) var(--lx-ease); }
+.lx-disclose[aria-expanded='true'] .lx-caret { transform: none; }
+
+/* A row just added fades in once, without rising; under reduced motion it is simply there. */
+.lx-added { animation: lx-fade-in 160ms var(--lx-ease) both; }
+@keyframes lx-fade-in { from { opacity: 0; } }
+
+/*
+ * The open row's detail, aligned with the label's text: its actions, then a definition list and the history side by side,
+ * divided by space only. It ends on the row's own hairline.
+ */
+.lx-detail-row > td { height: auto; padding: 4px 0 24px 24px; }
+.lx-detail { display: flex; flex-direction: column; gap: 16px; }
+.lx-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lx-detail-columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; }
+
+.lx-detail-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; font-size: 13px; line-height: 20px; }
+.lx-detail-list div { display: contents; }
+.lx-detail-list dt { color: var(--p-lx-ink-2); }
+.lx-detail-list dd { min-width: 0; overflow-wrap: anywhere; }
+.lx-detail-list .lx-mono { line-height: 20px; }
+
+.lx-history-section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lx-history-title { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-history { list-style: none; padding: 0; border-top: 1px solid var(--p-lx-line); }
+.lx-history-loading { display: flex; flex-direction: column; gap: 8px; }
+
+.lx-technical summary { cursor: pointer; width: max-content; max-width: 100%; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--p-lx-ink-2); }
+.lx-technical p { margin-top: 8px; padding: 8px 12px; background: var(--p-lx-sunken); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+
+/* Under 1024 px the definition list sits above the history. */
+@media (max-width: 1023px) {
+  .lx-detail-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}

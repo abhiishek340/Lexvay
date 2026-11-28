@@ -8,8 +8,9 @@ import {
 } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
+import { ProgramStatesApi } from '../../core/program-states-api';
 import { SessionService } from '../../core/session.service';
-import { Ingest, SetupDocument, assessedVersions, documentState, programReadiness } from './setup-model';
+import { Ingest, SetupDocument, addableStates, assessedVersions, documentState, programReadiness } from './setup-model';
 import { UploadQueue } from './upload-queue';
 
 /** Reading status and a running assessment are fetched again this often, and only while the tab is visible. */
@@ -37,6 +38,7 @@ export class SetupStore {
   private readonly api = inject(ApiService);
   private readonly context = inject(ProgramContext);
   private readonly session = inject(SessionService);
+  private readonly states = inject(ProgramStatesApi);
 
   /** The program being set up; null on /programs/new until it is created. */
   readonly programId = signal<string | null>(null);
@@ -63,6 +65,17 @@ export class SetupStore {
   readonly canEdit = computed(() => this.session.canSetUp());
   /** Starting an assessment, as F2 lists it: contributors, administrators and reviewers. */
   readonly canRun = computed(() => ['CONTRIBUTOR', 'ADMIN', 'REVIEWER'].includes(this.session.user()?.role ?? ''));
+  /** The program's target states with their names, in the program's order (the States and Readiness steps list them). */
+  readonly targetStates = computed(() => {
+    const names = new Map(this.jurisdictions().map((j) => [j.code, j.name]));
+    return (this.program()?.jurisdictions ?? []).map((code) => ({ code, name: names.get(code) ?? code }));
+  });
+  /** Adding a target state is an administrator's, as the server has it (AC-2b). */
+  readonly canAddStates = computed(() => this.session.isAdmin());
+  readonly addableStates = computed(() => {
+    const program = this.program();
+    return program ? addableStates(this.jurisdictions(), program.jurisdictions) : [];
+  });
   readonly loaded = computed(() => this.program() !== null && this.courses() !== null && this.documents() !== null && this.facts() !== null);
 
   readonly setupDocuments = computed<SetupDocument[]>(() =>
@@ -160,6 +173,12 @@ export class SetupStore {
     const fact = await firstValueFrom(this.api.recordFact(this.requireId(), body));
     this.facts.set(await firstValueFrom(this.api.facts(this.requireId())));
     return fact;
+  }
+
+  /** One more target state; the program, and with it every screen's states, is read again through the context. */
+  async addTargetState(code: string): Promise<void> {
+    await firstValueFrom(this.states.add(this.requireId(), code));
+    await this.context.refreshAfterChange();
   }
 
   /** 202: the run proposes findings; the Readiness step follows it until it finishes or fails. */

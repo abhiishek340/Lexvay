@@ -72,7 +72,7 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../form-dialog.css',
+  styleUrl: '../../../ui/form-dialog.css',
 })
 export class GovernanceDialog implements OnInit {
   private readonly api = inject(RuleSourcesApi);

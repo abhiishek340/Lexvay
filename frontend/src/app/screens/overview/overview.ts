@@ -14,6 +14,7 @@ import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { Figure } from '../../ui/figure';
 import { Help, HelpTerm } from '../../ui/help';
+import { ProgramWithdrawn } from '../../ui/withdrawn';
 import { Meter } from '../../ui/meter';
 import { Seal } from '../../ui/seal';
 import { StatusMark } from '../../ui/status-mark';
@@ -34,7 +35,7 @@ const HELP: readonly HelpTerm[] = [
  */
 @Component({
   selector: 'lx-overview',
-  imports: [RouterLink, Button, ButtonDirective, ButtonLabel, Message, Skeleton, Figure, Help, Meter, Seal, StatusMark],
+  imports: [RouterLink, Button, ButtonDirective, ButtonLabel, Message, Skeleton, Figure, Help, Meter, ProgramWithdrawn, Seal, StatusMark],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })
@@ -65,7 +66,7 @@ export class Overview {
     const program = this.context.program();
     return program ? overviewFigures(program, this.context.assessment(), this.context.determinations()) : null;
   });
-  readonly primary = computed(() => primaryAction(this.context.assessment(), this.rows(), this.session.isSigner()));
+  readonly primary = computed(() => primaryAction(this.context.assessment(), this.rows(), this.session.isSigner(), !!this.context.program()?.withdrawn));
   readonly needs = computed(() => {
     const program = this.context.program();
     return program ? needsYou(this.queue() ?? [], program, (code) => this.context.jurisdictionName(code)) : [];

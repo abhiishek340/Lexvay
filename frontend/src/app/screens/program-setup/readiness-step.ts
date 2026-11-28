@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, output, signal, untracked } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
 import { problemDetail } from '../../core/problem';
 import { Meter } from '../../ui/meter';
 import { CheckId, SetupStep, checkState } from './setup-model';
@@ -16,13 +18,14 @@ const FIX: Partial<Record<CheckId, { step: SetupStep; label: string }>> = {
 };
 
 /**
- * The Readiness step: the checklist (a neutral check or cross and words on every line, never colour alone), Run
- * assessment while nothing blocks it, and the run followed to the end: a Meter of requirements processed out of those
- * the run will assess, then a toast and the way to Review.
+ * The Readiness step: the program's target states, which an administrator may add to (never remove from); the
+ * checklist (a neutral check or cross and words on every line, never colour alone); Run assessment while nothing blocks
+ * it, unless an export withdrew the program, which the step then says in words; and the run followed to the end: a Meter
+ * of requirements processed out of those the run will assess, then a toast and the way to Review.
  */
 @Component({
   selector: 'lx-setup-readiness',
-  imports: [RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Meter],
+  imports: [FormsModule, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Meter, Select],
   templateUrl: './readiness-step.html',
   styleUrl: './steps.css',
 })
@@ -42,6 +45,28 @@ export class ReadinessStep {
   readonly fix = FIX;
   readonly state = checkState;
 
+  /** The state chosen in "Add a target state". */
+  readonly chosen = signal<string | null>(null);
+  readonly adding = signal(false);
+  readonly stateError = signal<string | null>(null);
+
+  async addState(): Promise<void> {
+    const code = this.chosen();
+    if (!code || this.adding()) { return; }
+    const name = this.store.jurisdictions().find((j) => j.code === code)?.name ?? code;
+    this.adding.set(true);
+    this.stateError.set(null);
+    try {
+      await this.store.addTargetState(code);
+      this.chosen.set(null);
+      this.announce.emit({ summary: 'Target state added', detail: `${name} is a target state of this program.` });
+    } catch (e: unknown) {
+      this.stateError.set(problemDetail(e, `${name} could not be added.`));
+    } finally {
+      this.adding.set(false);
+    }
+  }
+
   constructor() {
     // The run's end is said once, by the workspace: a toast and the hidden live region.
     let announced: string | null = null;
@@ -58,7 +83,7 @@ export class ReadinessStep {
   }
 
   async run(): Promise<void> {
-    if (this.blocked() || this.running() || this.starting()) { return; }
+    if (this.blocked() || this.running() || this.starting() || this.store.program()?.withdrawn) { return; }
     this.starting.set(true);
     this.error.set(null);
     try {

@@ -26,9 +26,9 @@ export interface NavCounts { readonly waitingForReview: number; readonly openReq
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /**
- * The tenant-wide screens first (the register; People for administrators, who alone manage accounts), then the
- * screens of the given program (none before a program was opened). The only list of screens: the rail and the
- * command palette both read it.
+ * The tenant-wide screens first (the register; People for administrators, who alone manage accounts; the academic
+ * sources, which every role reads), then the screens of the given program (none before a program was opened). The only
+ * list of screens: the rail and the command palette both read it.
  */
 export function navLinks(programId: string | null, counts: NavCounts, role: Role | null): NavLink[] {
   const tenant = (id: string, label: string, icon: IconName, priority: number): NavLink =>
@@ -36,6 +36,7 @@ export function navLinks(programId: string | null, counts: NavCounts, role: Role
   const tenantLinks = [
     tenant('register', 'Determination register', 'phosphorBookBookmark', 60),
     ...(role === 'ADMIN' ? [tenant('people', 'People', 'phosphorUsers', 20)] : []),
+    tenant('academic-sources', 'Academic sources', 'phosphorArrowLineDown', 15),
   ];
   if (!programId) {
     return tenantLinks;

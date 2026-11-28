@@ -1,5 +1,7 @@
 import { AccessStatus, AuthorityClass, CheckOutcome, Role, RuleSourceView, SourceHealth } from '../../../core/models';
 import { stateOrder } from '../../../core/rules';
+import { Pending, pendingFrom, recorded, settle } from '../../../ui/pending';
+import { ago, span } from '../../../ui/relative-time';
 import { MarkTone, Status } from '../../../ui/status-mark';
 
 /**
@@ -88,21 +90,9 @@ export function hostOf(url: string): string {
   }
 }
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-/** "Just now", "12 min", "5 h", "3 d": a span in the largest whole unit that is at least 1, up to two days in hours. */
-function span(ms: number): string {
-  if (ms < 2 * DAY) { return ms < HOUR ? `${Math.max(1, Math.floor(ms / MINUTE))} min` : `${Math.floor(ms / HOUR)} h`; }
-  return `${Math.floor(ms / DAY)} d`;
-}
-
 /** The last check as relative time; the absolute time travels in the cell's title. */
 export function lastCheckText(lastCheckedAt: string | null, now: number): string {
-  if (!lastCheckedAt) { return 'Not checked yet'; }
-  const ago = now - Date.parse(lastCheckedAt);
-  return ago < MINUTE ? 'Just now' : `${span(ago)} ago`;
+  return lastCheckedAt ? ago(lastCheckedAt, now) : 'Not checked yet';
 }
 
 /**
@@ -151,34 +141,18 @@ export function checkOffered(access: AccessStatus): boolean {
   return access !== 'RESTRICTED' && access !== 'BLOCKED';
 }
 
-/** The screen polls the list this often while a requested check has not been recorded, and gives up after the timeout. */
-export const POLL_MS = 2_000;
-export const POLL_TIMEOUT_MS = 60_000;
+/** A requested check is in once the source's latest check is another than the one it started from (ui/pending.ts). */
+const latestCheckAt = (source: Pick<RuleSourceView, 'latestCheck'>): string | null => source.latestCheck?.checkedAt ?? null;
 
-/** A requested check: the source, the time of its latest check when it was asked for, and when to stop waiting. */
-export interface PendingCheck { readonly id: string; readonly since: string | null; readonly until: number }
-
-export function pendingCheck(source: Pick<RuleSourceView, 'id' | 'latestCheck'>, now: number): PendingCheck {
-  return { id: source.id, since: source.latestCheck?.checkedAt ?? null, until: now + POLL_TIMEOUT_MS };
+export function pendingCheck(source: Pick<RuleSourceView, 'id' | 'latestCheck'>, now: number): Pending {
+  return pendingFrom(source.id, latestCheckAt(source), now);
 }
 
-/** Whether a source shows a check newer than the one a pending check started from (a source that is gone is done too). */
-export function checkRecorded(pending: Pick<PendingCheck, 'id' | 'since'>, sources: readonly RuleSourceView[]): boolean {
-  const source = sources.find((s) => s.id === pending.id);
-  return !source || (source.latestCheck?.checkedAt ?? null) !== pending.since;
+export function checkRecorded(pending: Pick<Pending, 'id' | 'since'>, sources: readonly RuleSourceView[]): boolean {
+  return recorded(pending, sources, latestCheckAt);
 }
 
-/**
- * One poll's answer: the checks now recorded are finished, those past their deadline have timed out (the row then says
- * "Still checking"), and the rest keep the poller running.
- */
-export function settleChecks(pending: readonly PendingCheck[], sources: readonly RuleSourceView[], now: number):
-  { waiting: PendingCheck[]; finished: PendingCheck[]; timedOut: PendingCheck[] } {
-  const waiting: PendingCheck[] = [];
-  const finished: PendingCheck[] = [];
-  const timedOut: PendingCheck[] = [];
-  for (const p of pending) {
-    if (checkRecorded(p, sources)) { finished.push(p); } else if (now >= p.until) { timedOut.push(p); } else { waiting.push(p); }
-  }
-  return { waiting, finished, timedOut };
+/** One poll's answer; a check past its deadline makes the row say "Still checking". */
+export function settleChecks(pending: readonly Pending[], sources: readonly RuleSourceView[], now: number): ReturnType<typeof settle> {
+  return settle(pending, sources, latestCheckAt, now);
 }

@@ -108,7 +108,7 @@
                               @if (rowErrors()[s.id]; as e) { <p-message severity="error" size="small" variant="simple" data-testid="source-error">{{ e }}</p-message> }
 
                               <div class="lx-detail-columns">
-                                <dl class="lx-governance" [attr.aria-label]="'Governance of ' + s.label">
+                                <dl class="lx-detail-list" [attr.aria-label]="'Governance of ' + s.label">
                                   <div><dt>Allowed hosts</dt><dd class="lx-list">@for (x of s.governance.allowedHosts; track x) { <span class="lx-mono">{{ x }}</span> }</dd></div>
                                   <div><dt>Allowed paths</dt>
                                     <dd class="lx-list">

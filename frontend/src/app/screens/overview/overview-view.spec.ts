@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AssessmentView, Determination, Program, RuleStanding, RuleVersionView, WorkItem } from '../../core/models';
 import { NEEDS_YOU_LIMIT, concernsProgram, needsYou, overviewFigures, primaryAction, ruleNotices, stateRows } from './overview-view';
 
-const program: Program = { id: 'p1', name: 'M.S. Counseling', licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA', 'UT', 'CO', 'TX'], createdAt: '' };
+const program: Program = { id: 'p1', name: 'M.S. Counseling', licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA', 'UT', 'CO', 'TX'], createdAt: '', withdrawn: null };
 const assessment: AssessmentView = {
   id: 'a', programId: 'p1', status: 'FINISHED', startedAt: null, finishedAt: null, llmModel: 'fake', promptVersion: 'match-v1', assessmentAsOf: '2026-11-27', createdAt: '',
   jurisdictions: [
@@ -72,19 +72,23 @@ describe('figures', () => {
 
 describe('the primary action', () => {
   it('runs the first assessment', () => {
-    expect(primaryAction(null, [], true)).toEqual({ kind: 'run' });
+    expect(primaryAction(null, [], true, false)).toEqual({ kind: 'run' });
+  });
+
+  it('offers no run of a program an export withdrew', () => {
+    expect(primaryAction(null, [], true, true)).toBeNull();
   });
 
   it('signs the first ready state once nothing waits for review, for a signer only', () => {
     const done: AssessmentView = { ...assessment, jurisdictions: assessment.jurisdictions.filter((s) => s.jurisdiction !== 'CO') };
     const twoStates: Program = { ...program, jurisdictions: ['CA', 'UT'] };
     const ready = stateRows(twoStates, done, [determination('CA')], [], [], true, name);
-    expect(primaryAction(done, ready, true)).toMatchObject({ kind: 'sign', label: 'Sign Utah', queryParams: { jurisdiction: 'UT' } });
-    expect(primaryAction(done, stateRows(twoStates, done, [determination('CA')], [], [], false, name), false)).toBeNull();
+    expect(primaryAction(done, ready, true, false)).toMatchObject({ kind: 'sign', label: 'Sign Utah', queryParams: { jurisdiction: 'UT' } });
+    expect(primaryAction(done, stateRows(twoStates, done, [determination('CA')], [], [], false, name), false, false)).toBeNull();
   });
 
   it('offers nothing while requirements still wait for review', () => {
-    expect(primaryAction(assessment, stateRows(program, assessment, [], [], [], true, name), true)).toBeNull();
+    expect(primaryAction(assessment, stateRows(program, assessment, [], [], [], true, name), true, false)).toBeNull();
   });
 });
 

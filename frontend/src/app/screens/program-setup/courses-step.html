@@ -25,9 +25,9 @@
         @for (row of list; track row.course.id) {
           <tr [attr.data-code]="row.course.code">
             <th scope="row" class="lx-code">{{ row.course.code }}</th>
-            <td class="lx-strong">{{ row.course.title }}</td>
+            <td class="lx-strong">{{ row.course.title }}@if (row.course.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }</td>
             <td class="lx-nowrap">{{ row.catalogYear }}@if (row.versions > 1) { <span class="lx-muted"> · {{ row.versions }} years</span> }</td>
-            <td><lx-label>{{ row.required ? 'Required' : 'Elective' }}</lx-label></td>
+            <td class="lx-muted lx-nowrap">{{ row.required ? 'Required' : 'Elective' }}</td>
             @if (store.canEdit()) {
               <td class="lx-end">
                 <button type="button" class="lx-row-action" (click)="openVersion(row.course, $event.target)" [attr.aria-label]="'New catalog year for ' + row.course.code">New catalog year</button>

@@ -115,13 +115,14 @@ export function overviewFigures(program: Program, assessment: AssessmentView | n
 }
 
 /**
- * The title row's one primary action, when there is one: Run assessment before the first finished assessment, and
- * Sign once every requirement of every unsigned state is decided (for a signer; it opens the first such state).
+ * The title row's one primary action, when there is one: Run assessment before the first finished assessment, unless an
+ * export withdrew the program (the server refuses a new assessment of it, and the page says so), and Sign once every
+ * requirement of every unsigned state is decided (for a signer; it opens the first such state).
  */
 export type PrimaryAction = { readonly kind: 'run' } | ({ readonly kind: 'sign' } & ScreenLink);
 
-export function primaryAction(assessment: AssessmentView | null, rows: readonly StateRow[], signer: boolean): PrimaryAction | null {
-  if (!assessment) { return { kind: 'run' }; }
+export function primaryAction(assessment: AssessmentView | null, rows: readonly StateRow[], signer: boolean, withdrawn: boolean): PrimaryAction | null {
+  if (!assessment) { return withdrawn ? null : { kind: 'run' }; }
   const ready = rows.find((r) => r.stage === 'READY');
   const waiting = rows.some((r) => r.stage === 'IN_REVIEW' || r.stage === 'NOT_ASSESSED');
   return signer && ready && !waiting && ready.action ? { kind: 'sign', ...ready.action, label: `Sign ${ready.name}` } : null;

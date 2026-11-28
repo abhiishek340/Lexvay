@@ -17,8 +17,11 @@
 .lx-switch label { font-size: 13px; line-height: 20px; }
 .lx-version-course { font-weight: 500; }
 
-/* Courses: a table of 40 px rows; the code in tabular figures, the status a Label, one text action. */
+/* Courses: a table of 40 px rows; the code in tabular figures, required or elective as a plain word in ink-2, one text action. */
 .lx-courses .lx-code { margin-right: 0; white-space: nowrap; }
+/* A record an export withdrew keeps its row; the line under its name says so, and the row grows to hold it. */
+.lx-row-note { display: flex; padding-bottom: 8px; }
+td:has(> .lx-row-note) { padding-top: 8px; }
 
 /*
  * Documents: the drop zone as one dashed frame (the button, then where files may be dropped), the files on their way as
@@ -101,6 +104,17 @@
 .lx-check-verdict { flex: none; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
 .lx-check[data-state='blocking'] .lx-check-verdict { color: var(--p-lx-ink); }
 .lx-run { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.lx-not-offered { max-width: 56rem; }
+
+/* The target states above the checklist: a hairline list of names with their codes, then the one way to add a state. */
+.lx-targets { display: flex; flex-direction: column; gap: 8px; max-width: 56rem; margin-bottom: 32px; }
+.lx-sub-title { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-target-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--p-lx-line-strong); }
+.lx-target-list li { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--p-lx-line); }
+.lx-targets-empty { padding: 10px 0 9px; border-top: 1px solid var(--p-lx-line-strong); border-bottom: 1px solid var(--p-lx-line); }
+.lx-add-state { margin-top: 8px; max-width: 40rem; }
+.lx-add-state-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lx-add-state-select { width: min(18rem, 100%); }
 .lx-run-progress { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 
 @media (max-width: 720px) {

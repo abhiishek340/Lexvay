@@ -17,6 +17,7 @@ import { ProgramContext } from '../../../core/program-context';
 import { SessionService } from '../../../core/session.service';
 import { registerComponentTokens } from '../../../theme/component-tokens';
 import { Help, HelpTerm } from '../../../ui/help';
+import { POLL_MS, Pending } from '../../../ui/pending';
 import { StateTab, StateTabs } from '../../../ui/state-tabs';
 import { StatusMark } from '../../../ui/status-mark';
 import { RulesViews } from '../rules-views';
@@ -24,7 +25,7 @@ import { AddSourceDialog } from './add-source';
 import { GovernanceDialog } from './governance-dialog';
 import { SOURCES_TOKENS } from './sources-theme';
 import {
-  ACCESS_LABEL, AUTHORITY_LABEL, OutcomeWords, POLL_MS, PendingCheck, SourceGroup, checkOffered, checkRecorded, groupSources, healthView, hostOf,
+  ACCESS_LABEL, AUTHORITY_LABEL, OutcomeWords, SourceGroup, checkOffered, checkRecorded, groupSources, healthView, hostOf,
   intervalLabel, lastCheckText, nextCheckText, outcomeSentence, outcomeWords, pendingCheck, settleChecks, sourceActions, sourceStates,
 } from './source-view';
 
@@ -56,7 +57,7 @@ type History = { readonly checks: readonly RuleSourceCheck[] } | { readonly erro
   imports: [DatePipe, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton, TabPanel, TabPanels, Tabs, Help, StateTabs, StatusMark,
     RulesViews, AddSourceDialog, GovernanceDialog],
   templateUrl: './sources.html',
-  styleUrl: './sources.css',
+  styleUrls: ['../../../ui/disclosure.css', './sources.css'],
 })
 export class Sources {
   private readonly api = inject(ApiService);
@@ -90,9 +91,9 @@ export class Sources {
   /** An action on a source that failed, said in the source's detail. */
   readonly rowErrors = signal<Readonly<Record<string, string>>>({});
   /** Checks asked for and not yet recorded; the poller runs while there is one. */
-  readonly pending = signal<readonly PendingCheck[]>([]);
+  readonly pending = signal<readonly Pending[]>([]);
   /** Checks the poller gave up waiting for: the row says "Still checking" and offers Refresh. */
-  readonly stalled = signal<readonly PendingCheck[]>([]);
+  readonly stalled = signal<readonly Pending[]>([]);
   /** The source just added fades in once. */
   readonly added = signal<string | null>(null);
   readonly addOpen = signal(false);

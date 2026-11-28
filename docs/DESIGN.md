@@ -104,6 +104,7 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
 | Not reviewed | circle outline, 1.5 px | ink-3 stroke, ink-2 word |
 | Evidence requested | circle outline with centre dot | ink-2 |
 | Outdated / stale | dashed circle outline | ink-2 |
+| Never read: a monitored or exported source not read yet ("Not read yet", "Not synced yet") | dashed circle outline, as stale | ink-3 mark, ink-2 word (FIX-11, UX-2) |
 | Blocked | outline square | ink-2; `missing` for a rule source the monitor may not read (UX-1, D-634) |
 | Signed | ink seal (see Seal) | ink |
 
@@ -113,8 +114,8 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
   ("6 of 8 decided"). Drawn to scale; no animation beyond a 150 ms width-free `scaleX` on first render.
 - **Figure.** A key number in Figure type over a 12 px meta label. No ring, no icon, no count-up. Figures sit in a row
   separated by 1 px vertical rules.
-- **Label** (replaces tags and pills). Only when a compact attribute must stand apart in a dense row ("Required",
-  "Elective", a role): 20 px high, 6 px radius, 1 px `line-strong` border, `ink-2` 12/500 text, no fill, no icon.
+- **Label** (replaces tags and pills). Only when a compact attribute must stand apart in a dense row (a role,
+  "You"): 20 px high, 6 px radius, 1 px `line-strong` border, `ink-2` 12/500 text, no fill, no icon.
   Elsewhere attributes are plain text joined with " · ".
 - **Seal.** The signed-determination mark, redrawn as line art: a 40 px double ring in `ink`, the signer's initials in
   Inter 11/600, the date beneath the mark in meta type. No outcome colour, no rotation, no stamp animation (it fades in
@@ -183,6 +184,14 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
   missing or quiet only), last check (outcome words and relative time), next check. The open row shows its actions
   (Check now, Pause, Edit governance) as secondary buttons, the governance as a definition list and the last 20 checks
   as a hairline list. Health is about the monitoring, never the law: no amber, no banner.
+- **Academic sources** (Workspace, UX-2). Title "Academic sources", a meta line ("1 source · 1 not current"), Add source as the
+  primary action for an administrator. One hairline table: label (the disclosure), kind ("Drop folder", or "SFTP" and the host
+  in Plex Mono), schedule or "Paused", last attempt and last success as relative time (absolute in the `title`), health as a mark
+  and a word (Current found, Failing missing, Stale and "Not synced yet" the quiet dashed ring). The open row shows Sync now and Pause or
+  Resume as secondary buttons, how the source is read as a definition list (paths, host key and key reference in Plex Mono), and
+  the last syncs as a hairline list: finished time, export id over its mode and "Checkpoint", then one line of what it created,
+  left unchanged and withdrew; a failed sync's reason behind a `<details>`. Withdrawals elsewhere are a neutral outline square
+  and "Withdrawn by export <id> on <date>" under the record's name; a withdrawn program says so above its setup and overview.
 - **Rules, Requests, Register, Setup, People.** Same system: title row, meta line, tables. Program setup's steps are
   a numbered text list on the left (number in `tnum`, the current step `ink` with the left rule), not a stepper of
   circles.

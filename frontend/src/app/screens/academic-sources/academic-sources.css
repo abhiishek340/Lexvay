@@ -1,0 +1,71 @@
+:host { display: block; }
+.lx-error { display: block; margin-top: 16px; }
+
+/*
+ * The sources: one hairline table on the header's rule, the label as the disclosure (ui/disclosure.css), the other
+ * columns plain text; an SFTP host in Plex Mono.
+ */
+.lx-academic-table { table-layout: auto; }
+.lx-academic-table thead th:first-child { padding-left: 24px; }
+.lx-academic-row { transition: background-color var(--lx-t-fast) var(--lx-ease); }
+.lx-academic-row:hover { background: var(--p-lx-sunken); }
+.lx-academic-row.lx-open > * { border-bottom-color: transparent; }
+.lx-source-label { width: 30%; }
+.lx-kind .lx-mono { line-height: 20px; overflow-wrap: anywhere; }
+.lx-schedule, .lx-attempt, .lx-success { white-space: nowrap; }
+.lx-attempt time, .lx-success time { font-variant-numeric: tabular-nums; }
+
+.lx-note { display: block; margin-top: 4px; color: var(--p-lx-ink-2); }
+.lx-no-syncs { font-size: 13px; line-height: 20px; }
+
+/*
+ * One sync a row: when it finished, the export it applied (Plex Mono) over its mode, then what it did. A failed sync
+ * shows its mark and word where the export would be, and its reason behind a disclosure.
+ */
+.lx-sync {
+  display: grid; grid-template-columns: 8.5rem minmax(0, 12rem) minmax(0, 1fr); align-items: baseline; gap: 4px 16px;
+  padding: 8px 0; border-bottom: 1px solid var(--p-lx-line); font-size: 13px; line-height: 20px;
+}
+.lx-sync-time { color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lx-sync-export { display: flex; flex-direction: column; min-width: 0; }
+.lx-sync-export .lx-mono { line-height: 20px; overflow-wrap: anywhere; }
+.lx-sync-mode { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-sync-counts { min-width: 0; font-variant-numeric: tabular-nums; }
+/* A line breaks only after a part's dot, never inside "0 unchanged". */
+.lx-part { white-space: nowrap; }
+/* From 1024 px, where the two sit side by side, the syncs carry more than the definition list and take the wider share. */
+@media (min-width: 1024px) { .lx-detail-columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.lx-sync-more { grid-column: 3; }
+.lx-warnings { margin: 8px 0 0; padding: 8px 12px 8px 28px; background: var(--p-lx-sunken); }
+
+.lx-loading { display: flex; flex-direction: column; gap: 1px; margin-top: 24px; }
+
+/* Under 720 px each source is a block: the label, its health, the kind and schedule, then its last attempt and success. */
+@media (max-width: 719px) {
+  .lx-academic-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lx-academic-table, .lx-academic-table tbody { display: block; }
+  .lx-academic-table tbody { border-top: 1px solid var(--p-lx-line-strong); }
+  .lx-academic-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 8px 0 12px; border-bottom: 1px solid var(--p-lx-line);
+    grid-template-areas: 'label label' 'health health' 'kind schedule' 'attempt success';
+  }
+  .lx-academic-row.lx-open { border-bottom-color: transparent; }
+  .lx-academic-table .lx-academic-row > * { height: auto; padding: 0; border: 0; }
+  .lx-academic-table .lx-academic-row > :is(.lx-health, .lx-kind, .lx-attempt) { padding-left: 24px; }
+  .lx-source-label { grid-area: label; width: auto; }
+  .lx-health { grid-area: health; }
+  .lx-kind { grid-area: kind; }
+  .lx-schedule { grid-area: schedule; text-align: right; }
+  .lx-attempt { grid-area: attempt; }
+  .lx-success { grid-area: success; text-align: right; }
+  .lx-kind, .lx-schedule, .lx-attempt, .lx-success { font-size: 13px; color: var(--p-lx-ink-2); }
+  .lx-attempt::before { content: 'Last attempt · '; }
+  .lx-success::before { content: 'Last success · '; }
+  .lx-detail-row { display: block; border-bottom: 1px solid var(--p-lx-line); }
+  .lx-detail-row > td { display: block; padding: 0 0 16px 24px; border: 0; }
+  .lx-sync { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'export time' 'counts counts'; }
+  .lx-sync-time { grid-area: time; text-align: right; }
+  .lx-sync-export { grid-area: export; }
+  .lx-sync-counts { grid-area: counts; }
+  .lx-sync-more { grid-column: 1 / -1; }
+}

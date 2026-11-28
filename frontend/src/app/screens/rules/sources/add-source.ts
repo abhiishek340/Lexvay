@@ -71,7 +71,7 @@ const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: '../form-dialog.css',
+  styleUrl: '../../../ui/form-dialog.css',
 })
 export class AddSourceDialog {
   private readonly api = inject(RuleSourcesApi);

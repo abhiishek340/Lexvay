@@ -66,7 +66,7 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
       </ng-template>
     </p-dialog>
   `,
-  styleUrl: './form-dialog.css',
+  styleUrl: '../../ui/form-dialog.css',
 })
 export class RecordStatusDialog {
   private readonly api = inject(ApiService);

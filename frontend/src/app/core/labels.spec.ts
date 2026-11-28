@@ -28,4 +28,10 @@ describe('labels', () => {
     expect(humanize('requirementRef')).toBe('requirement ref');
     expect(licenseLabel({ licenseType: 'CLINICAL_MENTAL_HEALTH_COUNSELING' })).toBe('Clinical mental health counseling license');
   });
+
+  it('does not name the license twice when the type already ends in the word', () => {
+    expect(licenseLabel({ licenseType: 'Fictional counselor license' })).toBe('Fictional counselor license');
+    expect(licenseLabel({ licenseType: 'PROFESSIONAL_COUNSELOR_LICENCE' })).toBe('Professional counselor licence');
+    expect(licenseLabel({ licenseType: 'LICENSED_PROFESSIONAL_COUNSELOR' })).toBe('Licensed professional counselor license');
+  });
 });

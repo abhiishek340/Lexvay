@@ -1,6 +1,7 @@
 import { NUMERIC_FIELD_LABEL, NUMERIC_TYPES } from '../../core/labels';
 import {
-  Course, CourseVersion, DocumentView, NumericField, Pathway, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView, RuleVersionView,
+  Course, CourseVersion, DocumentView, Jurisdiction, NumericField, Pathway, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView,
+  RuleVersionView, Withdrawal,
 } from '../../core/models';
 
 /** The version a course is taught under now: the one no other version of the course supersedes. */
@@ -95,17 +96,34 @@ export interface SetupDocument { readonly document: ProgramDocument; readonly st
 const list = (items: readonly string[]): string => items.join(', ');
 
 /**
- * The readiness checklist: every target state has an approved rule version in effect for the license type; every
- * course's current version has a ready document; no document is still being read; every number those rules check is
- * recorded as a program fact. The first three block Run assessment. The last is a warning: without the fact the rules
- * engine reports the requirement as missing evidence, which is correct, and the line says so. A program without courses
- * gets a warning too: there is nothing to cover, and every requirement matched against documents will find nothing.
+ * The records a new assessment reads: an academic export's withdrawals stay listed, and the assessment leaves them out
+ * (AC-2b), so every count and check of setup leaves them out too.
+ */
+export function notWithdrawn<T extends { readonly withdrawn: Withdrawal | null }>(records: readonly T[]): T[] {
+  return records.filter((r) => !r.withdrawn);
+}
+
+/** The states an administrator may still add as targets (POST /programs/{id}/jurisdictions is add-only), by name. */
+export function addableStates(all: readonly Jurisdiction[], targets: readonly string[]): Jurisdiction[] {
+  return all.filter((j) => !targets.includes(j.code)).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The readiness checklist: the program has a target state and every one has an approved rule version in effect for the
+ * license type; every course's current version has a ready document; no document is still being read; every number
+ * those rules check is recorded as a program fact. The first three block Run assessment. The last is a warning: without
+ * the fact the rules engine reports the requirement as missing evidence, which is correct, and the line says so. A
+ * program without courses gets a warning too: there is nothing to cover, and every requirement matched against
+ * documents will find nothing. Withdrawn courses and documents are left out, as the assessment leaves them out.
  * `requirements` holds the requirement list of each assessed version by version id.
  */
 export function programReadiness(
-  program: Program, courses: readonly Course[], documents: readonly SetupDocument[], facts: readonly ProgramFact[],
+  program: Program, allCourses: readonly Course[], allDocuments: readonly SetupDocument[], facts: readonly ProgramFact[],
   ruleVersions: readonly RuleVersionView[], requirements: ReadonlyMap<string, readonly RequirementView[]>, today: string,
 ): Readiness {
+  const courses = notWithdrawn(allCourses);
+  const documents = allDocuments.filter((d) => !d.document.withdrawn);
+  const noStates = program.jurisdictions.length === 0;
   const withoutRules = program.jurisdictions.filter((code) => !assessedVersion(ruleVersions, code, program.licenseType, today));
   const readyVersions = new Set(documents.filter((d) => d.state === 'READY').map((d) => d.document.courseVersionId));
   const uncovered = courses.filter((c) => !readyVersions.has(currentVersion(c)?.id ?? null)).map((c) => c.code);
@@ -115,8 +133,9 @@ export function programReadiness(
   const missing = fieldsUsed.filter((field) => !recorded.has(field)).map((field) => NUMERIC_FIELD_LABEL[field]);
   const checks: ReadinessCheck[] = [
     {
-      id: 'RULES', blocking: true, ok: withoutRules.length === 0, items: withoutRules,
-      text: withoutRules.length === 0 ? 'Every state has approved rules' : `No approved rules for ${list(withoutRules)}`,
+      // A program an export brought in arrives without a target state (D-599): there is nothing to assess it against.
+      id: 'RULES', blocking: true, ok: !noStates && withoutRules.length === 0, items: withoutRules,
+      text: noStates ? 'No target states yet' : withoutRules.length === 0 ? 'Every state has approved rules' : `No approved rules for ${list(withoutRules)}`,
     },
     {
       // Without courses there is nothing to cover, which is worth a warning but does not stop a run.
@@ -153,10 +172,10 @@ export function factHistory(facts: readonly ProgramFact[], field: NumericField):
   return { current: forField.find((f) => f.current) ?? null, earlier: forField.filter((f) => !f.current) };
 }
 
-/** The first step that still needs work, so opening setup lands where the person left off. */
+/** The first step that still needs work (withdrawn records do no work), so opening setup lands where the person left off. */
 export function firstOpenStep(courses: readonly Course[], documents: readonly SetupDocument[], readiness: Readiness): SetupStep {
-  if (courses.length === 0) { return 'COURSES'; }
-  if (documents.length === 0 || readiness.checks.find((c) => c.id === 'COURSE_DOCUMENTS')?.ok === false) { return 'DOCUMENTS'; }
+  if (notWithdrawn(courses).length === 0) { return 'COURSES'; }
+  if (documents.every((d) => d.document.withdrawn) || readiness.checks.find((c) => c.id === 'COURSE_DOCUMENTS')?.ok === false) { return 'DOCUMENTS'; }
   if (readiness.checks.find((c) => c.id === 'FACTS')?.ok === false) { return 'FACTS'; }
   return 'READINESS';
 }
