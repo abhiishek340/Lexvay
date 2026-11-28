@@ -247,17 +247,14 @@ test('every action is reached and operated from the keyboard alone', async ({ pa
   await page.keyboard.press('Space');
   await expect(disclose).toHaveAttribute('aria-expanded', 'false');
   await page.keyboard.press('Enter');
+  // The detail is rendered on the next frame after the toggle; a Tab sent before it lands past the table.
+  await expect(detail(page).getByRole('button', { name: 'Check now' })).toBeVisible();
 
   // Tab order: the row's host link, then the detail's Check now, Resume (the source was paused above), Edit governance.
   await page.keyboard.press('Tab');
   await expect(sourceRow(page).getByRole('link', { name: /example\.invalid/ })).toBeFocused();
-  const checkNow = detail(page).getByRole('button', { name: 'Check now' });
-  const passed: string[] = [];
-  for (let i = 0; i < 4 && !(await checkNow.evaluate((b) => b === document.activeElement)); i++) {
-    await page.keyboard.press('Tab');
-    passed.push(await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120) ?? 'none'));
-  }
-  expect(await checkNow.evaluate((b) => b === document.activeElement), `Tab reached: ${passed.join(' | ')}`).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(detail(page).getByRole('button', { name: 'Check now' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('message')).toContainText(`Checking ${SOURCE}.`);
   await page.keyboard.press('Tab');
