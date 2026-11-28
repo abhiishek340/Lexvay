@@ -103,8 +103,7 @@ public class RuleSourceRepository {
         String latest = rs.getString("latest_outcome");
         return new SourceHealth.Facts(AccessStatus.valueOf(rs.getString("access_status")),
                 latest == null ? null : CheckOutcome.valueOf(latest), rs.getInt("consecutive_failures"),
-                rs.getObject("last_success_at", OffsetDateTime.class), rs.getObject("created_at", OffsetDateTime.class),
-                rs.getInt("check_interval_hours"));
+                rs.getObject("last_success_at", OffsetDateTime.class), rs.getInt("check_interval_hours"));
     }
 
     public void insert(UUID id, UUID tenantId, UUID jurisdictionId, String licenseType, String label, String url,
@@ -188,7 +187,7 @@ public class RuleSourceRepository {
             return Set.of();
         }
         return jdbc.sql("""
-                SELECT rs.jurisdiction_id, rs.access_status, rs.consecutive_failures, rs.check_interval_hours, rs.created_at,
+                SELECT rs.jurisdiction_id, rs.access_status, rs.consecutive_failures, rs.check_interval_hours,
                        c.outcome AS latest_outcome, s.checked_at AS last_success_at
                 FROM rule_source rs
                 %s

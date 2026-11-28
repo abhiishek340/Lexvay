@@ -5,13 +5,14 @@ import java.time.OffsetDateTime;
 /**
  * How well the monitor is keeping an eye on a source, computed when it is read and never stored (RG-2, D-573). It is
  * about the monitoring and says nothing about the law: a source in any state but HEALTHY means the rules it covers may
- * be out of date, not that they changed. When several apply the first of BLOCKED, UNREVIEWED, SUSPECT, FAILING, STALE
+ * be out of date, not that they changed. Health describes what has been read, never how long the source has existed, so
+ * a source that was never read successfully is STALE however new it is. When several apply the first of BLOCKED, UNREVIEWED, SUSPECT, FAILING, STALE
  * is shown.
  */
 public enum SourceHealth {
     /** The source was read recently and nothing is wrong with how. */
     HEALTHY,
-    /** It has not been read successfully within twice its check interval. */
+    /** It has never been read successfully, or not within twice its check interval. */
     STALE,
     /** Three or more checks in a row failed to fetch it. */
     FAILING,
@@ -30,7 +31,7 @@ public enum SourceHealth {
      * {@code lastSuccessAt} is null until a check reads the source.
      */
     public record Facts(AccessStatus accessStatus, CheckOutcome latestOutcome, int consecutiveFailures,
-                        OffsetDateTime lastSuccessAt, OffsetDateTime createdAt, int checkIntervalHours) {
+                        OffsetDateTime lastSuccessAt, int checkIntervalHours) {
     }
 
     public static SourceHealth of(Facts facts, OffsetDateTime now) {
@@ -46,7 +47,9 @@ public enum SourceHealth {
         if (facts.consecutiveFailures() >= FAILING_AFTER) {
             return FAILING;
         }
-        OffsetDateTime lastRead = facts.lastSuccessAt() != null ? facts.lastSuccessAt() : facts.createdAt();
-        return lastRead.plusHours(2L * facts.checkIntervalHours()).isBefore(now) ? STALE : HEALTHY;
+        if (facts.lastSuccessAt() == null) {
+            return STALE;
+        }
+        return facts.lastSuccessAt().plusHours(2L * facts.checkIntervalHours()).isBefore(now) ? STALE : HEALTHY;
     }
 }
