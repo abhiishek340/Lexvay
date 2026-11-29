@@ -40,6 +40,8 @@ for i in $(seq 1 60); do
   sleep 1
   if [ "$i" = "60" ]; then echo "backend did not start"; tail -50 "$LEXVAY_FILESTORE_PATH/backend.log"; exit 1; fi
 done
+# The run must be the one a deployment is: with DNS pinning in force, which a jar run directly would not have.
+stack_require_dns_pinning "$LEXVAY_FILESTORE_PATH/backend.log" || { tail -50 "$LEXVAY_FILESTORE_PATH/backend.log"; exit 1; }
 
 echo "e2e: running Playwright"
 # Playwright starts its own dev server on the slot's web port and refuses to reuse one (frontend/playwright.config.ts).

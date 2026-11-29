@@ -57,7 +57,7 @@ class JdkHttpFetcherTest {
         return new JdkHttpFetcher(url -> {
             checked.add(url);
             return LOOPBACK;
-        }, SETTINGS);
+        }, SETTINGS, new DnsPinning());
     }
 
     private HttpFetcher.FetchRequest get(String path) {
@@ -142,7 +142,7 @@ class JdkHttpFetcherTest {
                 throw new FetchRejected("not allowed");
             }
             return LOOPBACK;
-        }, SETTINGS);
+        }, SETTINGS, new DnsPinning());
 
         assertThatThrownBy(() -> refusing.fetch(get("/start")))
                 .isInstanceOf(FetchRejected.class).hasMessage("not allowed");
@@ -151,7 +151,7 @@ class JdkHttpFetcherTest {
     @Test
     void theRealPolicyRefusesTheLoopbackServer() {
         serve("/rules", 200, "text/plain", "x".getBytes(StandardCharsets.UTF_8));
-        var guarded = new JdkHttpFetcher(new SsrfGuard(new SystemHostResolver()), SETTINGS);
+        var guarded = new JdkHttpFetcher(new SsrfGuard(new SystemHostResolver()), SETTINGS, new DnsPinning());
 
         assertThatThrownBy(() -> guarded.fetch(get("/rules")))
                 .isInstanceOf(FetchRejected.class).hasMessageContaining("internal address");
@@ -396,5 +396,19 @@ class JdkHttpFetcherTest {
 
         assertThat(new String(fetcher().fetch(request).body(), StandardCharsets.UTF_8)).isEqualTo("end");
         assertThat(checked).extracting(URI::getHost).containsExactly(first, second);
+    }
+
+    /** SEC-14: a JVM without the pinned resolver would resolve every host a second time, unpinned, and say nothing; it fetches nothing instead. */
+    @Test
+    void nothingIsFetchedWhereDnsPinningIsNotInForce() {
+        serve("/rules", 200, "text/plain", "x".getBytes(StandardCharsets.UTF_8));
+        var unpinned = new JdkHttpFetcher(url -> {
+            checked.add(url);
+            return LOOPBACK;
+        }, SETTINGS, new DnsPinning(false));
+
+        assertThatThrownBy(() -> unpinned.fetch(get("/rules")))
+                .isInstanceOf(FetchRejected.class).hasMessage(DnsPinning.NOT_ACTIVE).hasMessageContaining("extracted layers");
+        assertThat(checked).as("not even the address policy was asked").isEmpty();
     }
 }

@@ -15,12 +15,23 @@ import java.util.stream.Stream;
  */
 public final class PinnedResolverProvider extends InetAddressResolverProvider {
 
+    /** A name that no DNS knows and that only this provider answers, so {@link DnsPinning} can tell whether it is the JVM's resolver. */
+    static final String PROBE_HOST = "dns-pinning-probe.lexvay.invalid";
+
+    /** What the probe name resolves to: an address of the documentation range, which routes nowhere. */
+    static InetAddress probeAddress() throws UnknownHostException {
+        return InetAddress.getByAddress(PROBE_HOST, new byte[] {(byte) 192, 0, 2, 1});
+    }
+
     @Override
     public InetAddressResolver get(Configuration configuration) {
         InetAddressResolver builtin = configuration.builtinResolver();
         return new InetAddressResolver() {
             @Override
             public Stream<InetAddress> lookupByName(String host, LookupPolicy lookupPolicy) throws UnknownHostException {
+                if (host.equals(PROBE_HOST)) {
+                    return Stream.of(probeAddress());
+                }
                 Optional<InetAddress[]> pinned = PinnedHosts.lookup(host);
                 return pinned.isPresent() ? Stream.of(pinned.get()) : builtin.lookupByName(host, lookupPolicy);
             }

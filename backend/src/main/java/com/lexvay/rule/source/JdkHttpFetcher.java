@@ -29,7 +29,8 @@ import org.springframework.stereotype.Component;
  * body included, must have arrived after 30. Redirects are followed by hand, at most three, and the {@link UrlPolicy}
  * and the source's {@link FetchScope} check every hop, so a redirect to an internal address, to another host or to a
  * path the source may not use is refused like a direct request. The connection goes to the addresses the policy checked and
- * to no others ({@link PinnedHosts}), so a name that answers differently the second time cannot lead anywhere else. A body of more than 20 MB is refused while it is
+ * to no others ({@link PinnedHosts}), so a name that answers differently the second time cannot lead anywhere else; where
+ * that is not in force ({@link DnsPinning}) nothing is fetched. A body of more than 20 MB is refused while it is
  * read, not after it is in memory. Every request names the monitor in its User-Agent and, when the source has
  * validators, asks conditionally (RG-2, D-566).
  */
@@ -43,18 +44,21 @@ public class JdkHttpFetcher implements HttpFetcher {
 
     private final UrlPolicy policy;
     private final MonitorSettings settings;
+    private final DnsPinning pinning;
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    public JdkHttpFetcher(UrlPolicy policy, MonitorSettings settings) {
+    public JdkHttpFetcher(UrlPolicy policy, MonitorSettings settings, DnsPinning pinning) {
         this.policy = policy;
         this.settings = settings;
+        this.pinning = pinning;
     }
 
     @Override
     public Fetched fetch(FetchRequest request) {
+        pinning.requireActive();
         URI current = request.url();
         for (int redirects = 0; ; redirects++) {
             InetAddress[] allowed = policy.allowedAddresses(current);

@@ -797,6 +797,20 @@ groups of courses with their hours and one course description, and cannot supply
 internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
 "SYNTHETIC FIXTURE: not the text of any university catalog").
 
+## Run from the extracted jar
+
+DNS pinning of fetched rule pages (SEC-14) needs the JVM to load a resolver from the application's own classes, which it does only when
+the service is started from the extracted jar, as the image does, and not from the Spring Boot executable jar run directly:
+
+```
+java -Djarmode=tools -jar lexvay-backend-<version>.jar extract --destination extracted --application-filename app.jar
+java -jar extracted/app.jar
+```
+
+Started the other way, the service still runs, but fetching a rule source is refused with "DNS pinning is not active; run from
+the extracted layers", the rule source scheduler does not start when monitoring is on, and `/actuator/health` on the management port
+shows `dnsPinning` DOWN. The log says `DNS pinning is active` when it is in force. `make e2e`, `make eval` and `make smoke` run it this way.
+
 ## Job deadlines
 
 One thread claims and runs the jobs of every organisation, so a job that does not come back would hold all of them. The runner

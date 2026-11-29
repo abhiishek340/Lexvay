@@ -63,10 +63,11 @@ perf: ## Read-path latency benchmark, index-usage check and audit seal check (Te
 	(cd $(BACKEND) && $(PERF_MVN) -Dtest=AuditSealPerfTest) || status=1; \
 	exit $$status
 
-test-scripts: ## Tests of the stack scripts' machine-wide semaphore, of scripts/eval-diff and of the end-to-end isolation settings (no Docker, under 40 s; needs frontend npm ci)
+test-scripts: ## Tests of the stack scripts' machine-wide semaphore, of scripts/eval-diff, of the end-to-end isolation settings and of the jar the stacks run (no Docker, under 40 s; needs frontend npm ci)
 	scripts/lib/stack-lock-test.sh
 	scripts/lib/eval-diff-test.sh
 	scripts/lib/e2e-isolation-test.sh
+	scripts/lib/stack-jar-test.sh
 
 e2e: ## End-to-end tests (Playwright + axe) against an isolated seeded stack on ports 5433/8081/4300; at most LEXVAY_STACK_CONCURRENCY (default 2) stacks run on a machine at once
 	scripts/e2e.sh

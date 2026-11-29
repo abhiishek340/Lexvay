@@ -1,4 +1,4 @@
-### SEC-14 — The surfaces SEC-4 deferred (D-808 to D-815)
+### SEC-14 — The surfaces SEC-4 deferred (D-808 to D-816)
 
 Context: SEC-4 fixed twelve findings and wrote six more up as deferred (`docs/progress/SEC-4.md`). The owner decided each; this item
 does them. Evidence class: unit and integration tests on this machine, loopback only, one container run for Linux behaviour; no
@@ -69,3 +69,22 @@ long loop calls it too. A thread that is not running a job has no deadline.
 **D-815 — What is left.** The SEC-4 list is closed except for: a PDF stream whose first filter is not Flate, and a bomb that needs an
 engine-level limit (D-812); a job stuck in a call that cannot be interrupted keeps its thread and connection until it returns (D-809);
 and an out-and-back swap of a directory in a drop folder (D-813). Each is in `docs/SECURITY.md` with its severity.
+
+**D-816 — A control that cannot be loaded must not fail open silently: the pinning is probed at start, and fetching is refused without it.**
+The resolver of D-808 is loaded by the JVM only when the application's classes are on the system class path: the extracted jar (the
+image), Maven and the tests have it, and a Spring Boot executable jar run directly does not (its classes live under `BOOT-INF` in a
+nested loader). Every way of running the application in this repository that used `java -jar` on the executable jar (the
+end-to-end, evaluation and smoke stacks) had the pinning silently off. The checks looked at: reading `java.net.spi` configuration
+(the JVM does not say which provider it chose); checking the class loader of the application (it says nothing of the JVM's
+resolver); and asking the resolver. The last is the only one that tests the thing itself: `PinnedResolverProvider` answers one
+reserved name that no DNS knows (`dns-pinning-probe.lexvay.invalid`, address 192.0.2.1) and `DnsPinning` resolves it once when
+the application starts. If the answer is not the provider's, then `JdkHttpFetcher.fetch` refuses before it does anything, with
+"DNS pinning is not active; run from the extracted layers (java -Djarmode=tools -jar app.jar extract, then java -jar the extracted
+app.jar)", which a check of a rule source records as its reason; `RuleSourceScheduler` does not start when monitoring is enabled;
+and the full health report on the management port shows `dnsPinning` DOWN with that reason. It is not in the readiness group: the
+application still serves people, and only fetching is refused. The application logs `DNS pinning is active` (INFO) or the error.
+Every stack script now runs the backend the way the image does: `stack_package_backend` extracts the packaged jar with
+`java -Djarmode=tools -jar ... extract --destination backend/target/extracted-<stack>-<slot> --application-filename app.jar` and runs
+that `app.jar`, and `scripts/e2e.sh` fails the run unless the backend log says pinning is active. `make dev`, `make seed` and
+the tests run through Maven's class path, which has it. `scripts/lib/stack-jar-test.sh` (`make test-scripts`) holds the scripts to
+this.

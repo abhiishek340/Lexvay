@@ -150,6 +150,12 @@ A rule source is a URL that Lexvay fetches on a schedule or when asked. An admin
   (`theConnectionGoesToTheCheckedAddressWhateverTheNameResolvesToLater`, `PinnedHostsTest`). The resolver is global to the JVM and
   needs the application's classes on the system class path, as in the image (extracted layers, `java -jar app.jar`); it changes
   nothing for a name that is not pinned. No dependency was added.
+- **Fails closed (D-816):** the JVM loads that resolver only from the system class path, and a Spring Boot executable jar run directly
+  does not have it there. At start the application resolves a reserved name that only the resolver answers; if it does not, fetching
+  is refused ("DNS pinning is not active; run from the extracted layers"), the rule source scheduler does not start, and the health
+  report shows `dnsPinning` DOWN. The stack scripts run the extracted jar, as the image does, and the end-to-end run fails unless the
+  backend log says pinning is active (`DnsPinningTest`, `JdkHttpFetcherTest.nothingIsFetchedWhereDnsPinningIsNotInForce`,
+  `scripts/lib/stack-jar-test.sh`).
 - **Residual (Low):** a request that is cancelled after its timeout releases its pin while the client may still be connecting; the
   response is discarded. With a forward proxy configured for the JVM, the proxy resolves the name; do not configure one for the
   service. Prefixes are prefixes: `/rules` also allows `/rules-private`. Write `/rules/` (the registry file does).
