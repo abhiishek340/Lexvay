@@ -2,14 +2,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { CatalogApi } from '../../core/catalog-api';
 import {
   AssessmentView, Course, DocumentView, Jurisdiction, NewCourse, NewCourseVersion, NewProgram, NewProgramFact, Pathway, Program, ProgramDocument, ProgramFact,
-  RequirementView, RuleVersionView,
+  Proposal, ProposalDecisionBody, RequirementView, RuleVersionView,
 } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { ProgramStatesApi } from '../../core/program-states-api';
 import { SessionService } from '../../core/session.service';
+import { canActOnCatalog } from './catalog-model';
 import { Ingest, SetupDocument, addableStates, assessedVersions, documentState, programReadiness } from './setup-model';
 import { UploadQueue } from './upload-queue';
 
@@ -39,6 +41,7 @@ export class SetupStore {
   private readonly context = inject(ProgramContext);
   private readonly session = inject(SessionService);
   private readonly states = inject(ProgramStatesApi);
+  private readonly catalog = inject(CatalogApi);
 
   /** The program being set up; null on /programs/new until it is created. */
   readonly programId = signal<string | null>(null);
@@ -53,6 +56,8 @@ export class SetupStore {
   readonly pathway = signal<Pathway | null>(null);
   readonly documents = signal<ProgramDocument[] | null>(null);
   readonly facts = signal<ProgramFact[] | null>(null);
+  /** What the catalog reader proposed from the program's documents, decided or not (AC-3). */
+  readonly proposals = signal<Proposal[] | null>(null);
   /** The ingest job of each document that had no pages when listed, from GET /documents/{id}. */
   readonly ingest = signal<ReadonlyMap<string, Ingest>>(new Map());
   /** The requirement list of each rule version an assessment would use, by version id. */
@@ -70,6 +75,8 @@ export class SetupStore {
     const names = new Map(this.jurisdictions().map((j) => [j.code, j.name]));
     return (this.program()?.jurisdictions ?? []).map((code) => ({ code, name: names.get(code) ?? code }));
   });
+  /** Reading a catalog document and deciding on each proposed fact (AC-3). */
+  readonly canActOnCatalog = computed(() => canActOnCatalog(this.session.user()?.role ?? null));
   /** Adding a target state is an administrator's, as the server has it (AC-2b). */
   readonly canAddStates = computed(() => this.session.isAdmin());
   readonly addableStates = computed(() => {
@@ -175,6 +182,29 @@ export class SetupStore {
     return fact;
   }
 
+  /** After a reading has stored its proposals. */
+  async refreshProposals(): Promise<void> {
+    this.proposals.set(await firstValueFrom(this.catalog.proposals(this.requireId())));
+  }
+
+  /**
+   * One person's decision on one proposal (rule 1). An acceptance records the fact through the server's own services, so
+   * the steps that list what it created read their records again; a 409 rejects and changes nothing, here as there.
+   */
+  async decideProposal(id: string, body: ProposalDecisionBody): Promise<Proposal> {
+    const decided = await firstValueFrom(this.catalog.decide(id, body));
+    this.proposals.update((list) => list?.map((p) => (p.id === id ? decided : p)) ?? null);
+    const created = new Set(decided.applied.filter((a) => a.effect === 'CREATED').map((a) => a.kind));
+    const programId = this.requireId();
+    // The decision stands once the server answered; a failed refresh is the screen's error, not the decision's.
+    await Promise.all([
+      created.has('COURSE') || created.has('PATHWAY_GROUP')
+        ? Promise.all([this.refreshCourses(), firstValueFrom(this.api.pathway(programId)).then((p) => this.pathway.set(p))]) : null,
+      created.has('PROGRAM_FACT') ? firstValueFrom(this.api.facts(programId)).then((f) => this.facts.set(f)) : null,
+    ]).catch((e: unknown) => this.error.set(problemDetail(e, 'The courses and facts could not be read again.')));
+    return decided;
+  }
+
   /** One more target state; the program, and with it every screen's states, is read again through the context. */
   async addTargetState(code: string): Promise<void> {
     await firstValueFrom(this.states.add(this.requireId(), code));
@@ -192,19 +222,21 @@ export class SetupStore {
     this.pathway.set(null);
     this.documents.set(null);
     this.facts.set(null);
+    this.proposals.set(null);
     this.ingest.set(new Map());
     this.run.set(null);
     if (!programId) { return; }
     try {
-      const [courses, pathway, documents, facts] = await Promise.all([
+      const [courses, pathway, documents, facts, proposals] = await Promise.all([
         firstValueFrom(this.api.courses(programId)), firstValueFrom(this.api.pathway(programId)), firstValueFrom(this.api.programDocuments(programId)),
-        firstValueFrom(this.api.facts(programId)),
+        firstValueFrom(this.api.facts(programId)), firstValueFrom(this.catalog.proposals(programId)),
       ]);
       if (this.programId() !== programId) { return; }
       this.courses.set(courses);
       this.pathway.set(pathway);
       this.documents.set(documents);
       this.facts.set(facts);
+      this.proposals.set(proposals);
     } catch (e: unknown) {
       this.error.set(problemDetail(e, 'The program setup could not be loaded.'));
     }

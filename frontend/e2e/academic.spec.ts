@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Locator, Page } from '@playwright/test';
-import { ADMIN, PASSWORD, PRIYA, SCREENSHOTS, expect, expectAccessible, nav, test } from './support';
+import { ADMIN, CATALOG_PROGRAM, PRIYA, SCREENSHOTS, expect, expectAccessible, expectNoSidewaysScroll, nav, openSetupStep, signInAs, tabTo, test } from './support';
 
 /*
  * Academic sources and exported programs (UX-2). An administrator registers a drop folder under the e2e stack's drop
@@ -29,19 +29,6 @@ function leaveExport(sourceId: string, exportId: string, generatedAt: string, de
   mkdirSync(join(folder, 'docs'), { recursive: true });
   copyFileSync(join(SAMPLE, 'docs', 'coun600-syllabus.txt'), join(folder, 'docs', 'coun600-syllabus.txt'));
   writeFileSync(join(folder, 'manifest.json'), JSON.stringify(manifest, null, 2));
-}
-
-/**
- * Signs in afresh. After the setup spec the home screen lists programs instead of opening one, so the shared signIn
- * (which expects the rail at once) does not fit; every screen here is opened by its address.
- */
-async function signInAs(page: Page, email: string): Promise<void> {
-  await page.context().clearCookies();
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).not.toHaveURL(/\/login$/);
 }
 
 async function sourceId(page: Page): Promise<string> {
@@ -82,29 +69,6 @@ async function syncNow(page: Page, exportId: string): Promise<Locator> {
   const newest = detail(page).getByTestId('sync-history').getByRole('listitem').first();
   await expect(newest).toContainText(exportId);
   return newest;
-}
-
-async function openSetupStep(page: Page, id: string, step: string): Promise<void> {
-  await page.goto(`/programs/${id}/setup`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Program setup' })).toBeVisible();
-  // Setup opens the first step with work left once the program has loaded; choose the step after that, or it is moved.
-  await expect(page.getByRole('button', { name: /^3\. Courses, (?!None yet)/ })).toBeVisible();
-  await page.getByRole('button', { name: new RegExp(`^\\d\\. ${step},`) }).click();
-  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible();
-}
-
-/** Presses Tab until `target` has the focus, as a keyboard user would reach it. */
-async function tabTo(page: Page, target: Locator, max = 60): Promise<void> {
-  for (let i = 0; i < max; i++) {
-    if (await target.evaluate((el) => el === document.activeElement)) { return; }
-    await page.keyboard.press('Tab');
-  }
-  throw new Error('the keyboard never reached the element');
-}
-
-async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, 'horizontal page scroll').toBeLessThanOrEqual(0);
 }
 
 /**
@@ -343,7 +307,7 @@ test('a third export withdraws the program: setup and the overview say so and of
 });
 
 /** The open dialog's footer starts where its body ends: the buttons never lie over a field, however short the window. */
-async function expectFooterClear(page: Page, dialog: Locator, name: string): Promise<void> {
+async function expectFooterClear(page: Page, dialog: Locator, name: string, folder = 'ux-2'): Promise<void> {
   await expect(dialog).toBeVisible();
   await expect.poll(() => dialog.evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
   // Measured once the dialog has stopped scaling in (its enter motion).
@@ -358,7 +322,7 @@ async function expectFooterClear(page: Page, dialog: Locator, name: string): Pro
     await page.mouse.move(0, 0);
     await page.waitForTimeout(600);
     await expect(dialog).toBeVisible();
-    await page.screenshot({ path: `../docs/screens/ux-2/dialog-${name}-400-${theme}.png` });
+    await page.screenshot({ path: `../docs/screens/${folder}/dialog-${name}-400-${theme}.png` });
   }
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
 }
@@ -412,5 +376,15 @@ test('every form dialog keeps its footer under its body at 400 px', async ({ pag
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^New catalog year for / }).first().click();
   await expectFooterClear(page, page.getByRole('dialog', { name: 'New catalog year' }), 'new-catalog-year');
+  await page.keyboard.press('Escape');
+
+  // Catalog (UX-3): Reject with its reason's message, on a proposal catalog.spec.ts left undecided.
+  const catalog = programs.find((p) => p.name === CATALOG_PROGRAM)!.id;
+  await openSetupStep(page, catalog, 'Catalog');
+  await page.getByRole('button', { name: /^Reject: / }).first().click();
+  const reject = page.getByRole('dialog', { name: 'Reject proposed fact' });
+  await reject.getByRole('button', { name: 'Reject', exact: true }).click();
+  await expect(reject.getByText('Enter a reason.')).toBeVisible();
+  await expectFooterClear(page, reject, 'reject-proposal', 'ux-3');
   await page.keyboard.press('Escape');
 });

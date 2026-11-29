@@ -17,7 +17,7 @@ import { EvidenceView } from './review-workspace';
   selector: 'lx-evidence-pane',
   imports: [DatePipe, NgTemplateOutlet, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton, DocumentViewer],
   templateUrl: './evidence-pane.html',
-  styleUrl: './evidence-pane.css',
+  styleUrls: ['../../ui/evidence-quote.css', './evidence-pane.css'],
 })
 export class EvidencePane {
   readonly mapping = input.required<Mapping>();
