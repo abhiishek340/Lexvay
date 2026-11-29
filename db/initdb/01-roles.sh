@@ -4,7 +4,7 @@
 #   lexvay_owner : owns the schema, runs Flyway migrations.
 #   lexvay_app   : used by the service; cannot bypass row-level security, owns nothing and cannot change append-only tables.
 #   lexvay_definer: nobody logs in as it; it owns the SECURITY DEFINER functions that are the only cross-tenant doors
-#                   (V037, SEC-5). The owner role is a member of it so that migrations can hand functions to it.
+#                   (V039, SEC-5). The owner role is a member of it so that migrations can hand functions to it.
 set -euo pipefail
 : "${LEXVAY_DB_NAME:=lexvay}"
 : "${LEXVAY_DB_OWNER_USER:=lexvay_owner}"

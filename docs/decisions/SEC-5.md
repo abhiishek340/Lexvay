@@ -1,7 +1,7 @@
 ### SEC-5 — Database privilege separation (D-792 to D-799)
 
 Work item SEC-5 in `docs/PANEL-2026-11-28.md` (P0, from the advisory panel's security review). Folded into `DECISIONS.md` by the
-orchestrator when the item merges. Migration V037 (the number is taken last, before the push).
+orchestrator when the item merges. Migration V039 (the number is taken last, before the push).
 
 The finding: Flyway ran at start-up, so every service task held the schema owner's password, which can switch off row-level
 security and triggers; the service's role could UPDATE and DELETE rows of the append-only tables and relied on a trigger to
@@ -26,10 +26,10 @@ application role's name as the Flyway placeholder `app_role` (it is `LEXVAY_DB_A
 configurable.
 
 **D-793 — The service's role cannot change what the triggers keep append-only; the list is read from the catalogue.**
-`seal_append_only_tables(app_role)` (V037) reads every row trigger of `forbid_change()` and `restrict_update_to_columns()` in
+`seal_append_only_tables(app_role)` (V039) reads every row trigger of `forbid_change()` and `restrict_update_to_columns()` in
 `public` from `pg_trigger`: for a table with `forbid_change` on UPDATE it revokes UPDATE (table and every column), on DELETE it
 revokes DELETE; for a table with `restrict_update_to_columns` it revokes UPDATE and grants UPDATE on exactly the columns named
-in the trigger's arguments; it revokes TRUNCATE on all of them (never granted, now stated). The function is run in V037 and is
+in the trigger's arguments; it revokes TRUNCATE on all of them (never granted, now stated). The function is run in V039 and is
 the call every later migration that adds an immutable table must make (`SELECT seal_append_only_tables('${app_role}')`; it is
 idempotent). Nobody lists tables by hand, so one added later is caught: `Rule5_AppendOnlyPrivilegesTest` rediscovers the tables
 from the catalogue and checks `has_table_privilege` and `has_column_privilege` for each (UPDATE and DELETE false, TRUNCATE false,
@@ -97,8 +97,7 @@ verifies, which is an architecture change for the orchestrator, not part of this
 service for the one account asked for, as sign-in needs it. The application role can still INSERT (an append) into the append-only
 tables of its own tenant, and the owner role, which only the migration step holds, can still do everything.
 
-**D-799 — Rolling it out.** A database that exists already needs `lexvay_definer` before V037 can run (the migration stops with a
+**D-799 — Rolling it out.** A database that exists already needs `lexvay_definer` before V039 can run (the migration stops with a
 message that names the role and where the script is); `docs/OPERATIONS.md` gives the three statements. A development volume can
 be recreated. The ECS service is deployed after the migration task has exited 0, and a migration must work for the previous
-version while old and new tasks overlap. The V037 number is the next free one after the migrations that are in flight (JOB-1's
-V035, AC-2d's V036), taken right before the push.
+version while old and new tasks overlap. The V039 number comes after the migrations in flight (LAW-1/2's V037, PRIV-1's V038); it runs after PRIV-1's new append-only tables exist, so `seal_append_only_tables` covers `document_privacy_event`, `tenant_privacy_setting` and `document_attestation` by reading their triggers, and `Rule5_AppendOnlyPrivilegesTest` checks them.

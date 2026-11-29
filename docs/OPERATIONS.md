@@ -884,7 +884,7 @@ starts). The step is the same image with one argument:
 prints how many migrations it applied and exits; any failure is a non-zero exit. A rolling deployment runs old and new tasks
 side by side, so a migration must work for the version before it (add before you use, remove after nothing uses it).
 
-**A database created before SEC-5** has no `lexvay_definer`. V037 stops with a message that names the missing role. An
+**A database created before SEC-5** has no `lexvay_definer`. V039 stops with a message that names the missing role. An
 administrator creates it, with the three statements the script runs:
 
 ```
