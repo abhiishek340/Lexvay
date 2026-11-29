@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.assessment.AbstractAssessmentTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.review.ReviewFixtures;
 import java.util.UUID;
@@ -17,7 +18,12 @@ class Rule5_EvidencePackageImmutabilityTest extends AbstractAssessmentTest {
 
     private static final String SHA = "a".repeat(64);
 
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     UUID determinationId;
 

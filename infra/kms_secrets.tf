@@ -46,8 +46,51 @@ resource "aws_kms_alias" "data" {
   target_key_id = aws_kms_key.data.key_id
 }
 
-# Passwords of the two database roles. They live in Terraform state, so the state must be encrypted and
-# readable only by the people who operate this stack. Rotating them means changing the role in PostgreSQL too.
+# The key for the credentials that can change the schema: the RDS administrator's secret and the schema owner's. The
+# migration task reads them through it; the service's roles cannot, by the key policy (an explicit deny, so no IAM policy
+# can grant it back) and because no policy of theirs names the key (SEC-5, D-796).
+resource "aws_kms_key" "admin" {
+  description             = "${local.name} credentials of the database administrator and of the schema owner (migrations)"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+  policy                  = data.aws_iam_policy_document.admin_key.json
+
+  tags = { Name = "${local.name}-admin" }
+}
+
+data "aws_iam_policy_document" "admin_key" {
+  statement {
+    sid       = "EnableIamPolicies"
+    actions   = ["kms:*"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:root"]
+    }
+  }
+
+  statement {
+    sid       = "TheServiceNeverUsesTheKey"
+    effect    = "Deny"
+    actions   = ["kms:Decrypt", "kms:Encrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:CreateGrant"]
+    resources = ["*"]
+
+    principals {
+      type        = "AWS"
+      identifiers = [aws_iam_role.execution.arn, aws_iam_role.task.arn]
+    }
+  }
+}
+
+resource "aws_kms_alias" "admin" {
+  name          = "alias/${local.name}-admin"
+  target_key_id = aws_kms_key.admin.key_id
+}
+
+# Passwords of the two database roles, one secret each: the owner's is the migration task's alone and sits under the admin
+# key. They live in Terraform state, so the state must be encrypted and readable only by the people who operate this
+# stack. Rotating them means changing the role in PostgreSQL too.
 resource "random_password" "db_owner" {
   length  = 40
   special = false
@@ -60,7 +103,7 @@ resource "random_password" "db_app" {
 
 resource "aws_secretsmanager_secret" "database" {
   name        = "${local.name}/database"
-  description = "Passwords of the ${local.db_owner_user} (migrations) and ${local.db_app_user} (service) database roles"
+  description = "Password of the ${local.db_app_user} database role, which the service connects as"
   kms_key_id  = aws_kms_key.data.arn
 
   recovery_window_in_days = var.deletion_protection ? 30 : 0
@@ -70,8 +113,23 @@ resource "aws_secretsmanager_secret_version" "database" {
   secret_id = aws_secretsmanager_secret.database.id
 
   secret_string = jsonencode({
+    app_password = random_password.db_app.result
+  })
+}
+
+resource "aws_secretsmanager_secret" "database_owner" {
+  name        = "${local.name}/database-owner"
+  description = "Password of the ${local.db_owner_user} database role, which owns the schema and applies the migrations"
+  kms_key_id  = aws_kms_key.admin.arn
+
+  recovery_window_in_days = var.deletion_protection ? 30 : 0
+}
+
+resource "aws_secretsmanager_secret_version" "database_owner" {
+  secret_id = aws_secretsmanager_secret.database_owner.id
+
+  secret_string = jsonencode({
     owner_password = random_password.db_owner.result
-    app_password   = random_password.db_app.result
   })
 }
 

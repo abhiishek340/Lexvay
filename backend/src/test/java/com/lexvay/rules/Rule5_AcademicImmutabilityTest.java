@@ -9,6 +9,7 @@ import com.lexvay.academic.AcademicSourceRepository;
 import com.lexvay.academic.AcademicSync;
 import com.lexvay.academic.AcademicSyncRepository;
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import java.time.OffsetDateTime;
@@ -30,7 +31,12 @@ class Rule5_AcademicImmutabilityTest extends AbstractDatabaseTest {
     @Autowired TestTenants tenants;
     @Autowired AcademicSourceRepository sources;
     @Autowired AcademicSyncRepository syncs;
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     TestTenants.TenantWithUsers tenant;
     UUID sourceId;

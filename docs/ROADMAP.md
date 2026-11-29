@@ -2840,6 +2840,11 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- SEC-11 (#94): the downgrade acts on the quoted span only; the model still reads hidden runs in the excerpt, so an
+  instruction in hidden or visible text could steer it to cite some other, innocent, verified sentence. Withhold
+  hidden spans from the excerpt sent to the model (replacing them with a neutral marker that names no content), and add a
+  page-level check that downgrades every finding on a page carrying instruction-shaped text. Measure it with `make eval-live`
+  only under the spend gate. Schedule as SEC-17 (P1).
 - SEC-5 (D-798): RLS keys on `lexvay.tenant_id`, which the service sets itself, so a compromised service can still act as
   any tenant within the app role's privileges. Close it with a database-verified tenant claim: for example, a signed
   per-request token checked by a SECURITY DEFINER function before `current_tenant()` returns, or per-tenant database

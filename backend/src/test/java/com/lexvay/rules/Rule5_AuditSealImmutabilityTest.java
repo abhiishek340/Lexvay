@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.lexvay.audit.AuditSealer;
 import com.lexvay.audit.AuditService;
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import java.util.Map;
@@ -24,7 +25,12 @@ class Rule5_AuditSealImmutabilityTest extends AbstractDatabaseTest {
     @Autowired TestTenants tenants;
     @Autowired AuditService audit;
     @Autowired AuditSealer sealer;
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     UUID tenantId;
 

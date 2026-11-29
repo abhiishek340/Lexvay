@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class AcademicSourceRepository {
@@ -33,9 +32,6 @@ public class AcademicSourceRepository {
               AND NOT EXISTS (SELECT 1 FROM job j WHERE j.type = 'SYNC_ACADEMIC_SOURCE' AND j.status IN ('QUEUED', 'RUNNING')
                               AND j.entity_id = s.id)
             RETURNING id""";
-
-    /** The predicate of {@link #ENQUEUE} for the scheduler: active sources whose next sync has come. Public like it. */
-    public static final String DUE = "s.active AND s.next_sync_at <= now()";
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -107,13 +103,11 @@ public class AcademicSourceRepository {
     }
 
     /**
-     * Queues a sync for every active source that is due, in every tenant, under the transaction-local worker flag
-     * (D-013, V029). Returns how many jobs were queued.
+     * Queues a sync for every active source that is due, in every tenant, through
+     * {@code worker_enqueue_due_academic_sources} (SEC-5, D-795). Returns how many jobs were queued.
      */
-    @Transactional
     public int enqueueDue() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql(ENQUEUE.formatted(DUE)).param("createdBy", null).query(UUID.class).list().size();
+        return jdbc.sql("SELECT worker_enqueue_due_academic_sources()").query(Integer.class).single();
     }
 
     private AcademicSource map(ResultSet rs, int row) throws SQLException {
