@@ -38,7 +38,7 @@ class ReportTest extends AbstractAssessmentTest {
         assertThat(ready.getResponse().getContentType()).isEqualTo("application/pdf");
         assertThat(ready.getResponse().getHeader("Content-Disposition")).contains("lexvay-evidence-report-");
         byte[] pdf = ready.getResponse().getContentAsByteArray();
-        String text = new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
+        String text = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
         assertThat(text).contains("Signed determination").contains("Determined not to meet").contains(t.signer().displayName())
                 .contains("CA-1").contains("CA-2").contains("CA-3").contains("Gap confirmed").contains("ACA Code of Ethics")
                 .contains("Versions hash").contains("Data: Fictional demo data").doesNotContainIgnoringCase("compliant");
@@ -105,7 +105,7 @@ class ReportTest extends AbstractAssessmentTest {
 
         var ready = mvc.get().uri("/api/v1/reports/" + reportId).with(user(t.reviewer())).exchange();
         assertThat(ready).hasStatus(200);
-        String text = new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, ready.getResponse().getContentAsByteArray())
+        String text = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, ready.getResponse().getContentAsByteArray())
                 .stream().map(p -> p.text()).collect(Collectors.joining("\n"));
         assertThat(text).contains("Signed determination").contains("Versions hash").doesNotContain("Fictional demo data");
     }

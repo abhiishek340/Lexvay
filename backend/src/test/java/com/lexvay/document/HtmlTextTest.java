@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** HTML as a source of rule text (D-183): page chrome is dropped, paragraphs stay lines, pages hold about 4 000 characters. */
 class HtmlTextTest {
 
-    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200);
+    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY);
 
     private static List<ExtractedPage> extract(String html) {
         return EXTRACTOR.extract(FileType.HTML, html.getBytes(StandardCharsets.UTF_8));

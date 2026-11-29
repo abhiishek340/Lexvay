@@ -25,7 +25,7 @@ class SeedQuotesExistTest {
 
     List<ExtractedPage> pages(String file) throws IOException {
         if (!cache.containsKey(file)) {
-            cache.put(file, new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, Files.readAllBytes(SEED.resolve("pdf").resolve(file))));
+            cache.put(file, new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, Files.readAllBytes(SEED.resolve("pdf").resolve(file))));
         }
         return cache.get(file);
     }

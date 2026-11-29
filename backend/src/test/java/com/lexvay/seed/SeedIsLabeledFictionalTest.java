@@ -23,7 +23,7 @@ class SeedIsLabeledFictionalTest {
             var pdfs = files.filter(p -> p.toString().endsWith(".pdf")).toList();
             assertThat(pdfs).hasSize(14);
             for (Path pdf : pdfs) {
-                var pages = new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, Files.readAllBytes(pdf));
+                var pages = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, Files.readAllBytes(pdf));
                 assertThat(pages.get(0).text()).as(pdf.getFileName().toString()).contains("Fictional. Prototype data.");
             }
         }

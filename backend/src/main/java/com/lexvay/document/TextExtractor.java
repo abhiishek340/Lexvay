@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.RandomAccessStreamCache;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
@@ -18,8 +19,10 @@ import org.apache.pdfbox.rendering.PDFRenderer;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 
 /**
  * Text extraction per page with character offsets. PDFs keep their pages; DOCX and TXT become one page
@@ -40,6 +43,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class TextExtractor {
 
+    /** What {@code lexvay.pdf.max-memory} is when it is not set. */
+    public static final DataSize DEFAULT_PDF_MEMORY = DataSize.ofMegabytes(256);
+
     static final int MIN_PAGE_CHARS = 20;
     static final int OCR_DPI = 300;
     static final long MAX_OCR_PIXELS = 25_000_000L;
@@ -54,10 +60,16 @@ public class TextExtractor {
 
     private final OcrEngine ocr;
     private final int maxOcrPages;
+    private final DataSize pdfMaxMemory;
+    private final RandomAccessStreamCache.StreamCacheCreateFunction streamCache;
 
-    public TextExtractor(OcrEngine ocr, @Value("${lexvay.ocr.max-pages:200}") int maxOcrPages) {
+    @Autowired
+    public TextExtractor(OcrEngine ocr, @Value("${lexvay.ocr.max-pages:200}") int maxOcrPages,
+                         @Value("${lexvay.pdf.max-memory:256MB}") DataSize pdfMaxMemory) {
         this.ocr = ocr;
         this.maxOcrPages = maxOcrPages;
+        this.pdfMaxMemory = pdfMaxMemory;
+        this.streamCache = ContentLimits.pdfStreamCache(pdfMaxMemory);
     }
 
     public List<ExtractedPage> extract(FileType type, byte[] bytes) {
@@ -90,7 +102,8 @@ public class TextExtractor {
     }
 
     private List<PageText> pdfPages(byte[] bytes, OcrCheckpoints checkpoints) {
-        try (PDDocument document = Loader.loadPDF(bytes)) {
+        ContentLimits.requireBoundedPdfStreams(bytes, pdfMaxMemory);
+        try (PDDocument document = Loader.loadPDF(bytes, "", null, null, streamCache)) {
             ContentLimits.requirePdfPages(document.getNumberOfPages());
             PDFTextStripper stripper = new PDFTextStripper();
             List<String> layers = new ArrayList<>();

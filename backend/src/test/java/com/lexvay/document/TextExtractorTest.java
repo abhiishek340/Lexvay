@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class TextExtractorTest {
 
-    final TextExtractor extractor = new TextExtractor(new NoOcrEngine(), 200);
+    final TextExtractor extractor = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY);
 
     @Test
     void pdfPagesKeepTextAndCumulativeOffsets() {

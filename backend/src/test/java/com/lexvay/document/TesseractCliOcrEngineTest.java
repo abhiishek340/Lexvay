@@ -28,7 +28,7 @@ class TesseractCliOcrEngineTest {
                 "legal standards, confidentiality and duty to warn.",
                 "Practicum: 100 clock hours. Internship: 600 clock hours.")), 300);
 
-        List<ExtractedPage> pages = new TextExtractor(engine, 200).extract(FileType.PDF, scan);
+        List<ExtractedPage> pages = new TextExtractor(engine, 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, scan);
 
         assertThat(pages).hasSize(1);
         ExtractedPage page = pages.get(0);

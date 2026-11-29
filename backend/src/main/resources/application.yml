@@ -76,6 +76,19 @@ lexvay:
     polling-enabled: true
     poll-interval-ms: 1000
     max-attempts: 3
+    # SEC-14: how long the runner waits for a job before it stops it and fails it. Types not listed take the fallback.
+    deadline:
+      fallback: 30m
+      by-type:
+        CHECK_RULE_SOURCE: 5m
+        PROPOSE_ACADEMIC_FACTS: 10m
+        GENERATE_REPORT: 15m
+        EXTRACT_REQUIREMENTS: 20m
+        SYNC_ACADEMIC_SOURCE: 30m
+        INGEST_DOCUMENT: 30m
+        BUILD_PACKAGE: 30m
+        RERUN_CHANGE: 60m
+        RUN_ASSESSMENT: 60m
   audit:                                  # SEC-3: the sealer that chains audit entries into a tamper-evident trail
     sealing-enabled: true
     seal-interval-ms: ${LEXVAY_AUDIT_SEAL_INTERVAL_MS:2000}

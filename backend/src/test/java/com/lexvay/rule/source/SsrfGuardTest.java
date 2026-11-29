@@ -85,4 +85,13 @@ class SsrfGuardTest {
         assertThat(SsrfGuard.isInternal(InetAddress.getByName("fdff::1"))).isTrue();
         assertThat(SsrfGuard.isInternal(InetAddress.getByName("fe00::1"))).isFalse();
     }
+
+    @Test
+    void theAddressesItCheckedAreTheOnesItReturns() throws UnknownHostException {
+        InetAddress first = InetAddress.getByName("203.0.113.10");
+        InetAddress second = InetAddress.getByName("2001:4860:4860::8888");
+        SsrfGuard two = new SsrfGuard(host -> new InetAddress[] {first, second});
+
+        assertThat(two.allowedAddresses(URI.create("https://rules.example.test/rules"))).containsExactly(first, second);
+    }
 }

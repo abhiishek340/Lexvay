@@ -272,7 +272,7 @@ class PathwayDeterminationTest extends AbstractAssessmentTest {
         runner.runPending();
 
         byte[] pdf = mvc.get().uri("/api/v1/reports/" + reportId).with(user(t.reviewer())).exchange().getResponse().getContentAsByteArray();
-        String text = new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
+        String text = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
         assertThat(text).contains("Pathway groups locked: 2").contains("Pathway group: Required courses, all of")
                 .contains("Pathway group: Electives, choose count, minimum not recorded");
     }
