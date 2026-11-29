@@ -663,11 +663,12 @@ is tried again at the next schedule. The reasons name ids, paths and counts, nev
 
 ### Importing a real-data source registry
 
-`seed/real/utah-cmhc/sources.json` lists the four official sources of the Utah clinical mental health counseling pathway:
-the Code section, the administrative rule, the State Bulletin location and the licensing page. It holds addresses and
-governance only, never rule text, and it is kept apart from the fictional demo seed. Each entry says in `accessNote` and
-`provenance` how its address was found (a web search on 2026-11-28) and that most of the addresses are patterns that were
-not themselves seen. Nothing in the file has been fetched or reviewed.
+`seed/real/utah-cmhc/sources.json` lists the five official sources of the Utah clinical mental health counseling pathway
+that a monitor can read: the versioned file of Code section 58-60-405, three State Bulletin filings of rule R156-60e on
+`commerce.utah.gov` and the licensing page. It holds addresses and governance only, never rule text, and it is kept apart
+from the fictional demo seed. Each entry's `accessNote` and `provenance` record what was read on 2026-11-28 (robots.txt, the
+terms of use, the HTTP result) and recommend `PERMITTED`; the codified rule at `adminrules.utah.gov` has no entry because
+the site draws its rules with JavaScript (RG-3b, `docs/real-data/RG-3b-utah-sources.md`).
 
 - **Who and where.** An administrator posts the file as the body of `POST /api/v1/rule-sources/import` (content type
   `application/json`). A demo organisation is refused with 409: real addresses go into a `LIVE` organisation only
@@ -683,9 +684,10 @@ not themselves seen. Nothing in the file has been fetched or reviewed.
   created and how many were already monitored, with the SHA-256 of the file.
 - **Audit.** `RULE_SOURCES_IMPORTED` carries the registry name, the count created, the count already monitored and the
   file's SHA-256, so the file that was imported can be identified later; each source also has `RULE_SOURCE_CREATED`.
-- **Before the first fetch.** DOM-1 (the licensure expert) confirms each address and the page to read, the monitoring
-  contact URL is set, the terms and robots.txt of each host are read, and only then is a source permitted. The first
-  fetch of a Utah host needs the founder's approval (RG-3b).
+- **Before a source is permitted.** DOM-1 (the licensure expert) confirms each address and the page to read, the monitoring
+  contact URL is set, and the terms and robots.txt of each host are read; the entries record the finding of 2026-11-28, which
+  DOM-1 confirms. The owner approved public fetches on 2026-11-28 (D-720); the first fetches were made on a local `LIVE`
+  organisation (RG-3b).
 
 Utah sources are read by profiles chosen by their address (D-577): the page's navigation, footers and timestamps are not
 part of the text that is compared, so a footer that changes is not a change of the rule. Dates the text states

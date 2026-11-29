@@ -32,8 +32,9 @@ final class DateHints {
     }
 
     private static final List<Label> LABELS = List.of(
-            // "Repealed effective <date>" is a repeal, not a rule taking effect.
-            Label.of(HintKind.EFFECTIVE, "(?<!repealed\\s)effective(?:\\s+date)?"),
+            // "Repealed effective <date>" is a repeal, not a rule taking effect; "may become effective on <date>" on an agency's
+            // form of a proposed rule is the day the agency anticipates, which the form itself says is not the effective date.
+            Label.of(HintKind.EFFECTIVE, "(?<!repealed\\s)(?<!may become\\s)effective(?:\\s+date)?"),
             Label.of(HintKind.REPEALED, "repealed(?:\\s+effective)?"),
             Label.of(HintKind.PUBLISHED, "(?:published|publication\\s+date)"),
             Label.of(HintKind.ADOPTED, "(?:adopted|date\\s+of\\s+adoption)"));
