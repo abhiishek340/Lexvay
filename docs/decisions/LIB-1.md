@@ -21,7 +21,11 @@ Other rules:
 - Busy is `[disabled]` with `[attr.aria-busy]`. PrimeNG's `[loading]` made the directive inert without saying so, and
   made the component draw a spinner. Nothing spins now: DESIGN.md allows no looping motion, and the three buttons that
   spun (Sign in, Set password, Run assessment on the overview) only did so while their request was in flight.
-- An icon is an `ng-icon` before the words, 8 px away; an icon-only button carries an `aria-label`.
+- Icons go only in a button without visible words, which carries an `aria-label` (DESIGN.md).
+- The words keep Inter's proportional figures (`font-variant-numeric: normal`), as PrimeNG's buttons and fields drew
+  them: the browser's form-control font reset them, while the body sets tabular figures. Inheriting the body's figures
+  moved glyphs by a fraction of a pixel in every button and field. Whether controls should use tabular figures is a
+  DESIGN.md question for a later item, not a side effect of this one.
 - There is no small class. The preset's `small` drew exactly the default (same font size and padding), so
   `size="small"` maps to the plain class.
 
@@ -43,7 +47,9 @@ Other rules:
 - **Variant.** There is no `variant` input. PrimeNG's `simple` and default variants drew the same once the Lexvay tokens
   removed padding, fill and border.
 - **Attributes.** The host keeps whatever it is given: `id` for `aria-describedby`, `class`, and `data-testid="message"`.
-- **Motion.** It appears with the 180 ms fade and 4 px rise, not PrimeNG's 300 ms height animation.
+- **Motion.** It appears with the 180 ms fade and 4 px rise, not PrimeNG's 300 ms height animation. The animation fills
+  only backwards: a finished transform animation that still fills keeps the words and what follows them on a
+  compositing layer, which repaints their anti-aliasing.
 - **No status mark beside the words.** The work-item brief asked for "a mark plus a word". DESIGN.md's status marks are
   for the state of a record (evidence found, a gap, blocked), and a message is a sentence about what just happened, and
   its words are what carry it. A mark would also change about a hundred messages on screen in an item whose exit

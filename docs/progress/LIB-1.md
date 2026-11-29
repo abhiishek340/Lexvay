@@ -54,3 +54,35 @@ Branch `lib-1-static`, frontend only, no migration, decisions D-736 to D-739 in 
   `pInputText`, `pTextarea`, `<p-message>`, `<p-skeleton>`, `<p-iconfield>` or `<p-radiobutton>`.
 - No end-to-end selector named these PrimeNG classes, so none needed replacing. The suite exercises every primitive on
   its real screens under axe.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=3 make e2e`) ran on `main` (37456534, LIB-0 merged) and on
+this branch. All 534 PNGs under `docs/screens`, subfolders included, were compared pixel by pixel, decoded in Python
+with LIB-0's approach. Each differing file was cropped with the changed pixels marked and inspected.
+
+- **410** are byte-identical. They include sign-in, the program list, the overview and its Run assessment button,
+  People and both person dialogs, Requests and its drawer, Coverage, Rules (list, approve, compare, new version), the
+  Sources and Academic sources tables, their add and governance dialogs, every Program setup step, the decision bar and
+  the report's title row.
+- **124** differ. Their causes:
+  - **Content that changes on every run (98):** times in Audit trail, Changes, Register, Review's evidence and the
+    sources' "last check"; signing times; the versions hash and SHA-256 values in the report and the report check; the
+    one-time setup link.
+  - **Timing (5):**
+    - a toast caught or not (Review's gap note at 400 px);
+    - the add-source dialog of `ux-2` caught before or after its license type and meta line loaded;
+    - the command palette's list, a fraction of a pixel of scroll (LIB-0 saw the same).
+  - **Anti-aliasing (11):** a channel delta of 1 or 2 in at most 73 pixels: a textarea's resize corner, a hairline under
+    a dialog field.
+  - **The signing radios (8):** the checked radio is now a native input whose 10 px dot is an inset shadow, where PrimeNG
+    scaled a div. Same size, colours and position; 43 edge pixels of the ring anti-alias differently.
+  - **The requirement editor (4, D-738):** the one autosizing textarea is now sized by `cdkTextareaAutosize`. PrimeNG set
+    its border box to the scroll height, which left the box 2 px shorter than its text and padding and clipped them. The
+    CDK sizes the content box, so the field is 2 px taller per row and the rows below move down.
+- Two differences the first comparison found were fixed rather than explained:
+  - every button and field had moved its glyphs by a fraction of a pixel, because they inherited the body's tabular
+    figures (D-736);
+  - text near a message was repainted, because the message's finished animation kept a compositing layer (D-737).
+
+The screenshots are not committed again: apart from the editor's 2 px, nothing changed.
