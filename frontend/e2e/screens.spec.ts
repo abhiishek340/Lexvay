@@ -451,7 +451,8 @@ test('UI3-1: Review and Coverage in design v3 at 1440 and 400 px', async ({ page
   }
 });
 
-test('LIB-3: a toast over the audit trail at 1440 and 400 px', async ({ page }) => {
+test('LIB-3: a toast over the audit trail at 1440 and 400 px', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await signIn(page, ADMIN);
   for (const [width, height] of [[1440, 900], [400, 860]] as const) {
     await page.setViewportSize({ width, height });
