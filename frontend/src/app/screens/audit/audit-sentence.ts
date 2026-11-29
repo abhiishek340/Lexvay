@@ -170,6 +170,8 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     const checked = result ? `${actor} checked a rule source: ${result}` : `${actor} checked a rule source`;
     return detail['accessStatus'] === 'UNREVIEWED' ? `${checked} (its access was not reviewed)` : checked;
   },
+  RULE_SOURCE_VERSION_FOLLOWED: ({ actor, detail }) =>
+    `${actor} found that a rule source points at a newer version${text(detail, 'version') ? ` (${text(detail, 'version')})` : ''} and queued a check of it`,
   ACADEMIC_SOURCE_CREATED: ({ actor, detail }) =>
     `${actor} added the academic export source${text(detail, 'label') ? ` ${text(detail, 'label')}` : ''}`,
   ACADEMIC_SOURCE_CHANGED: ({ actor, detail }) => {
@@ -300,6 +302,7 @@ export const ACTION_LABEL: Record<string, string> = {
   RULE_SOURCE_GOVERNANCE_CHANGED: 'Rule source governance changed',
   RULE_SOURCES_IMPORTED: 'Rule sources imported',
   RULE_SOURCE_CHECKED: 'Rule source checked',
+  RULE_SOURCE_VERSION_FOLLOWED: 'Rule source version followed',
   ACADEMIC_SOURCE_CREATED: 'Academic source added',
   ACADEMIC_SOURCE_CHANGED: 'Academic source changed',
   ACADEMIC_SYNC_REQUESTED: 'Academic sync requested',

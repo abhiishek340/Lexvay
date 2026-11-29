@@ -76,6 +76,7 @@ describe('audit sentences', () => {
       ['RULE_SOURCE_ACTIVE_CHANGED', { active: false }, 'Dana Whitfield paused a rule source'],
       ['RULE_SOURCE_ACTIVE_CHANGED', { active: true }, 'Dana Whitfield resumed a rule source'],
       ['RULE_SOURCE_CHECKED', { outcome: 'UNCHANGED' }, 'Dana Whitfield checked a rule source: no change'],
+      ['RULE_SOURCE_VERSION_FOLLOWED', { version: '2026050620260701' }, 'Dana Whitfield found that a rule source points at a newer version (2026050620260701) and queued a check of it'],
       ['RULE_SOURCE_CHECKED', { outcome: 'FETCH_FAILED', httpStatus: 503 }, 'Dana Whitfield checked a rule source: it could not be fetched'],
       ['RULE_SOURCE_CHECKED', { outcome: 'NOT_MODIFIED', httpStatus: 304, accessStatus: 'PERMITTED' }, "Dana Whitfield checked a rule source: the board's server said the page has not changed"],
       ['RULE_SOURCE_CHECKED', { outcome: 'BLOCKED_BY_ROBOTS' }, "Dana Whitfield checked a rule source: the site's robots.txt does not allow it, so nothing was fetched"],

@@ -5,15 +5,23 @@
       "jurisdictionCode": "UT",
       "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
       "label": "Utah Code section 58-60-405",
-      "url": "https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_2026050620260701.html",
+      "url": "https://le.utah.gov/xcode/Title58/Chapter60/58-60-S405.html",
       "checkIntervalHours": 168,
       "authorityClass": "STATUTE",
-      "allowedHosts": ["le.utah.gov"],
-      "allowedPathPrefixes": ["/xcode/Title58/Chapter60/"],
-      "expectedIdentifiers": ["58-60-405"],
+      "allowedHosts": [
+        "le.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/xcode/Title58/Chapter60/"
+      ],
+      "expectedIdentifiers": [
+        "58-60-405"
+      ],
       "accessStatus": "UNREVIEWED",
-      "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. robots.txt of le.utah.gov disallows only template, include, development, DynaBill and av paths, not /xcode/, and asks for a crawl delay of 10 seconds. The site's Terms of Use allow personal copying, ask for attribution for commercial use of the information and say nothing about automated access. Recommended: PERMITTED, one request a week; the owner and DOM-1 read the commercial-use sentence against Lexvay's use. This address is the version file in force on 2026-11-28, not the stable address: the stable address .../58-60-S405.html is a JavaScript shell with no text, so a new version of the section is not detected here (RG-3b, D-724). DOM-1 must confirm the address before the source is PERMITTED.",
-      "provenance": "Verified live on 2026-11-28: HTTP 200, text/html, the section's text is in the page, expected identifier present, the page's own effective-date line found. The stable address returned HTTP 200 with a page whose only content is a script that names this file as the current version."
+      "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. robots.txt of le.utah.gov disallows only template, include, development, DynaBill and av paths, not /xcode/, and asks for a crawl delay of 10 seconds. The site's Terms of Use allow personal copying, ask for attribution for commercial use of the information and say nothing about automated access. Recommended: PERMITTED, one request a week; the owner and DOM-1 read the commercial-use sentence against Lexvay's use. The address is the stable one: its page is a shell whose script names the file in force, and the monitor reads that file through a job of its own, so a new version of the section is a change (RG-3c, D-806). DOM-1 must confirm the address before the source is PERMITTED.",
+      "provenance": "Verified live on 2026-11-28: the stable address answered HTTP 200 with a shell of 26,654 bytes that names the version file in force, and that file answered HTTP 200 with the section's text, its expected identifier, a subsection marker and its own effective-date line (4,125 characters of operative text).",
+      "operativeMarker": "(1)",
+      "minOperativeChars": 1500
     },
     {
       "jurisdictionCode": "UT",
@@ -22,12 +30,20 @@
       "url": "https://commerce.utah.gov/wp-content/uploads/2025/12/proposed-rule-r156-60e-mental-health-professional-act-rule-57856.pdf",
       "checkIntervalHours": 168,
       "authorityClass": "REGISTER",
-      "allowedHosts": ["commerce.utah.gov"],
-      "allowedPathPrefixes": ["/wp-content/uploads/2025/12/"],
-      "expectedIdentifiers": ["R156-60e"],
+      "allowedHosts": [
+        "commerce.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/wp-content/uploads/2025/12/"
+      ],
+      "expectedIdentifiers": [
+        "R156-60e"
+      ],
       "accessStatus": "UNREVIEWED",
       "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. robots.txt of commerce.utah.gov allows everything (empty Disallow) and asks for a crawl delay of 10 seconds; the Terms of Use of utah.gov allow viewing and copying unmodified pages and say nothing about automated access. Recommended: PERMITTED, one request a week. The file is the agency's form of the filing as submitted, with the filing id still marked for office use; a published form with its number is the filing's later copy (see the change-in-proposed-rule source). DOM-1 must confirm the address.",
-      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, about 25 pages with a text layer, the agency's Administrative Rule Analysis form followed by the proposed text of the rule. The file name carries the number 57856, the Bulletin and the search results give 57656 for the filing of 2025-12-01; the form inside does not state which."
+      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, about 25 pages with a text layer, the agency's Administrative Rule Analysis form followed by the proposed text of the rule. The file name carries the number 57856, the Bulletin and the search results give 57656 for the filing of 2025-12-01; the form inside does not state which.",
+      "operativeMarker": "R156-60e-101.1",
+      "minOperativeChars": 40000
     },
     {
       "jurisdictionCode": "UT",
@@ -36,12 +52,20 @@
       "url": "https://commerce.utah.gov/wp-content/uploads/2026/04/cpr-r156-60e-mental-health-professional-practice-act-rule-change-in-proposed-rule-oar-57656-march-2026.pdf",
       "checkIntervalHours": 168,
       "authorityClass": "REGISTER",
-      "allowedHosts": ["commerce.utah.gov"],
-      "allowedPathPrefixes": ["/wp-content/uploads/2026/04/"],
-      "expectedIdentifiers": ["R156-60e"],
+      "allowedHosts": [
+        "commerce.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/wp-content/uploads/2026/04/"
+      ],
+      "expectedIdentifiers": [
+        "R156-60e"
+      ],
       "accessStatus": "UNREVIEWED",
       "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. robots.txt of commerce.utah.gov allows everything (empty Disallow) and asks for a crawl delay of 10 seconds; the Terms of Use of utah.gov allow viewing and copying unmodified pages and say nothing about automated access. Recommended: PERMITTED, one request a week. DOM-1 must confirm that this change is the last one filed for the rule and whether a notice of effective date has since been published.",
-      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, about 23 pages with a text layer, the agency's form with type of filing 'CPR (Change in Proposed Rule)' and Filing ID 57656, followed by the rule text as changed."
+      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, about 23 pages with a text layer, the agency's form with type of filing 'CPR (Change in Proposed Rule)' and Filing ID 57656, followed by the rule text as changed.",
+      "operativeMarker": "R156-60e-305.1",
+      "minOperativeChars": 40000
     },
     {
       "jurisdictionCode": "UT",
@@ -50,12 +74,20 @@
       "url": "https://commerce.utah.gov/wp-content/uploads/2025/07/R156-60e-Mental-Health-Professional-Practice-Act-Rule.pdf",
       "checkIntervalHours": 168,
       "authorityClass": "REGISTER",
-      "allowedHosts": ["commerce.utah.gov"],
-      "allowedPathPrefixes": ["/wp-content/uploads/2025/07/"],
-      "expectedIdentifiers": ["R156-60e"],
+      "allowedHosts": [
+        "commerce.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/wp-content/uploads/2025/07/"
+      ],
+      "expectedIdentifiers": [
+        "R156-60e"
+      ],
       "accessStatus": "UNREVIEWED",
       "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. Same host, robots.txt and terms as the other filings. Recommended: PERMITTED, one request a week. This is not the codified rule: it is an excerpt of the State Bulletin issue of 2025-06-15 holding the filing that proposed the rule (type of filing New, Filing ID 57225), and its last page starts another agency's filing. The old address on dopl.utah.gov redirects here, and Lexvay's robots.txt check refuses that redirect because the other host is not the source's own (D-724).",
-      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, with a text layer and a running head naming the Bulletin issue on each page. The codified rule is on adminrules.utah.gov, whose pages are drawn by JavaScript and hold no rule text for a fetcher (D-723)."
+      "provenance": "Verified live on 2026-11-28: HTTP 200, application/pdf, with a text layer and a running head naming the Bulletin issue on each page. The codified rule is on adminrules.utah.gov, whose pages are drawn by JavaScript and hold no rule text for a fetcher (D-723).",
+      "operativeMarker": "R156-60e-101.1",
+      "minOperativeChars": 35000
     },
     {
       "jurisdictionCode": "UT",
@@ -64,12 +96,106 @@
       "url": "https://commerce.utah.gov/dopl/clinical-mental-health-counseling/apply-for-a-license/clinical-mental-health-counselor/",
       "checkIntervalHours": 168,
       "authorityClass": "BOARD_GUIDANCE",
-      "allowedHosts": ["commerce.utah.gov"],
-      "allowedPathPrefixes": ["/dopl/clinical-mental-health-counseling/"],
-      "expectedIdentifiers": ["Clinical Mental Health Counselor"],
+      "allowedHosts": [
+        "commerce.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/dopl/clinical-mental-health-counseling/"
+      ],
+      "expectedIdentifiers": [
+        "Clinical Mental Health Counselor"
+      ],
       "accessStatus": "UNREVIEWED",
       "accessNote": "Verified live on 2026-11-28 by the RG-3b agent, not by DOM-1. dopl.utah.gov redirects to commerce.utah.gov/dopl; robots.txt of commerce.utah.gov allows everything and asks for a crawl delay of 10 seconds, and the dopl robots.txt address answers 404 after the redirect. The Terms of Use of utah.gov allow viewing and copying unmodified pages and say nothing about automated access. Recommended: PERMITTED, one request a week. The page is the division's guidance for applicants, not the rule: DOM-1 decides how it is used and confirms it is the page for this license type.",
-      "provenance": "Verified live on 2026-11-28: HTTP 200, text/html, one page of about 3,000 characters after a menu of links; the page names the license type in its title and its heading, lists the requirements for the license and links to the online application."
+      "provenance": "Verified live on 2026-11-28: HTTP 200, text/html, one page of about 3,000 characters after a menu of links; the page names the license type in its title and its heading, lists the requirements for the license and links to the online application.",
+      "operativeMarker": "Apply Online",
+      "minOperativeChars": 1000
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah Code section 58-60-102",
+      "url": "https://le.utah.gov/xcode/Title58/Chapter60/58-60-S102.html",
+      "checkIntervalHours": 168,
+      "authorityClass": "STATUTE",
+      "allowedHosts": [
+        "le.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/xcode/Title58/Chapter60/"
+      ],
+      "expectedIdentifiers": [
+        "58-60-102"
+      ],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Verified live on 2026-11-28 by the RG-3b and LAW agents, not by DOM-1. robots.txt of le.utah.gov disallows only template, include, development, DynaBill and av paths, not /xcode/, and asks for a crawl delay of 10 seconds. The site's Terms of Use allow personal copying, ask for attribution for commercial use of the information and say nothing about automated access. Recommended: PERMITTED, one request a week; the owner and DOM-1 read the commercial-use sentence against Lexvay's use. The address is the stable one: its page is a shell whose script names the file in force, and the monitor reads that file through a job of its own, so a new version of the section is a change (RG-3c, D-806). The instrument list is the panel's, added by LAW-2; DOM-1 confirms the list before a real institution relies on it.",
+      "provenance": "Verified live on 2026-11-28: the stable address answered HTTP 200 with the same shell, which names a version file in force; that file answered HTTP 200 with 9,885 characters of operative text, the section number, a subsection marker and its own effective-date line. The panel lists the section as the Act's definitions.",
+      "operativeMarker": "(1)",
+      "minOperativeChars": 3000
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah Code section 58-60-106",
+      "url": "https://le.utah.gov/xcode/Title58/Chapter60/58-60-S106.html",
+      "checkIntervalHours": 168,
+      "authorityClass": "STATUTE",
+      "allowedHosts": [
+        "le.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/xcode/Title58/Chapter60/"
+      ],
+      "expectedIdentifiers": [
+        "58-60-106"
+      ],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Verified live on 2026-11-28 by the RG-3b and LAW agents, not by DOM-1. robots.txt of le.utah.gov disallows only template, include, development, DynaBill and av paths, not /xcode/, and asks for a crawl delay of 10 seconds. The site's Terms of Use allow personal copying, ask for attribution for commercial use of the information and say nothing about automated access. Recommended: PERMITTED, one request a week; the owner and DOM-1 read the commercial-use sentence against Lexvay's use. The address is the stable one: its page is a shell whose script names the file in force, and the monitor reads that file through a job of its own, so a new version of the section is a change (RG-3c, D-806). The instrument list is the panel's, added by LAW-2; DOM-1 confirms the list before a real institution relies on it.",
+      "provenance": "Verified live on 2026-11-28: the stable address answered HTTP 200 with the same shell, which names a version file in force; that file answered HTTP 200 with 1,178 characters of operative text, the section number, a subsection marker and its own effective-date line. The panel lists the section as a transition provision.",
+      "operativeMarker": "(1)",
+      "minOperativeChars": 400
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "Utah Code section 58-60-117",
+      "url": "https://le.utah.gov/xcode/Title58/Chapter60/58-60-S117.html",
+      "checkIntervalHours": 168,
+      "authorityClass": "STATUTE",
+      "allowedHosts": [
+        "le.utah.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/xcode/Title58/Chapter60/"
+      ],
+      "expectedIdentifiers": [
+        "58-60-117"
+      ],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Verified live on 2026-11-28 by the RG-3b and LAW agents, not by DOM-1. robots.txt of le.utah.gov disallows only template, include, development, DynaBill and av paths, not /xcode/, and asks for a crawl delay of 10 seconds. The site's Terms of Use allow personal copying, ask for attribution for commercial use of the information and say nothing about automated access. Recommended: PERMITTED, one request a week; the owner and DOM-1 read the commercial-use sentence against Lexvay's use. The address is the stable one: its page is a shell whose script names the file in force, and the monitor reads that file through a job of its own, so a new version of the section is a change (RG-3c, D-806). The instrument list is the panel's, added by LAW-2; DOM-1 confirms the list before a real institution relies on it.",
+      "provenance": "Verified live on 2026-11-28: the stable address answered HTTP 200 with the same shell, which names a version file in force; that file answered HTTP 200 with 1,530 characters of operative text, the section number, a subsection marker and its own effective-date line. The panel lists the section as the extern license.",
+      "operativeMarker": "(1)",
+      "minOperativeChars": 500
+    },
+    {
+      "jurisdictionCode": "UT",
+      "licenseType": "CLINICAL_MENTAL_HEALTH_COUNSELING",
+      "label": "eCFR 34 CFR Part 668, Student Assistance General Provisions",
+      "url": "https://www.ecfr.gov/current/title-34/subtitle-B/chapter-VI/part-668",
+      "checkIntervalHours": 168,
+      "authorityClass": "FEDERAL",
+      "allowedHosts": [
+        "www.ecfr.gov"
+      ],
+      "allowedPathPrefixes": [
+        "/current/title-34/"
+      ],
+      "expectedIdentifiers": [
+        "668"
+      ],
+      "accessStatus": "UNREVIEWED",
+      "accessNote": "Read live on 2026-11-28 by the LAW agent, not by DOM-1. Recommended: RESTRICTED, never fetched. robots.txt of www.ecfr.gov disallows its content renderer and versioner API paths, and a request for the part's page, like one for its developer documentation, is answered with a redirect to unblock.federalregister.gov, an access check the monitor does not pass: no CAPTCHA, no sign-in, no change of identity (RG-2). A person reads the part at the address and enters what applies by hand. A source belongs to a state, so this one is attached to the Utah pathway; a federal jurisdiction needs a decision (D-807). The instrument list is the panel's, added by LAW-2; DOM-1 confirms the list before a real institution relies on it.",
+      "provenance": "The address is the part's public page, found by web search on 2026-11-28; it is not a page the monitor read. The class FEDERAL is new (LAW-2)."
     }
   ]
 }
