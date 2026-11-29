@@ -2,6 +2,7 @@ package com.lexvay.rule.source;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,7 +28,8 @@ import org.springframework.stereotype.Component;
  * {@link HttpFetcher} on the JDK's HTTP client (D-181). Connecting gives up after 10 seconds and the whole response,
  * body included, must have arrived after 30. Redirects are followed by hand, at most three, and the {@link UrlPolicy}
  * and the source's {@link FetchScope} check every hop, so a redirect to an internal address, to another host or to a
- * path the source may not use is refused like a direct request. A body of more than 20 MB is refused while it is
+ * path the source may not use is refused like a direct request. The connection goes to the addresses the policy checked and
+ * to no others ({@link PinnedHosts}), so a name that answers differently the second time cannot lead anywhere else. A body of more than 20 MB is refused while it is
  * read, not after it is in memory. Every request names the monitor in its User-Agent and, when the source has
  * validators, asks conditionally (RG-2, D-566).
  */
@@ -55,9 +57,12 @@ public class JdkHttpFetcher implements HttpFetcher {
     public Fetched fetch(FetchRequest request) {
         URI current = request.url();
         for (int redirects = 0; ; redirects++) {
-            policy.requireAllowed(current);
+            InetAddress[] allowed = policy.allowedAddresses(current);
             request.scope().requireWithin(current);
-            HttpResponse<byte[]> response = send(current, request.validators());
+            HttpResponse<byte[]> response;
+            try (PinnedHosts.Pin pinned = PinnedHosts.pin(current.getHost(), allowed)) {
+                response = send(current, request.validators());
+            }
             var location = response.headers().firstValue("Location");
             if (!REDIRECTS.contains(response.statusCode()) || location.isEmpty()) {
                 return fetched(response);

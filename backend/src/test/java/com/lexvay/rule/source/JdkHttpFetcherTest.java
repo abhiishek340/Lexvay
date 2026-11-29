@@ -28,6 +28,8 @@ class JdkHttpFetcherTest {
 
     private static final MonitorSettings SETTINGS = new MonitorSettings("https://monitor.example.test/about", 0, "9.9.9");
 
+    private static final InetAddress[] LOOPBACK = {InetAddress.getLoopbackAddress()};
+
     private HttpServer server;
     private String base;
     private final List<URI> checked = new ArrayList<>();
@@ -45,7 +47,10 @@ class JdkHttpFetcherTest {
     }
 
     private JdkHttpFetcher fetcher() {
-        return new JdkHttpFetcher(checked::add, SETTINGS);
+        return new JdkHttpFetcher(url -> {
+            checked.add(url);
+            return LOOPBACK;
+        }, SETTINGS);
     }
 
     private HttpFetcher.FetchRequest get(String path) {
@@ -129,6 +134,7 @@ class JdkHttpFetcherTest {
             if (url.getPath().equals("/forbidden")) {
                 throw new FetchRejected("not allowed");
             }
+            return LOOPBACK;
         }, SETTINGS);
 
         assertThatThrownBy(() -> refusing.fetch(get("/start")))
@@ -297,5 +303,36 @@ class JdkHttpFetcherTest {
                 .hasMessageContaining("/admin").hasMessageContaining("allowed paths");
         assertThatThrownBy(() -> fetcher().fetch(get("/second", new FetchScope(hosts, List.of("/second", "/dopl/")), Validators.NONE)))
                 .isInstanceOf(FetchRejected.class).hasMessageContaining("allowed paths");
+    }
+
+    /**
+     * SEC-14, DNS rebinding: the policy checked one address and the name answers otherwise when the client connects (here it
+     * does not answer at all). The request goes to the address that was checked.
+     */
+    @Test
+    void theConnectionGoesToTheCheckedAddressWhateverTheNameResolvesToLater() {
+        String host = "rebind-" + java.util.UUID.randomUUID() + ".test";
+        serve("/rules", 200, "text/plain", "reached".getBytes(StandardCharsets.UTF_8));
+        var request = new HttpFetcher.FetchRequest(URI.create("http://" + host + ":" + server.getAddress().getPort() + "/rules"),
+                new FetchScope(List.of(host), List.of()), Validators.NONE);
+
+        var fetched = fetcher().fetch(request);
+
+        assertThat(new String(fetched.body(), StandardCharsets.UTF_8)).isEqualTo("reached");
+        assertThat(PinnedHosts.lookup(host)).as("the pin is released with the request").isEmpty();
+    }
+
+    @Test
+    void everyHopOfARedirectIsPinnedToItsOwnCheckedAddresses() {
+        String first = "hop-one-" + java.util.UUID.randomUUID() + ".test";
+        String second = "hop-two-" + java.util.UUID.randomUUID() + ".test";
+        int port = server.getAddress().getPort();
+        redirect("/start", "http://" + second + ":" + port + "/end");
+        serve("/end", 200, "text/plain", "end".getBytes(StandardCharsets.UTF_8));
+        var request = new HttpFetcher.FetchRequest(URI.create("http://" + first + ":" + port + "/start"),
+                new FetchScope(List.of(first, second), List.of()), Validators.NONE);
+
+        assertThat(new String(fetcher().fetch(request).body(), StandardCharsets.UTF_8)).isEqualTo("end");
+        assertThat(checked).extracting(URI::getHost).containsExactly(first, second);
     }
 }
