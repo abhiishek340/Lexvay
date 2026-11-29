@@ -1,8 +1,10 @@
 package com.lexvay.academic;
 
+import com.lexvay.change.WithdrawnRecord;
 import com.lexvay.common.ConflictException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.program.CourseRepository;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +16,10 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class ExportApplier {
+
+    /** What the sync did: its report, and the courses and documents it withdrew, which the sync's signed determinations may cite. */
+    record Applied(SyncReport report, List<WithdrawnRecord> withdrawn) {
+    }
 
     private final ExternalRefRepository refs;
     private final CourseRepository courses;
@@ -35,7 +41,7 @@ class ExportApplier {
     }
 
     /** {@code syncId} is the id the sync's report is recorded under; every reference the export creates names it (AC-2c). */
-    SyncReport apply(AcademicSource source, ExportManifest manifest, ExportSession export, UUID syncId) {
+    Applied apply(AcademicSource source, ExportManifest manifest, ExportSession export, UUID syncId) {
         SyncRun run = new SyncRun(source, manifest, new SyncRefs(refs, TenantContext.require(), source.id(), syncId), courses);
         try {
             programs.apply(run);
@@ -49,6 +55,6 @@ class ExportApplier {
         if (manifest.mode() == ExportManifest.Mode.FULL) {
             run.unlistedIds().forEach(ref -> run.report().notInLastFull(ref.kind(), ref.externalId()));
         }
-        return run.report();
+        return new Applied(run.report(), run.withdrawnRecords());
     }
 }

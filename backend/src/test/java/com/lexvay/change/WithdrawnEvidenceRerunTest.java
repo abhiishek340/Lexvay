@@ -96,7 +96,9 @@ class WithdrawnEvidenceRerunTest extends AbstractAssessmentTest {
             UUID source = UUID.randomUUID();
             sources.insert(source, tenantId, "Fictional withdrawing export", AcademicSourceKind.DROP_FOLDER, null, 60,
                     new AcademicSource.Connection("withdrawing", null, null, null, null, null, null), null);
-            refs.insertTombstone(tenantId, source, new ExternalRefRepository.Tombstone(kind, kind + "-" + entity, entity), "export-withdrawing");
+            String externalId = kind + "-" + entity;
+            refs.insertRef(tenantId, source, null, new ExternalRefRepository.Ref(kind, externalId, kind == RefKind.DOCUMENT ? 1 : null, entity));
+            refs.insertTombstone(tenantId, source, new ExternalRefRepository.Tombstone(kind, externalId, entity), "export-withdrawing");
             return null;
         });
     }
@@ -113,6 +115,31 @@ class WithdrawnEvidenceRerunTest extends AbstractAssessmentTest {
         assertThat(withdrawn.mapping().get("decision").isNull()).as("a person decides again").isTrue();
         assertThat(withdrawn.mapping().get("evidence").isNull()).as("the quote stays for a person to read").isFalse();
         assertThat(withdrawn.statements()).as("the check rides the statement that reads the mapping").isLessThanOrEqualTo(carried.statements());
+    }
+
+    @Test
+    void aFindingThatCitesAnOlderVersionOfAWithdrawnDocumentIsNotCarriedAsFound() {
+        Rerun carried = rerun((tenant, document) -> { });
+        Rerun withdrawn = rerun((tenantId, document) -> TenantContext.runAs(tenantId, () -> {
+            UUID source = UUID.randomUUID();
+            sources.insert(source, tenantId, "Fictional withdrawing export", AcademicSourceKind.DROP_FOLDER, null, 60,
+                    new AcademicSource.Connection("withdrawing", null, null, null, null, null, null), null);
+            UUID newer = UUID.randomUUID();
+            jdbc.sql("INSERT INTO document (id, tenant_id, program_id, course_version_id, filename, sha256, storage_key, kind) "
+                            + "SELECT :newer, tenant_id, program_id, course_version_id, 'coun605-v2.txt', encode(sha256(convert_to('v2', 'UTF8')), 'hex'), "
+                            + "storage_key, kind FROM document WHERE id = :document")
+                    .param("newer", newer).param("document", document).update();
+            refs.insertRef(tenantId, source, null, new ExternalRefRepository.Ref(RefKind.DOCUMENT, "SYLLABUS-605", 1, document));
+            refs.insertRef(tenantId, source, null, new ExternalRefRepository.Ref(RefKind.DOCUMENT, "SYLLABUS-605", 2, newer));
+            refs.insertTombstone(tenantId, source, new ExternalRefRepository.Tombstone(RefKind.DOCUMENT, "SYLLABUS-605", newer), "export-withdrawing");
+            return null;
+        }));
+
+        assertThat(carried.mapping().get("finding").asString()).as("control: nothing withdrawn").isEqualTo("EVIDENCE_FOUND");
+        assertThat(withdrawn.mapping().get("finding").asString()).isEqualTo("AMBIGUOUS");
+        assertThat(withdrawn.mapping().get("rationale").asString()).contains("Downgraded to ambiguous: Cites coun605.txt, withdrawn by export export-withdrawing.");
+        assertThat(withdrawn.mapping().get("decision").isNull()).isTrue();
+        assertThat(withdrawn.statements()).as("the same statements as the re-run that carries").isLessThanOrEqualTo(carried.statements());
     }
 
     @Test
