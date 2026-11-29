@@ -116,7 +116,7 @@ class Rule7_SessionFlagsOpenNothingTest extends AbstractDatabaseTest {
 
         assertThat(functions).extracting(f -> f.get("proname")).contains("auth_find_login", "auth_find_setup_code", "worker_claim_job",
                 "worker_queued_job_count", "worker_enqueue_due_rule_sources", "worker_enqueue_due_academic_sources", "audit_tenants_with_queue",
-                "spend_gate_metered_usage", "source_host_reserve", "source_host_hold", "source_host_fresh_robots", "source_host_save_robots");
+                "worker_enqueue_rule_expiry", "spend_gate_metered_usage", "source_host_reserve", "source_host_hold", "source_host_fresh_robots", "source_host_save_robots");
         assertThat(functions).allSatisfy(f -> {
             assertThat(f.get("owner")).isEqualTo("lexvay_definer");
             assertThat(f.get("can_login")).isEqualTo(false);
