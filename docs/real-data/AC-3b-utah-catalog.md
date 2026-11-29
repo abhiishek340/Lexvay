@@ -22,6 +22,31 @@ Terms: the university's disclaimer page (`utah.edu/disclaimer`) does not address
 information is offered as is, may change, and is not guaranteed. That is silence, not permission; the owner's approval and
 robots.txt are what this run rests on.
 
+### The handbooks live on three hosts and the paths have moved
+
+Checked live on 2026-11-28 with one `HEAD` request per URL, three seconds apart, redirects not followed (the handbook URLs are
+the ones web search returns):
+
+| URL as listed | Answer |
+|---|---|
+| `edps.ed.utah.edu/prof-counseling/CMHC-program-handbook-20-21.pdf` (also its `robots.txt`) | 302 to `ed-psych.utah.edu/prof-counseling/CMHC-program-handbook-20-21.pdf`; I did not follow the next hop |
+| `www.ed-psych.utah.edu/prof-counseling/_resources/documents/program-docs/CMHC-program-handbook-13-14.pdf` (also its `robots.txt`) | 308 to the same path on `ed-psych.utah.edu` |
+| `ed-psych.utah.edu/prof-counseling/_resources/documents/program-docs/cmhc-program-handbook-24-25.pdf` | 301 to `http://ed-psych.utah.edu/programs-and-degrees/clinical-mental-health-counseling/index.php_resources/documents/program-docs/cmhc-program-handbook-24-25.pdf`, a path with `index.php` glued to `_resources` and on plain `http`: a broken redirect, not followed |
+| `ed-psych.utah.edu/_resources/documents/programs/clinical-mental-health-counseling/cmhc-handbook-24-25.pdf` | 200, PDF, 412 187 bytes |
+| `ed-psych.utah.edu/_resources/documents/programs/clinical-mental-health-counseling/cmhc-handbook-2025-26.pdf` | 200, PDF, 537 052 bytes (the one used) |
+
+So the current handbooks sit under `ed-psych.utah.edu/_resources/documents/programs/clinical-mental-health-counseling/` with a
+name that changed between years (`cmhc-handbook-24-25.pdf`, `cmhc-handbook-2025-26.pdf`), and the older
+`/prof-counseling/...` paths on three hosts (`edps.ed.utah.edu`, `www.ed-psych.utah.edu`, `ed-psych.utah.edu`) redirect, one of
+them to a broken address. A registered source that stored the old URL would fail or loop. Any fetcher has to follow a redirect
+only within the allowed hosts and treat a redirect to another scheme or a path that does not resolve as a failure to report.
+
+**Does our extractor read the 2025-26 PDF?** Yes. Uploaded through the application, PDFBox (`TextExtractor`) stored 43 pages with
+about 93 000 characters of text; only two pages carry under 200 characters, and nothing was recognised by OCR (`LEXVAY_OCR` was
+not set, so no OCR engine ran and no spend rule was involved). The text layer keeps its tables as lines of columns separated by
+runs of spaces. A reader that decodes the PDF's streams without PDFBox's font handling may well get nothing from this file; that
+is not the path Lexvay takes, and I did not test any other decoder.
+
 ### The catalog is a single-page app with a JSON API that Lexvay cannot call as itself
 
 The catalog's pages load their requirement lists from `app.coursedog.com/api/v1/cm/utah_peoplesoft/programs?programGroupIds=EDPSMED&...`
@@ -34,8 +59,8 @@ is not a clean addition (reasons and what an adapter needs: D-730), and no JSON 
 
 ### Requests made (all public, none logged in)
 
-`robots.txt` of two hosts; the department page; the catalog home page, program page, requirements tab and one course page (four
-requests, three seconds apart); the Nuxt script that names the API base; one bare request to the API (401); the handbook PDF; the
+`robots.txt` of four hosts (the department, the catalog, and the two older handbook hosts, which redirect); the department page; the catalog home page, program page, requirements tab and one course page (four
+requests, three seconds apart); the Nuxt script that names the API base; one bare request to the API (401); the handbook PDF; five `HEAD` requests for the handbook URLs above; the
 disclaimer page. A headless browser opened the requirements tab once, to see what the page itself requests; that load made the
 page's own calls (the API as a visitor, plus its analytics and error-reporting scripts). The pages were fetched with `curl`
 and an honest user agent, not through Lexvay's own fetcher, which stores rule sources and cannot store a page as a program

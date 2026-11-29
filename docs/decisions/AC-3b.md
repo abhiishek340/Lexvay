@@ -65,3 +65,5 @@ The pages were fetched with `curl`, a user agent that says what it is, three sec
 `robots.txt` (department: only `/_analytics/` disallowed; catalog: `Allow: /`), and each was printed to PDF locally with
 no further request, because an upload accepts no HTML. D-720 names Lexvay's own fetcher, which is built for registered rule
 sources and cannot store a page as a program document; this deviation is reported to the owner.
+The handbooks are on three hosts under paths that moved, one old URL redirecting to a broken address, and the 2025-26 PDF
+reads fine through PDFBox with no OCR (43 pages, about 93 000 characters); see the report's section on the handbooks.
