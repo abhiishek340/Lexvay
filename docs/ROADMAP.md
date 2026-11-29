@@ -43,9 +43,9 @@ runs, sandbox, authorized real data or production.
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | merged (#59) |
 | EV-3 | Safeguards answer key: withdrawals, unsatisfiable pathways, no rule in force, proposed-only status, credit ranges; zero severe false assurance as a hard gate | EV-2, AC-2b, AC-3 | Sonnet 5.5 | — | merged (#80) |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
-| AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
+| AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V036 | merged (#79) |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | merged (#77, #78) |
-| LIB-0..12 | Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives; removes the licence banner (D-732) | D-732 | Opus 5.5 | — | LIB-0 in progress |
+| LIB-0..12 | Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives; removes the licence banner (D-732) | D-732 | Opus 5.5 | — | LIB-0 merged (#86); LIB-1, LIB-2, LIB-3 in progress |
 | UX-3 | Catalog proposals with quotes, accept or reject, and the missing-evidence list in Program setup, in v3 | AC-3, UX-2 | Opus 5.5 | — | merged (#81) |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | merged (#75) |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
@@ -820,7 +820,7 @@ someone else's code.
 4. Docs: CLAUDE.md's local-environment notes get one line on `LEXVAY_E2E_REUSE_SERVER`. Decisions go in
    `docs/decisions/FIX-12.md`, progress in `docs/progress/FIX-12.md`.
 
-### AC-2d — A withdrawal reopens the signed determinations that cite it (backend with one frontend word; slot 8; Sonnet 5.5; migration V035; D-688 to D-693)
+### AC-2d — A withdrawal reopens the signed determinations that cite it (backend with one frontend word; slot 8; Sonnet 5.5; migration V036; D-688 to D-693)
 Found when AC-2b and AC-1b met on main (see the follow-up). Withdrawing a pathway group reopens a signed determination,
 because a pathway change does (AC-1b). Withdrawing a course, or a document that a signed determination's accepted
 evidence cites, does not. Yet what was signed now rests on a record the institution has withdrawn. Treat it exactly like
@@ -831,7 +831,7 @@ a course version change.
    - a document of a withdrawn course's course versions.
    It reopens them through the existing reopen path (`ChangeService`, the same statement shape as a course version
    change), not a parallel one.
-2. **One change event per sync and program,** of new kind `WITHDRAWAL`. The migration (**V035**) extends the
+2. **One change event per sync and program,** of new kind `WITHDRAWAL`. The migration (**V036**) extends the
    `change_event` kind CHECK and adds the columns the event needs: the export id, the academic sync, and the withdrawn
    external ids as `text[]`. It is append-only, as `change_event` is. Audit `CHANGE_EVENT_CREATED` with
    `kind=WITHDRAWAL` and `DETERMINATION_REOPENED` per determination.
@@ -2845,10 +2845,6 @@ P1 and P2 follow, as listed in the panel file.
   one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
   title and credits, or a range or slash form kept as stated) that a person may accept as a course with credits, never
   as a requirement. Also read slash codes ("EDPS 6360/61") and slash credits ("2/1") as stated. Schedule as PROG-7.
-- AC-2b with AC-1b (found when both merged): withdrawing a pathway group reopens a signed determination (a pathway
-  change), but withdrawing a course or a document it cites does not. A withdrawn record that a signed determination's
-  evidence cites should reopen it like a course version change, with a change event of kind `WITHDRAWAL` naming the
-  export. Schedule as AC-2d after AC-2c.
 - OPS-3: `AuditSealPerfTest` publishing its numbers is scheduled as FIX-9.
 - F5a security: any ADMIN can issue a setup code for any user, including a SIGNER, and so could sign in as them; the
   actions are audited (`USER_SETUP_CODE_ISSUED`, `PASSWORD_SET`). Without email delivery this is inherent to

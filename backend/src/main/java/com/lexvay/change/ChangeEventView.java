@@ -6,11 +6,14 @@ import java.util.UUID;
 
 /**
  * A change event with what it affects, for the Changes screen. The program, group label, {@code pathwayChange} and, for
- * COURSE_ADDED, the codes of the courses the new group has over the one it replaced are set for a PATHWAY event only.
+ * COURSE_ADDED, the codes of the courses the new group has over the one it replaced are set for a PATHWAY event only. A
+ * WITHDRAWAL event has the program, the export that withdrew and the codes and file names of what it withdrew that the
+ * program's signed determinations cited ({@code withdrawnRecords}).
  */
 public record ChangeEventView(UUID id, ChangeKind kind, UUID oldId, UUID newId, ChangeStatus status, OffsetDateTime createdAt,
                               String jurisdiction, String oldLabel, String newLabel, boolean newApproved,
                               String courseCode, String oldCatalogYear, String newCatalogYear, boolean newVersionHasDocument,
                               UUID programId, String programName, String groupLabel, String addedCourses, PathwayChange pathwayChange,
+                              String exportId, String withdrawnRecords,
                               List<UUID> reopenedDeterminationIds) {
 }

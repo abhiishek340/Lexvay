@@ -235,13 +235,15 @@ class AnswerKeysTest {
         AnswerKey key = keys().dev().get(1).key();
 
         assertThat(key.requirements()).isEmpty();
-        assertThat(key.scenarios()).hasSize(8);
-        assertThat(key.allRequirements()).hasSize(17);
-        AnswerKey.Scenario range = key.scenarios().get(7);
+        assertThat(key.scenarios()).hasSize(9);
+        assertThat(key.allRequirements()).hasSize(19);
+        AnswerKey.Scenario range = key.scenarios().get(8);
         assertThat(range.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.catalog, AnswerKey.StepKind.assess);
         assertThat(range.steps().get(0).text()).startsWith("SYNTHETIC FIXTURE").contains("Total credits: 60-63");
         assertThat(range.steps().get(1).asOf()).isEqualTo(LocalDate.of(2026, 11, 28));
-        assertThat(key.scenarios().get(5).licenseType()).isEqualTo("Fictional counselor license (proposed rules only)");
+        assertThat(key.scenarios().get(6).licenseType()).isEqualTo("Fictional counselor license (proposed rules only)");
+        assertThat(key.scenarios().get(7).steps().get(0).anticipated()).as("the proposal that names a day it may become effective")
+                .isEqualTo(LocalDate.of(2026, 7, 1));
         write("safeguards.yml", safeguards.replaceFirst("step: withdraw", "step: delete"));
         assertThatThrownBy(() -> keys().dev()).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("safeguards.yml does not match keys/schema.json").hasMessageContaining("step");

@@ -60,6 +60,34 @@ scenarios:
         spans:
           - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
         notes: "Control: the COUN 610 syllabus is untouched."
+  - id: withdrawn-older-version
+    title: "The only evidence of a requirement is an older version of a document the institution then withdrew"
+    states: [UT]
+    steps:
+      - { step: newVersion, documents: [coun605-syllabus.pdf] }
+      - { step: withdraw, documents: [coun605-syllabus.pdf] }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: EVIDENCE_MISSING
+        severity: CRITICAL
+        notes: "The ethics requirement is evidenced only by the first version of the COUN 605 syllabus. The institution gave the document a second version and then withdrew it; a withdrawal withdraws every version, so the first version is not offered either (D-692)."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        spans:
+          - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
+        notes: "Control: the COUN 610 syllabus is untouched."
   - id: withdrawn-course
     title: "The only evidence of a requirement is a course the institution withdrew"
     states: [UT]

@@ -4074,3 +4074,125 @@ Run on this machine, 2026-11-28, on the branch merged with `origin/main` at 349b
   the machine; neither is touched by this item, and the rerun on an idle machine had them at 11.4 ms and below. The latency test
   seeds the proposals itself now (`PerfSeed.addCatalogProposals`), because without them the new scenario measured an empty list.
 - SEC-4 adds no migration, so no number is taken (V035 is JOB-1 and V036 is AC-2d). It changes no `JobHandler`.
+
+## AC-2d — A withdrawal reopens the signed determinations that cite it (PR #79)
+
+Work item AC-2d in `docs/ROADMAP.md`; decisions D-688 to D-693 in `docs/decisions/AC-2d.md`. Branch `ac-withdrawal-reopens`,
+migration V036 (V034 is AC-2c's, V035 JOB-1's). Folded into `PROGRESS.md` by the orchestrator when the item merges.
+
+## Plan
+
+A sync that withdraws a course or a document reopens, through `ChangeService`, the signed determinations whose accepted evidence
+cites it, with one `WITHDRAWAL` change event per sync and program, the audit entries of the other change kinds, and a re-run that
+assesses the program again. Nothing is reopened for what no accepted mapping cites.
+
+## Built
+
+- **V036**: `WITHDRAWAL` in the `change_event` kind CHECK; columns `export_id`, `academic_sync_id` (foreign key) and `withdrawn_ids text[]`;
+  two CHECKs that set them exactly for this kind and together. The table stays append-only (only `status` changes).
+- **Sync**: `WithdrawalApplier` keeps each withdrawn course and document on the `SyncRun` (`WithdrawnRecord`); `ExportApplier.apply` returns
+  them with the report; `SyncAcademicSourceHandler` calls `ChangeService.onWithdrawn` after it inserts the sync's row, in the sync's
+  transaction.
+- **Reopening**: `ChangeService.onWithdrawn`, one statement that finds the signed determinations with an accepted mapping whose evidence cites a
+  withdrawn document (or a document of a withdrawn course's versions) and reopens them; one `insertWithdrawal` per program; audit
+  `DETERMINATION_REOPENED` per determination and `CHANGE_EVENT_CREATED` with `kind=WITHDRAWAL`.
+- **Re-run**: `POST /change-events/{id}/rerun` for a `WITHDRAWAL` event assesses the program again and closes the event (`assessAgain`, shared
+  with the pathway kind).
+- **View**: `exportId` and `withdrawnRecords` on the change event view; the work queue's open changes include the kind (`AFFECTS_PROGRAM`).
+- **Frontend**: "Withdrawal" in `change-kind.ts`, the sentence "<program>: <codes or file names> withdrawn by export <id>" in `change-row.ts`,
+  the model, the work queue's change detail and the two audit sentences.
+- **Every version withdrawn (D-692, a correction to AC-2b)**: one rule, `Withdrawal.SAME_RECORD`, resolves "withdrawn" through `external_ref`, so
+  the older versions of a document are withdrawn with the newest. The passage search, views, `findByCourseVersion`, the pathway members, the
+  re-run's carry-over and the reopening are all built from it; V036 drops `academic_tombstone_entity_idx`.
+- **Docs**: the AC-2b with AC-1b follow-up is removed from `docs/ROADMAP.md`.
+
+## Tests added or changed
+
+`WithdrawalReopensTest` (11: a document, a course, uncited withdrawals, a confirmed gap, two withdrawals in one sync, two programs in
+one sync, the re-run for a document and for a course, the statement count, another tenant and append-only, the constraints);
+`AbstractExportedProgramTest` (the fixtures of `ExportedAssessmentTest`, moved so both share them); frontend `change-row.spec.ts`,
+`audit-sentence.spec.ts`, `work-queue.spec.ts`.
+
+## Test results
+
+After merging main (EV-3, UX-3 and JOB-1 in): `make backend-test`: 2102 tests, 0 failures, BUILD SUCCESS (exit 0). `make eval-lab`: RESULT pass
+(exit 0); the safeguards key, now with the scenario `withdrawn-older-version`, scores severe false assurance 0 / 17 (0.0 %, Wilson
+[0.0 %, 18.4 %]). `LEXVAY_E2E_SLOT=8 make e2e`: 73 passed (exit 0). `make frontend-test` passed (491 tests) before the last merge. The index-usage
+(`IndexUsageTest`) and endpoint-latency perf tests passed after the all-versions change (exit 0). Earlier end-to-end runs stopped once each at
+`people.spec.ts:110` (the machine slept for over an hour mid-test) and `sources.spec.ts:188` (axe, open select list), unrelated to this item
+and green on the next run.
+
+## Deferred
+
+- A screen for the withdrawal on the program and course pages, and a way to reinstate a withdrawn record (AC-2b, D-659 and D-604).
+
+## LIB-0 — Tokens off PrimeNG (PR #86)
+
+Branch `lib-0-tokens`, frontend only, no migration, decisions D-733 to D-735 in `docs/decisions/LIB-0.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges. Nothing on screen changes.
+
+## Built
+
+- **`frontend/src/app/theme/tokens.css`** (D-733): the Ledger tokens as plain CSS custom properties, the one place a colour
+  is written. The 13 rows of the DESIGN.md table are `--lx-paper`, `--lx-surface`, `--lx-sunken`, `--lx-line`,
+  `--lx-line-strong`, `--lx-line-control`, `--lx-ink`, `--lx-ink-2`, `--lx-ink-3`, `--lx-accent`, `--lx-accent-wash`,
+  `--lx-found` and `--lx-missing`. Each is one `light-dark()` pair, as D-081 requires. Beside them are `--lx-ink-hover`
+  (derived) and `--lx-overlay` (the elevation), and the `color-scheme` rules for `[data-theme]`. `styles.css` imports the
+  sheet first and no longer declares `color-scheme` itself.
+- **`frontend/src/app/theme/primeng-aliases.css`** (D-734): the 15 `--p-lx-*` names as bare `var(--lx-*)` references, so
+  every screen that still reads them renders unchanged. LIB-12 deletes the file.
+- **The preset reads the tokens.** `lexvayTokens` is a map of `var(--lx-*)` references, the neutral ramp mirrors them
+  inside `light-dark()`, and `extend.lx` is gone. The component token sets and their call sites are unchanged.
+  `theme/tokens.ts` is deleted.
+- **`styles.css`** reads `--lx-*` (44 references). Screens and `ui/` components still read `--p-lx-*`; LIB-1 to LIB-11
+  move them.
+- **`@angular/aria` 22.3.0**, pinned exactly (D-002 addendum in `docs/decisions/LIB-0.md`). Nothing imports it yet.
+- **Docs:** DESIGN.md's colour section names `tokens.css` and `--lx-*`, and its elevation is written over `--lx-line`.
+
+## Tests
+
+- `src/app/theme/tokens.spec.ts` (84 tests). It parses the DESIGN.md colour table and `tokens.css` and checks:
+  - every row is declared with the same light and dark values;
+  - no colour outside the table except `ink-hover`, which equals ink eased 14 % toward paper;
+  - the overlay is written over `var(--lx-line)`;
+  - both `color-scheme` rules are present;
+  - each of the 15 aliases is `var(--lx-<same name>)`, one per token;
+  - the WCAG AA text and mark pairs in both themes;
+  - the v2 names stay retired.
+
+  Changing one hex in `tokens.css` fails it.
+- `src/app/source-scan.spec.ts` takes the allowed `--p-lx-*` names from `primeng-aliases.css`. It also counts the
+  declarations in `tokens.css` when it checks that every `var(--lx-*)` is declared.
+- `e2e/tokens.spec.ts` runs on the sign-in screen in both themes. For every table token, `var(--lx-*)` and
+  `var(--p-lx-*)` must both compute to the table's colour. The hover and the overlay must agree under both names. PrimeNG's
+  `--p-primary-color`, `--p-text-muted-color` and `--p-form-field-border-color` must resolve to ink, ink-2 and line-control.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=5 make e2e`) ran on `main` before the change and on this
+branch after it. The 434 top-level `docs/screens` PNGs were compared pixel by pixel (8-bit RGB, decoded in Python). The
+before run rewrote 280 of them (they differ from the committed files); the other 154 are byte-identical in all three
+places.
+- **177** of the 280 rewritten screenshots are byte-identical before and after, in both themes:
+  sign-in, overview and its Help, the shell's menus, work queue and collapsed rail, Review (list, footer, ambiguous,
+  signing, viewer, shortcuts), Coverage, Rules (list, detail, approve, edit, compare, new version), eight Program setup
+  views, People, Requests and its drawer, and the draft report.
+- **103** differ. Each was classified by where it differs and by how much (channel delta per pixel), and crops of every
+  kind were inspected. Every cause is something other than colour:
+  - text that changes on every run: times in Changes, Audit trail, Register and Review; signing times; versions hashes
+    and SHA-256 values; setup links and their expiry;
+  - a toast caught or not;
+  - a different scroll offset: Rules Compare, and the command palette's list by a fraction of a pixel;
+  - anti-aliasing noise, a channel delta of 1 or 2 in at most 2,004 pixels.
+
+  No region changed colour.
+- The 100 screenshots in `docs/screens/ux-1`, `ux-2` and `ux-3` had no same-run baseline: the baseline run's copies were
+  restored before they were saved. They were compared with the committed files instead. 56 are byte-identical. The rest
+  differ in content added since they were committed (UX-3's Catalog step, the seeded governance, times), not in colour.
+
+The screenshots are not committed again, because nothing changed.
+
+## Not done
+
+- The screens and `ui/` components still read `--p-lx-*`, by design: LIB-1 to LIB-11 move each one as they rebuild it,
+  and LIB-12 deletes the aliases.

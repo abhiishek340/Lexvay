@@ -118,12 +118,13 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     }
 
     public enum StepKind {
-        withdraw, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
+        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
     }
 
     /**
      * One thing that happens in a scenario. Which fields a kind uses: {@code withdraw} the codes of {@code courses} and the file
-     * names of {@code documents} an export withdraws; {@code assess} an optional {@code asOf}; {@code accept} the {@code state}
+     * names of {@code documents} an export withdraws; {@code newVersion} the file names of {@code documents} the institution gives a
+     * second version, a later file that says nothing about the course's content, beside the first; {@code assess} an optional {@code asOf}; {@code accept} the {@code state}
      * and {@code ref} of the finding a reviewer accepts; {@code supersede} and {@code rerun} the {@code state} whose seeded
      * revision is added and re-run; {@code catalog} the page {@code file} and its {@code text}, read and every proposal accepted;
      * {@code proposeRule} a rule version of {@code state} with legal {@code status} and, when {@code anticipated} is given, the
@@ -219,12 +220,16 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     private static List<String> stepProblems(String where, Step step) {
         List<String> out = new ArrayList<>();
         boolean needsTargets = step.step() == StepKind.withdraw && step.courses().isEmpty() && step.documents().isEmpty();
+        boolean needsDocuments = step.step() == StepKind.newVersion && step.documents().isEmpty();
         boolean needsState = switch (step.step()) {
             case accept, supersede, rerun, proposeRule -> step.state() == null;
             default -> false;
         };
         if (needsTargets) {
             out.add(where + "a withdraw step names no course and no document");
+        }
+        if (needsDocuments) {
+            out.add(where + "a newVersion step names no document");
         }
         if (needsState) {
             out.add(where + "a " + step.step() + " step needs a state");

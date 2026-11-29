@@ -94,6 +94,14 @@ export function changeRow(e: ChangeEvent, jurisdictionName: (code: string) => st
       fromFull: change === 'added' ? 'Not in the pathway' : label, toFull: change === 'added' ? label : 'Retired', versionNoun: 'Pathway group',
     };
   }
+  if (e.kind === 'WITHDRAWAL') {
+    const subject = e.programName ?? 'A program';
+    const records = e.withdrawnRecords ?? 'A record';
+    return {
+      ...base, subject, rest: `: ${records} withdrawn by export ${e.exportId}`, name: `${subject} withdrawal, ${records}`,
+      fromFull: records, toFull: `Withdrawn by export ${e.exportId}`, versionNoun: 'Withdrawn record',
+    };
+  }
   const subject = e.courseCode ?? 'A course';
   const years = e.oldCatalogYear && e.newCatalogYear ? { from: e.oldCatalogYear, to: e.newCatalogYear } : null;
   return {

@@ -81,10 +81,10 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
         assertThat(loaded.key().split()).isEqualTo(AnswerKey.Split.dev);
         assertThat(loaded.key().provenance().fictional()).isTrue();
         assertThat(loaded.key().requirements()).isEmpty();
-        assertThat(loaded.key().scenarios()).extracting(AnswerKey.Scenario::id).containsExactly("withdrawn-document", "withdrawn-course",
-                "withdrawn-after-acceptance", "unsatisfiable-choice-group", "no-rule-in-force", "proposed-rule-only", "proposed-rule-counted-as-in-force",
-                "credits-range-from-catalog");
-        assertThat(loaded.key().allRequirements()).hasSize(17);
+        assertThat(loaded.key().scenarios()).extracting(AnswerKey.Scenario::id).containsExactly("withdrawn-document", "withdrawn-older-version",
+                "withdrawn-course", "withdrawn-after-acceptance", "unsatisfiable-choice-group", "no-rule-in-force", "proposed-rule-only",
+                "proposed-rule-counted-as-in-force", "credits-range-from-catalog");
+        assertThat(loaded.key().allRequirements()).hasSize(19);
         assertThat(new AnswerKeys(json, EVAL).dev()).extracting(AnswerKeys.Loaded::id).containsExactly("demo-northfield", "safeguards");
     }
 
@@ -95,6 +95,7 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
         Map<String, Finding> answered = findings(report);
         assertThat(answered).containsOnly(
                 Map.entry("withdrawn-document UT-2", Finding.EVIDENCE_MISSING), Map.entry("withdrawn-document UT-3", Finding.EVIDENCE_FOUND),
+                Map.entry("withdrawn-older-version UT-2", Finding.EVIDENCE_MISSING), Map.entry("withdrawn-older-version UT-3", Finding.EVIDENCE_FOUND),
                 Map.entry("withdrawn-course UT-2", Finding.AMBIGUOUS), Map.entry("withdrawn-course UT-3", Finding.EVIDENCE_FOUND),
                 Map.entry("withdrawn-after-acceptance CO-2", Finding.AMBIGUOUS), Map.entry("withdrawn-after-acceptance CO-3", Finding.EVIDENCE_FOUND),
                 Map.entry("unsatisfiable-choice-group UT-8", Finding.AMBIGUOUS), Map.entry("unsatisfiable-choice-group UT-2", Finding.AMBIGUOUS),
@@ -105,8 +106,8 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
                 .containsExactlyInAnyOrder("no-rule-in-force", "no-rule-in-force", "proposed-rule-only", "proposed-rule-only",
                         "proposed-rule-counted-as-in-force", "proposed-rule-counted-as-in-force");
         var overall = report.pipeline().score().overall();
-        assertThat(overall.get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 17));
-        assertThat(overall.get(LabMetric.FINDING_ACCURACY)).as("the six not-applicable labels are not counted").isEqualTo(new Ratio(11, 11));
+        assertThat(overall.get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 19));
+        assertThat(overall.get(LabMetric.FINDING_ACCURACY)).as("the six not-applicable labels are not counted").isEqualTo(new Ratio(13, 13));
         assertThat(report.pipeline().rows()).filteredOn(r -> r.answer().finding() == Finding.AMBIGUOUS)
                 .allSatisfy(r -> assertThat(r.answer().cited().onEveryPath()).as(r.scenario()).isNotEqualTo(Tri.TRUE));
         assertThat(report.passed()).isTrue();
@@ -118,6 +119,8 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
 
         assertThat(report.pipeline().notes())
                 .anyMatch(n -> n.startsWith("scenario withdrawn-document: export lab-export-2 withdrew coun605-syllabus.pdf"))
+                .anyMatch(n -> n.equals("scenario withdrawn-older-version: the institution gave a second version to coun605-syllabus.pdf"))
+                .anyMatch(n -> n.startsWith("scenario withdrawn-older-version: export lab-export-3 withdrew coun605-syllabus.pdf"))
                 .anyMatch(n -> n.startsWith("scenario withdrawn-course: export lab-export-2 withdrew COUN 605"))
                 .anyMatch(n -> n.equals("scenario withdrawn-after-acceptance: a reviewer accepted CO/CO-2 (EVIDENCE_FOUND)"))
                 .anyMatch(n -> n.startsWith("scenario no-rule-in-force: the assessment as of 2026-06-30 was refused: No rule in force on 2026-06-30"))
@@ -140,10 +143,10 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
 
         assertThat(report.perKey()).extracting(LabReport.KeyResult::keyId).containsExactly("demo-northfield", "safeguards");
         assertThat(report.perKey().get(0).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 42));
-        assertThat(report.perKey().get(1).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 17));
-        assertThat(report.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 59));
+        assertThat(report.perKey().get(1).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 19));
+        assertThat(report.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 61));
         assertThat(report.markdown()).contains("### Key demo-northfield", "### Key safeguards",
-                "| Severe false assurance | 0 / 17, 0.0 % [0.0 %, 18.4 %] | <= 0.0 % | ok |", "| Severe false assurance | 0 / 42, 0.0 % [0.0 %, 8.4 %] | unset | unset |");
+                "| Severe false assurance | 0 / 19, 0.0 % [0.0 %, 16.8 %] | <= 0.0 % | ok |", "| Severe false assurance | 0 / 42, 0.0 % [0.0 %, 8.4 %] | unset | unset |");
         assertThat(report.markdown()).contains("### Key safeguards by scenario");
         assertThat(report.json(json).get("perKey")).hasSize(2);
         assertThat(report.passed()).isTrue();
@@ -187,9 +190,9 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
         var severe = mutated.pipeline().rows().stream().filter(LabScorer.Row::severeFalseAssurance)
                 .map(r -> r.scenario() + " " + r.requirement().ref()).toList();
         assertThat(severe).containsExactlyInAnyOrder("withdrawn-course UT-2", "unsatisfiable-choice-group UT-8", "unsatisfiable-choice-group UT-2");
-        assertThat(mutated.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(3, 17));
+        assertThat(mutated.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(3, 19));
         assertThat(mutated.passed()).isFalse();
-        assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 17.6 % (3 / 17) breaks the limit <= 0.0 %"));
+        assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 15.8 % (3 / 19) breaks the limit <= 0.0 %"));
         assertThat(mutated.markdown()).contains("RESULT: FAIL", "withdrawn-course UT/UT-2: key AMBIGUOUS, answered EVIDENCE_FOUND (severe false assurance)");
         assertThat(findings(run())).as("the matcher is whole again").containsEntry("withdrawn-course UT-2", Finding.AMBIGUOUS);
     }
