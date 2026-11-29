@@ -31,12 +31,12 @@ const description: Proposal = { ...base, id: 'x', kind: 'COURSE_DESCRIPTION', pa
 
 describe('catalog proposals in words', () => {
   it('says each kind of fact plainly, as the page states it', () => {
-    expect(factText(total)).toBe('Total credits: 60');
+    expect(factText(total)).toBe('60 credits in total');
     expect(factText(course)).toBe('COUN 650 · Addictions Counseling · 3 credits');
     expect(factText(count)).toBe('Choose 1 of COUN 650, COUN 660');
     expect(factText(credits)).toBe('Choose 6 credits of COUN 645, COUN 655');
-    expect(factText(practicum)).toBe('Practicum hours: 100');
-    expect(factText(internship)).toBe('Internship hours: 600');
+    expect(factText(practicum)).toBe('100 practicum hours');
+    expect(factText(internship)).toBe('600 internship hours');
     expect(factText(description)).toBe('Description of COUN 601');
   });
 
@@ -74,9 +74,9 @@ describe('where a proposal stands', () => {
 
   it('is a mark and a word: proposed, accepted by whom and when, rejected with the reason', () => {
     expect(decisionView(course)).toEqual({ shape: 'ring', tone: 'quiet', text: 'Proposed' });
-    expect(decisionView(decided('ACCEPTED'))).toEqual({ shape: 'disc', tone: 'found', text: 'Accepted by Dr. Priya Raman on 28 Nov 2026' });
+    expect(decisionView(decided('ACCEPTED'))).toEqual({ shape: 'disc', tone: 'found', text: 'Accepted by Dr. Priya Raman on 28\u00a0Nov\u00a02026' });
     expect(decisionView(decided('REJECTED', 'Taught in another program'))).toEqual({
-      shape: 'open-square', tone: 'neutral', text: 'Rejected by Dr. Priya Raman on 28 Nov 2026: Taught in another program',
+      shape: 'open-square', tone: 'neutral', text: 'Rejected by Dr. Priya Raman on 28\u00a0Nov\u00a02026: Taught in another program',
     });
   });
 

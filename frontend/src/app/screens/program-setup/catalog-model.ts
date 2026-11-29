@@ -60,9 +60,10 @@ export function memberText(member: ProposedMember): string {
 /** The fact in plain words, one line, as the page states it. A group's members follow on their own lines (memberText). */
 export function factText(proposal: Proposal): string {
   switch (proposal.kind) {
-    case 'PROGRAM_TOTAL_CREDITS': return `Total credits: ${proposal.payload.credits}`;
-    case 'PRACTICUM_HOURS': return `Practicum hours: ${proposal.payload.hours}`;
-    case 'INTERNSHIP_HOURS': return `Internship hours: ${proposal.payload.hours}`;
+    // A number under its kind's heading reads as a phrase, not as the heading again ("Total credits" over "60 credits in total").
+    case 'PROGRAM_TOTAL_CREDITS': return `${proposal.payload.credits} ${proposal.payload.credits === 1 ? 'credit' : 'credits'} in total`;
+    case 'PRACTICUM_HOURS': return `${proposal.payload.hours} practicum ${proposal.payload.hours === 1 ? 'hour' : 'hours'}`;
+    case 'INTERNSHIP_HOURS': return `${proposal.payload.hours} internship ${proposal.payload.hours === 1 ? 'hour' : 'hours'}`;
     case 'REQUIRED_COURSE': return [proposal.payload.code, proposal.payload.title, creditsText(proposal.payload.credits)].join(' · ');
     case 'CHOICE_GROUP': {
       const g = proposal.payload;
@@ -83,7 +84,8 @@ export interface DecisionView { readonly shape: MarkShape; readonly tone: MarkTo
 export function decisionView(proposal: Proposal): DecisionView {
   const d = proposal.decision;
   if (!d) { return { shape: 'ring', tone: 'quiet', text: 'Proposed' }; }
-  const by = `${d.decidedByName ?? 'a former account'} on ${formatDate(d.decidedAt, 'd MMM y', 'en-US')}`;
+  // The date never breaks across lines: its spaces are no-break spaces.
+  const by = `${d.decidedByName ?? 'a former account'} on ${formatDate(d.decidedAt, 'd MMM y', 'en-US').replace(/ /g, ' ')}`;
   return d.outcome === 'ACCEPTED'
     ? { shape: 'disc', tone: 'found', text: `Accepted by ${by}` }
     : { shape: 'open-square', tone: 'neutral', text: `Rejected by ${by}: ${d.reason ?? ''}` };

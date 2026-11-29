@@ -97,7 +97,7 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   await expect(foundations).toContainText(FILE);
   await expect(foundations.getByTestId('proposal-state')).toHaveText('Proposed');
   await expect(proposal(page, 'COUN 610 · Clinical Skills Laboratory · Credits: 3–4, not recorded until a person sets them')).toBeVisible();
-  await expect(proposal(page, 'Total credits: 60').getByTestId('proposal-quote')).toHaveText('Total credits: 60');
+  await expect(proposal(page, '60 credits in total').getByTestId('proposal-quote')).toHaveText('Total credits: 60');
   await expect(proposal(page, 'Choose 6 credits of COUN 645, COUN 650, COUN 655')).toContainText('COUN 645 · Group Methods · 3 credits');
   // No bulk accept: every Accept names its one fact.
   await expect(page.getByRole('button', { name: /^Accept all|^Accept every/ })).toHaveCount(0);
@@ -106,13 +106,13 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   // Accepting a course records it, and Courses lists it; a required course without a syllabus now lacks its description.
   await expect(manifestEntry(page, 'COURSE_DESCRIPTION', 'COUN 601')).toHaveCount(0);
   await foundations.getByRole('button', { name: 'Accept: COUN 601 · Foundations of Practice · 3 credits' }).click();
-  await expect(foundations.getByTestId('proposal-state')).toHaveText(/^Accepted by Northfield Admin on \d{1,2} \w{3} \d{4}$/);
+  await expect(foundations.getByTestId('proposal-state')).toHaveText(/^Accepted by Northfield Admin on \d{1,2}\s\w{3}\s\d{4}$/);
   await expect(foundations.getByRole('button')).toHaveCount(0);
   await expect(manifestEntry(page, 'COURSE_DESCRIPTION', 'COUN 601')).toBeVisible();
 
   // Accepting the total takes it off the missing list.
-  await proposal(page, 'Total credits: 60').getByRole('button', { name: 'Accept: Total credits: 60' }).click();
-  await expect(proposal(page, 'Total credits: 60').getByTestId('proposal-state')).toHaveText(/^Accepted by /);
+  await proposal(page, '60 credits in total').getByRole('button', { name: 'Accept: 60 credits in total' }).click();
+  await expect(proposal(page, '60 credits in total').getByTestId('proposal-state')).toHaveText(/^Accepted by /);
   await expect(manifestEntry(page, 'PROGRAM_TOTAL_CREDITS')).toHaveCount(0);
 
   // The course recorded at other credits: the server's sentence under the row, and nothing changes.
@@ -149,7 +149,7 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   await expect(ethics.getByTestId('proposal-state'))
-    .toHaveText(/^Rejected by Dr\. Priya Raman on \d{1,2} \w{3} \d{4}: Recorded by hand at 4 credits; the catalog row is out of date$/);
+    .toHaveText(/^Rejected by Dr\. Priya Raman on \d{1,2}\s\w{3}\s\d{4}: Recorded by hand at 4 credits; the catalog row is out of date$/);
   await expect(ethics.getByTestId('proposal-state')).toBeFocused();
 
   // A reviewer accepts by keyboard too; the focus lands on the words that now say where the fact stands.

@@ -28,8 +28,9 @@ for the step while any reading is pending, every 2 s, a job's status as the mark
 after 60 s the row says "Still reading. Open this step again later to see what it found." A failed job's error is said in
 `missing` on its row.
 
-**D-696 — The fact in words, exactly as stated.** One function, `factText`, per kind: "Total credits: 60", "Practicum hours:
-100", "Internship hours: 600", "COUN 650 · Addictions Counseling · 3 credits", "Choose 1 of COUN 650, COUN 660", "Choose 6 credits
+**D-696 — The fact in words, exactly as stated.** One function, `factText`, per kind: "60 credits in total", "100 practicum
+hours", "600 internship hours" (not "Total credits: 60" under the heading "Total credits": the screenshots showed the heading's
+words twice), "COUN 650 · Addictions Counseling · 3 credits", "Choose 1 of COUN 650, COUN 660", "Choose 6 credits
 of COUN 645, COUN 650, COUN 655", "Description of COUN 601". A group's courses follow on their own lines, each with its credits or
 "credits not stated", because accepting the group creates the courses it does not hold yet. A credits range is
 "Credits: 3–4, not recorded until a person sets them" (an en dash, never an average or one end; accepting it records the course
@@ -40,14 +41,15 @@ with credits not set, D-610, and the manifest then lists the credits). Numbers a
 "Accepted by Dr. Priya Raman on 28 Nov 2026" is the accepted disc in `found`. A rejection is "Rejected by Dr. Priya Raman on
 28 Nov 2026: <reason>" with the neutral outline square, the mark of something left out (as a withdrawal is): rejecting a proposed
 fact is not missing evidence, so it never takes `missing`. The spec's form is "Rejected: <reason>"; the name and date were added so
-both decisions read alike and say who decided (rule 9 in words). The mark and words are drawn with `MarkShapeIcon` rather than
+both decisions read alike and say who decided (rule 9 in words). The date's spaces are no-break spaces, so "28 Nov 2026" never
+breaks across the 272 px column. The mark and words are drawn with `MarkShapeIcon` rather than
 `StatusMark`, whose words never wrap, because a reason can be long. An acceptance that found every record already saying the same
 (`applied` all `MATCHED`) adds "Already recorded; nothing was added" in meta, so the row does not imply it recorded something.
 
 **D-698 — One person, one fact; administrators and reviewers only.** Accept and Reject are on every undecided row and nowhere
 else; there is no accept-all, and the Help ("Proposed fact") says so. They are small secondary buttons: a screen has one primary
 action at most (DESIGN.md), and a list of forty primary buttons would shout. Each button's accessible name carries its fact
-("Accept: Total credits: 60"). Who may act is `canActOnCatalog`: `ADMIN` and `REVIEWER`, as the server's `@PreAuthorize` has it;
+("Accept: 60 credits in total"). Who may act is `canActOnCatalog`: `ADMIN` and `REVIEWER`, as the server's `@PreAuthorize` has it;
 `SessionService.canReview` includes signers and is not used. A contributor and a signer read the same lists and quotes with no
 control. The decision sends no credit unit: the server's default, semester, is what a course added by hand gets too, and the
 catalog states none (D-610).
