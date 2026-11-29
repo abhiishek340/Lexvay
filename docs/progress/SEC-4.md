@@ -47,6 +47,8 @@ SEC-4 changed no frontend file.
 | A PDF whose compressed streams inflate far beyond their size is decoded into memory by PDFBox 3.0.8, which has no limit on a decoded stream | Needs a bounded decode in front of PDFBox, or a separate process with a memory limit | Medium |
 | A drop folder directory swapped for a link between the check and the open | Needs `openat`-style access Java does not offer; only the writer of the folder can do it, and the export it writes is applied anyway | Low |
 
+CI on Linux found that the JDK `HttpServer` of the redirect-chain test answers 400 to a request target that begins with `//` (macOS answers 200), so the hop was judged by the test's server and not by the fetcher. The test's code was right and its server was wrong: the chain now runs against a plain socket server that answers from the request line alone and records the request targets, so the test also shows that the double slash goes out as written. Reproduced and fixed in an `eclipse-temurin:21-jdk` container; the tests of this item pass there too.
+
 No finding landed in `ChangeService`, the withdrawal code or the Program setup frontend.
 
 ## Tests
