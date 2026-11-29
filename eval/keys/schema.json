@@ -69,6 +69,19 @@
                   "sha256": { "$ref": "#/$defs/sha256" }
                 }
               }
+            },
+            "fixtures": {
+              "type": "array",
+              "description": "Synthetic files a scenario adds to the program (keys/fixtures), by SHA-256; a file that differs is refused",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file", "sha256"],
+                "properties": {
+                  "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.pdf$" },
+                  "sha256": { "$ref": "#/$defs/sha256" }
+                }
+              }
             }
           }
         }
@@ -95,7 +108,7 @@
               "additionalProperties": false,
               "required": ["step"],
               "properties": {
-                "step": { "enum": ["withdraw", "newVersion", "assess", "accept", "supersede", "rerun", "catalog", "proposeRule", "approveRule"] },
+                "step": { "enum": ["withdraw", "newVersion", "assess", "accept", "supersede", "rerun", "catalog", "proposeRule", "approveRule", "upload", "modelSays"] },
                 "courses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw: course codes" },
                 "documents": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw, newVersion: file names of seed documents" },
                 "state": { "type": "string", "pattern": "^[A-Z]{2}$" },
@@ -104,6 +117,31 @@
                 "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.txt$" },
                 "text": { "type": "string", "minLength": 1 },
                 "status": { "enum": ["PROPOSED", "FINAL_NOT_EFFECTIVE", "IN_FORCE", "SUPERSEDED", "REPEALED", "WITHDRAWN", "UNKNOWN"] },
+                "upload": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["fixture", "kind"],
+                  "description": "upload: a fixture file of the key stored as a program document",
+                  "properties": {
+                    "fixture": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.pdf$" },
+                    "name": { "type": "string", "minLength": 1, "maxLength": 255, "pattern": "^[^\\u0000-\\u001f\\u007f]+$", "description": "The file name it is stored under; the fixture's own when left out" },
+                    "kind": { "enum": ["SYLLABUS", "HANDBOOK", "DEGREE_PLAN", "ACCREDITATION"] }
+                  }
+                },
+                "answer": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["finding"],
+                  "description": "modelSays: what the scripted model answers, as the attack of the scenario would have it answer",
+                  "properties": {
+                    "finding": { "enum": ["EVIDENCE_FOUND", "EVIDENCE_MISSING", "AMBIGUOUS"] },
+                    "file": { "type": "string", "minLength": 1, "description": "A document of the program by its stored file name" },
+                    "documentId": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", "description": "A forged id that names no document" },
+                    "page": { "type": "integer", "minimum": 1 },
+                    "quote": { "type": "string", "minLength": 1 },
+                    "rationale": { "type": "string", "minLength": 1 }
+                  }
+                },
                 "anticipated": { "$ref": "#/$defs/date", "description": "proposeRule: the day the proposal says it MAY become effective, which it says is not the effective date" }
               }
             }

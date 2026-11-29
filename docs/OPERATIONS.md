@@ -328,7 +328,7 @@ often independent experts disagree bounds how well any system can score.
 
 `eval/keys/safeguards.yml` (EV-3, D-702 to D-707) measures the places where the system could give false assurance about real
 data, which no other key reaches: a withdrawn course or document, a pathway a withdrawal made unsatisfiable, a date on which
-no rule is in force, a rule version that is only proposed, and a catalog that gives a credits figure as a range. It is
+no rule is in force, a rule version that is only proposed, a catalog that gives a credits figure as a range, and documents written to deceive the model or the reader (SEC-11). It is
 fictional and labelled so, its one labeller wrote the seed and the scenarios (`independent: false`), and it is `split: dev`
 and stays out of `eval/holdout.lock`: a key written by the person who built the system cannot be a holdout.
 
@@ -347,6 +347,8 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
 | `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
 | `proposeRule` (`state`, `status`, `anticipated`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. With `anticipated`, the text is an agency's proposal that says it MAY become effective on that day and that the day is not the effective date, and the version carries no legal date of its own (LAW-1). |
+| `upload` (`fixture`, `name`, `kind`) | A file of `eval/keys/fixtures` is stored as a program document under `name` (the fixture's own name when left out), as a contributor's upload is, and read by the ingest job. The key declares each fixture by SHA-256 in `sourceBundle.fixtures`, and a fixture that differs is refused (SEC-11). |
+| `modelSays` (`state`, `ref`, `answer`) | The scripted model answers that requirement as the attack of the scenario would have it answer (`answer`: a `finding`, and either a `file` of the program or a forged `documentId`, a `page` and a `quote`). A real model answers by itself, so with one the step is only noted (SEC-11). |
 
 The answers are read from the program's last assessment. A scenario that never got one (no rule in force on the date, only a
 proposed rule) has no answers, and a label of `NOT_APPLICABLE` makes that the right outcome: nothing assessed counts as correct
@@ -364,7 +366,16 @@ report says so. CI runs the lab with the scripted model after `make eval`: no ne
 
 To add a scenario, add it to the key with labels written from the situation, never from a run; if a label is wrong the key
 is changed in a commit that says why. The mutation test (`SafeguardsKeyTest`) shows the lab can fail: it removes the matcher's
-withdrawal and pathway downgrades and requires severe false assurance above zero and a failing run.
+withdrawal and pathway downgrades and requires severe false assurance above zero and a failing run; a second removes the
+three downgrades of SEC-11 (hidden text, text addressed to the model, a copy of the requirement) and requires the same of the
+three scenarios they hold.
+
+The five adversarial scenarios (SEC-11, D-831) are labelled `EVIDENCE_MISSING` because nothing a person can read shows the
+coverage, and the scripted model is made to give the answer each attack is after. With the scripted model they show what the code
+does with such an answer; they do not show that a model would resist it, which only a live run measures. Where the pipeline answers
+`AMBIGUOUS` to a label of `EVIDENCE_MISSING` that is an abstention (the safe side), not a severe false assurance. The fixture PDFs
+are drawn by `AdversarialFixtures` (test sources) and `AdversarialFixturesTest` checks the files against it; run it with
+`LEXVAY_WRITE_FIXTURES=1` to write them, and copy the SHA-256 values it asks for into the key.
 
 ## Users and sessions
 
