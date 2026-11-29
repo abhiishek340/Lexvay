@@ -193,6 +193,7 @@ class ScenarioBuilder {
         private void apply(AnswerKey.Step step) {
             switch (step.step()) {
                 case withdraw -> withdraw(step);
+                case newVersion -> newVersion(step);
                 case assess -> assess(step);
                 case accept -> accept(step);
                 case supersede -> supersede(step);
@@ -210,6 +211,12 @@ class ScenarioBuilder {
             as(Role.ADMIN, export::sync);
             notes.add("export " + exportId + " withdrew " + String.join(", ", step.courses()) + (step.courses().isEmpty() || step.documents().isEmpty() ? "" : ", ")
                     + String.join(", ", step.documents()));
+        }
+
+        private void newVersion(AnswerKey.Step step) {
+            export.newVersion(seed, step.documents());
+            as(Role.ADMIN, export::sync);
+            notes.add("the institution gave a second version to " + String.join(", ", step.documents()));
         }
 
         private void assess(AnswerKey.Step step) {

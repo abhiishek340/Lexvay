@@ -340,6 +340,7 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | Step | What happens |
 |---|---|
 | `withdraw` (`courses`, `documents`) | A delta export withdraws these course codes and seed file names; its sync is read. |
+| `newVersion` (`documents`) | A delta export gives each seed syllabus a second version (a later file under the same id), beside the first. |
 | `assess` (`asOf`) | A reviewer starts an assessment as of the date and the pipeline runs. A refusal (409) is recorded as a note, not an error. |
 | `accept` (`state`, `ref`) | A reviewer accepts that finding of the last assessment. |
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |

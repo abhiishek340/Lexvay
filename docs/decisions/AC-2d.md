@@ -87,7 +87,13 @@ carry-over reach a document of an older course version through `cv.course_id` (t
 cited document belongs to). V035 drops `academic_tombstone_entity_idx` (V031): nothing asks for a tombstone by the entity it names any
 more; the reads use `external_ref_entity_idx` (V034, by the record's own id) and the tombstone's unique key (source, kind, external
 id), and `IndexUsageTest` shows both chosen for the lookup. Tests that wrote a tombstone by hand now write the ref it belongs to, as a sync does.
-`ChangeEventView.withdrawnRecords` still reads the code or file name from the row the tombstone names (the newest version's file name).
+The safeguards key of EV-3 (`eval/keys/safeguards.yml`) has the scenario `withdrawn-older-version` (D-705's format, D-702's
+services only): the institution gives the COUN 605 syllabus a second version (the new step `newVersion`, an export that lists a later file
+under the same id), withdraws it, and the ethics requirement, whose only evidence is the first version, is `EVIDENCE_MISSING` and
+CRITICAL, with the COUN 610 control found. With the old rule the lab answers it as found and the run fails (checked by taking the rule
+out). EV-3's D-707 note 4 asked whether AC-2d changes the label of `withdrawn-after-acceptance`: it does not. That scenario has no signed
+determination, so the reopening finds nothing, and the re-run's carry-over reads the same one-version records as before; the lab still
+answers `AMBIGUOUS`. `ChangeEventView.withdrawnRecords` still reads the code or file name from the row the tombstone names (the newest version's file name).
 
 **D-693 — Cost, screen and tests.** A sync that withdraws no course and no document makes no statement for this item
 (`onWithdrawn` returns before the first). A sync that withdraws a course or a document makes exactly one statement to look, however
@@ -100,5 +106,5 @@ changes (UX-2 owns the academic sources screen). Tests: `WithdrawalReopensTest` 
 the event and its columns, the audit entries, uncited withdrawals, a confirmed gap, two withdrawals in one sync, two programs in one
 sync, the re-run of each kind, the statement count, an older version of a document that is withdrawn, another tenant, append-only and the constraints); `WithdrawnEvidenceRerunTest` (an older version of a withdrawn document is not carried), `ExportedAssessmentTest`
 (unchanged assertions; its fixtures moved to `AbstractExportedProgramTest` so both tests share them); `change-row.spec.ts`,
-`audit-sentence.spec.ts`, `work-queue.spec.ts`. `IndexUsageTest` (the withdrawal lookup uses `external_ref_entity_idx` and the tombstone key). Not done: a screen for a withdrawn record on the program or course pages (AC-2b, D-659,
+`audit-sentence.spec.ts`, `work-queue.spec.ts`. `SafeguardsKeyTest` and `AnswerKeysTest` (the eighth scenario), `IndexUsageTest` (the withdrawal lookup uses `external_ref_entity_idx` and the tombstone key). Not done: a screen for a withdrawn record on the program or course pages (AC-2b, D-659,
 still has none) and a way to reinstate a withdrawn record (D-604).
