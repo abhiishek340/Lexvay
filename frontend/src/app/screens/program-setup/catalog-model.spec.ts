@@ -59,6 +59,12 @@ describe('catalog proposals in words', () => {
     expect(groups[1].proposals.map((p) => p.id)).toEqual(['c', 'r']);
     expect(groups[2].proposals.map((p) => p.id)).toEqual(['i', 'p']);
   });
+
+  it('lists the facts under a heading as the documents read: by file, page and place on the page', () => {
+    const at = (id: string, filename: string, pageNumber: number, charStart: number): Proposal => ({ ...course, id, filename, pageNumber, charStart });
+    const groups = groupProposals([at('b2', 'b.txt', 1, 0), at('a2', 'a.txt', 2, 0), at('a1b', 'a.txt', 1, 40), at('a1a', 'a.txt', 1, 5)]);
+    expect(groups[0].proposals.map((p) => p.id)).toEqual(['a1a', 'a1b', 'a2', 'b2']);
+  });
 });
 
 describe('where a proposal stands', () => {

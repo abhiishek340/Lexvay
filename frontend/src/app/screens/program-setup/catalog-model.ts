@@ -29,9 +29,11 @@ const GROUPS: readonly { readonly key: string; readonly heading: string; readonl
 
 export interface ProposalGroup { readonly key: string; readonly heading: string; readonly proposals: readonly Proposal[] }
 
-/** Within a heading the server's order stands: document, then page, then where on the page. */
+/** Within a heading the facts read as the documents do: by file, then page, then where on the page. */
 export function groupProposals(proposals: readonly Proposal[]): ProposalGroup[] {
-  return GROUPS.map((g) => ({ key: g.key, heading: g.heading, proposals: proposals.filter((p) => g.kinds.includes(p.kind)) }))
+  const ordered = [...proposals].sort((a, b) => a.filename.localeCompare(b.filename) || a.documentId.localeCompare(b.documentId)
+    || a.pageNumber - b.pageNumber || a.charStart - b.charStart);
+  return GROUPS.map((g) => ({ key: g.key, heading: g.heading, proposals: ordered.filter((p) => g.kinds.includes(p.kind)) }))
     .filter((g) => g.proposals.length > 0);
 }
 

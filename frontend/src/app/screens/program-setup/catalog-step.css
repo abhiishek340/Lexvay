@@ -8,6 +8,8 @@
 .lx-catalog-part + .lx-catalog-part { margin-top: 40px; }
 .lx-catalog-heading { margin-bottom: 12px; }
 .lx-catalog-empty { padding: 10px 0 9px; border-top: 1px solid var(--p-lx-line-strong); }
+/* An empty part with its one action: the sentence, then the button, on the same rule as a list. */
+.lx-catalog-empty-action { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--p-lx-ink-2); }
 .lx-catalog-docs, .lx-manifest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--p-lx-line-strong); }
 .lx-catalog-doc {
   display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr) auto; align-items: center; gap: 8px 24px;
@@ -44,6 +46,10 @@
 .lx-manifest-entry { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 4px 24px; padding: 10px 0 9px; border-bottom: 1px solid var(--p-lx-line); }
 .lx-manifest-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 72ch; }
 .lx-manifest-needed { font-size: 13px; line-height: 20px; }
+.lx-manifest-needed > .lx-muted { margin-right: 4px; }
+/* Many links in one line: underlined under the pointer only, so the line reads as text. */
+.lx-manifest-needed a { text-decoration: none; }
+.lx-manifest-needed a:hover { text-decoration: underline; }
 .lx-ref { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 720px) {

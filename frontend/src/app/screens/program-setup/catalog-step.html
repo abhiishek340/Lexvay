@@ -8,7 +8,7 @@
   @if (store.documents() === null) {
     <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading catalog documents"><p-skeleton aria-hidden="true" height="2.5rem" /></div>
   } @else if (documents().length === 0) {
-    <div class="lx-empty-state" data-testid="catalog-documents-empty">
+    <div class="lx-catalog-empty lx-catalog-empty-action" data-testid="catalog-documents-empty">
       <p>No degree plan or handbook yet.</p>
       <button pButton type="button" severity="secondary" [outlined]="true" (click)="goTo.emit('DOCUMENTS')"><span pButtonLabel>Open Documents</span></button>
     </div>
@@ -22,9 +22,7 @@
             <span class="lx-meta">{{ documentMeta(d) }}</span>
           </div>
           <!-- The workspace's live region says the result once; the row keeps it in view. -->
-          <p class="lx-catalog-doc-result" [attr.data-state]="r?.state ?? null" data-testid="reading-result">
-            @if (r) { {{ r.state === 'READING' ? 'Reading the catalog' : r.text }} }
-          </p>
+          <p class="lx-catalog-doc-result" [attr.data-state]="r?.state ?? null" data-testid="reading-result">{{ r ? (r.state === 'READING' ? 'Reading the catalog' : r.text) : '' }}</p>
           @if (store.canActOnCatalog()) {
             <button pButton type="button" severity="secondary" [outlined]="true" size="small" class="lx-catalog-read" [disabled]="d.state !== 'READY' || isReading(d.document.id)"
                     [loading]="isReading(d.document.id)" (click)="read(d)" [attr.aria-label]="'Read catalog: ' + d.document.filename">
