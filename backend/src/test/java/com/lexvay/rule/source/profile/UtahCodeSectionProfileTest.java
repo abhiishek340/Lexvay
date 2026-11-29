@@ -34,11 +34,20 @@ class UtahCodeSectionProfileTest {
         assertThat(profiled.operativeText().lines()).containsExactly(
                 "Effective 7/1/2099",
                 "58-60-405. Synthetic qualifications heading.",
-                "(1) A synthetic applicant shall complete 60 synthetic semester hours of study.",
-                "(2) A synthetic applicant shall complete 1000 synthetic hours of supervised practice.",
+                "(1)",
+                "A synthetic applicant shall complete 60 synthetic semester hours of study.",
+                "(2)",
+                "A synthetic applicant shall complete 1000 synthetic hours of supervised practice.",
                 "Amended by Synthetic Chapter 1, 2098 General Session");
-        assertThat(profiled.identifiers()).containsExactly("58-60-405");
+        assertThat(profiled.identifiers()).as("the links to the neighbouring sections are not cited").containsExactly("58-60-405");
         assertThat(profiled.suggestedStatus()).isNull();
+    }
+
+    @Test
+    void theLinksToTheNeighbouringSectionsAndTheDownloadOptionsAreFurnitureAboveAndBelowTheSection() {
+        Profiled before = UtahFixtures.profile(profile, SECTION, "code-section.html", TODAY);
+
+        assertThat(before.operativeText()).doesNotContain("Previous Section").doesNotContain("Next Section").doesNotContain("Download Options");
     }
 
     @Test
