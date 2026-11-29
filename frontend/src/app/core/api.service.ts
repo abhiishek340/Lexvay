@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, switchMap } from 'rxjs';
 import {
   Account, AssessmentView, AuditEntry, AuditVerification, ChangeEvent, Course, CoverageMatrix, DecisionKind, Determination, DeterminationLists, DocumentKind,
-  DocumentPage, DocumentView, EvidencePackageView, EvidenceRequest, EvidenceResponse, EvidenceResponseBody, Jurisdiction, Mapping, MappingsView, NewCourse,
+  DocumentPage, DocumentView, EvidencePackageView, EvidenceRequest, EvidenceResponse, EvidenceResponseBody, JobView, Jurisdiction, Mapping, MappingsView, NewCourse,
   NewCourseVersion, NewProgram, Pathway,
   NewProgramFact, NewRuleVersion, NewUser, Outcome, Program, ProgramDocument, ProgramFact, ProgramOverview, RegisterFilter, RegisterRow, ReportCheck,
   RequirementDraft, RequirementsView, Role, RuleStatusBody, RuleVersionDiff, RuleVersionView, SessionView, UploadResult, UserSetup, UserSummary, UserView,
@@ -129,8 +129,8 @@ export class ApiService {
     body.append('file', file, file.name);
     return this.http.post<ReportCheck>(`${this.base}/reports/check`, body);
   }
-  jobStatus(jobId: string): Observable<{ id: string; status: string; error: string | null }> {
-    return this.http.get<{ id: string; status: string; error: string | null }>(`${this.base}/jobs/${jobId}`);
+  jobStatus(jobId: string): Observable<JobView> {
+    return this.http.get<JobView>(`${this.base}/jobs/${jobId}`);
   }
   workQueue(): Observable<WorkQueue> { return this.http.get<WorkQueue>(`${this.base}/work-queue`); }
   workQueueCount(): Observable<{ total: number }> { return this.http.get<{ total: number }>(`${this.base}/work-queue/count`); }
