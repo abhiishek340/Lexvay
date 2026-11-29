@@ -6,9 +6,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,6 +52,12 @@ final class DateHints {
     /** The database keeps a quote of at most 300 characters (V030). */
     private static final int MAX_QUOTE_CHARS = 300;
 
+    /**
+     * A page states a handful of dates. Each hint is located with a pass over the whole stored text, so a page of
+     * thousands of dated lines, which a fetched page may be, would otherwise cost thousands of passes (SEC-4).
+     */
+    static final int MAX_HINTS = 50;
+
     private static final DateTimeFormatter UNITED_STATES = strict("M/d/uuuu");
     private static final DateTimeFormatter LONG = strict("MMMM d, uuuu");
 
@@ -66,29 +74,41 @@ final class DateHints {
      */
     static List<DateHint> read(List<String> lines, String storedText) {
         List<DateHint> hints = new ArrayList<>();
+        Set<String> tried = new HashSet<>();
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             Matcher anticipated = ANTICIPATED.matcher(line);
             while (anticipated.find()) {
                 String note = i + 1 < lines.size() && NOT_THE_EFFECTIVE_DATE.matcher(lines.get(i + 1)).matches() ? lines.get(i + 1) : null;
-                add(hints, HintKind.ANTICIPATED_EFFECTIVE, anticipated.group(1), anticipated.group(), note, storedText);
+                if (add(hints, tried, HintKind.ANTICIPATED_EFFECTIVE, anticipated.group(1), anticipated.group(), note, storedText)) {
+                    return List.copyOf(hints);
+                }
             }
             for (Label label : LABELS) {
                 Matcher matcher = label.pattern().matcher(line);
                 while (matcher.find()) {
-                    add(hints, label.kind(), matcher.group(1), matcher.group(), null, storedText);
+                    if (add(hints, tried, label.kind(), matcher.group(1), matcher.group(), null, storedText)) {
+                        return List.copyOf(hints);
+                    }
                 }
             }
         }
         return List.copyOf(hints);
     }
 
-    /** Adds the hint when its date exists and its words, with the note after them when it fits, are in the stored text. */
-    private static void add(List<DateHint> hints, HintKind kind, String dateText, String words, String note, String storedText) {
+    /**
+     * Adds the hint when its date exists and its words, with the note after them when it fits, are in the stored text, and
+     * those words were not tried before. Returns whether the page has stated as many dates as are kept.
+     */
+    private static boolean add(List<DateHint> hints, Set<String> tried, HintKind kind, String dateText, String words, String note,
+                               String storedText) {
         Optional<LocalDate> date = parse(dateText);
+        if (date.isEmpty() || !tried.add(kind + ":" + words)) {
+            return false;
+        }
         Optional<QuoteVerifier.Match> found = QuoteVerifier.find(storedText, words);
-        if (date.isEmpty() || found.isEmpty()) {
-            return;
+        if (found.isEmpty()) {
+            return false;
         }
         Optional<QuoteVerifier.Match> withNote = note == null ? Optional.empty() : QuoteVerifier.find(storedText, words + " " + note);
         QuoteVerifier.Match quote = withNote.filter(match -> match.exactText().length() <= MAX_QUOTE_CHARS).orElse(found.get());
@@ -96,6 +116,7 @@ final class DateHints {
         if (!hints.contains(hint)) {
             hints.add(hint);
         }
+        return hints.size() == MAX_HINTS;
     }
 
     private static Optional<LocalDate> parse(String text) {

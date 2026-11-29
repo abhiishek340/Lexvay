@@ -72,6 +72,7 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         Fixture fixture = new Fixture(api, json, northfield.programId(), northfield.assessmentId());
         fixture.decideAndSignCurrentJurisdictions();
         addAcademicExports();
+        addCatalogProposals();
         fixture.academicSourceId = UUID.fromString(fixture.read(api.get("/api/v1/academic-sources")).get(0).get("id").asString());
 
         List<Result> seedOnly = measureAll(api, fixture);
@@ -105,6 +106,14 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         try (Connection connection = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
              Statement statement = connection.createStatement()) {
             PerfSeed.addAcademicExports(statement);
+        }
+    }
+
+    /** Proposals of a catalog reading for the documents of the seeded programs, so that their list is not an empty one. */
+    private static void addCatalogProposals() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = connection.createStatement()) {
+            PerfSeed.addCatalogProposals(statement);
         }
     }
 
@@ -147,6 +156,8 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
                 new Scenario("GET /rule-versions/{id}/diff", "/api/v1/rule-versions/" + f.supersedingRuleVersionId + "/diff"),
                 new Scenario("GET /programs/{id}/coverage?jurisdiction=CA", program + "/coverage?jurisdiction=CA"),
                 new Scenario("GET /programs/{id}/pathway", program + "/pathway"),
+                new Scenario("GET /programs/{id}/proposals", program + "/proposals"),
+                new Scenario("GET /programs/{id}/evidence-manifest", program + "/evidence-manifest"),
                 new Scenario("GET /work-queue", "/api/v1/work-queue"),
                 new Scenario("GET /work-queue/count", "/api/v1/work-queue/count"),
                 new Scenario("GET /rule-sources", "/api/v1/rule-sources"),

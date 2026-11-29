@@ -227,6 +227,13 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
         assertThat(importAs(live.admin(), new byte[RuleSourceImportService.MAX_FILE_BYTES + 1])).hasStatus(400);
     }
 
+    /** SEC-4: the file size is checked after the body is read, so the body itself is bounded first, for this endpoint and every other. */
+    @Test
+    void aBodyBeyondTheRequestLimitIsRefusedBeforeAnythingReadsIt() {
+        assertThat(importAs(live.admin(), new byte[3 * 1024 * 1024])).hasStatus(413);
+        assertThat(inLive(() -> jdbc.sql("SELECT count(*) FROM rule_source").query(Long.class).single())).as("nothing was imported").isZero();
+    }
+
     @Test
     void theCommittedRegistryHoldsAddressesAndGovernanceButNoRuleText() {
         JsonNode root = json.readTree(file);

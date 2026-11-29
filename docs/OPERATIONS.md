@@ -96,12 +96,13 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_COOKIE_SECURE` | `true` when users reach the service over HTTPS | false |
 | `LEXVAY_FORWARD_HEADERS` | `native` behind a reverse proxy or load balancer, so client address and scheme come from the proxy headers; leave `none` when the container is reached directly | none |
 | `LEXVAY_RATELIMIT_LOGIN_PER_MINUTE`, `LEXVAY_RATELIMIT_API_PER_MINUTE`, `LEXVAY_RATELIMIT_UPLOAD_PER_MINUTE`, `LEXVAY_UPLOAD_MAX_MB` | Rate limits and upload size (WS-SEC) | 10, 600, 30, 25 |
+| `LEXVAY_REQUEST_MAX_BODY_SIZE` | The largest body of a request that is not an upload (SEC-4); a larger one is answered with 413 before it is read | `2MB` |
 | `LEXVAY_PACKAGE_MAX_BYTES` | Largest evidence package, in bytes; a larger one fails its job with a message and nothing is stored (F15) | 536870912 (512 MB) |
 | `LEXVAY_RULE_SOURCES_ENABLED`, `LEXVAY_RULE_SOURCES_POLL_INTERVAL_MS` | Whether the service queues checks of permitted rule sources on a schedule, and how often it looks for due ones (F12). Off by default. See "Monitoring etiquette" | `false`, 300000 |
 | `LEXVAY_MONITOR_CONTACT_URL` | An http(s) page where a board's webmaster can reach whoever runs this service. It is part of every request's User-Agent, and without it nothing is fetched (RG-2, D-566) | empty |
 | `LEXVAY_SOURCE_MIN_HOST_INTERVAL_SECONDS` | The least time between two requests to one host, across all instances and tenants (RG-2, D-569) | 30 |
 | `LEXVAY_PASSWORD_HASH_CONCURRENCY` | How many password hashes (sign-in, choosing a password) may run at once, 32 MiB of heap each; a caller that waits 2 seconds gets 503 with `Retry-After: 2` (D-407) | processors, at least 2 |
-| `LEXVAY_ACADEMIC_ENABLED`, `LEXVAY_ACADEMIC_POLL_INTERVAL_MS`, `LEXVAY_ACADEMIC_DROP_ROOT`, `LEXVAY_ACADEMIC_SFTP_TIMEOUT`, `LEXVAY_ACADEMIC_KEY_<NAME>` | Academic exports (AC-2, D-596 to D-605; see "Academic exports"): whether the scheduler queues due syncs, how often it looks, the folder under which drop folders live (empty: none can be added), the connect, login and idle time of an SFTP account, and one variable per SFTP private key whose value is the path of the key file | `false`, `60000`, empty, `30s`, none |
+| `LEXVAY_ACADEMIC_ENABLED`, `LEXVAY_ACADEMIC_POLL_INTERVAL_MS`, `LEXVAY_ACADEMIC_DROP_ROOT`, `LEXVAY_ACADEMIC_SFTP_TIMEOUT`, `LEXVAY_ACADEMIC_MAX_EXPORT_BYTES`, `LEXVAY_ACADEMIC_KEY_<NAME>` | Academic exports (AC-2, D-596 to D-605; see "Academic exports"): whether the scheduler queues due syncs, how often it looks, the folder under which drop folders live (empty: none can be added), the connect, login and idle time of an SFTP account, how many bytes of documents one export may bring in (SEC-4; larger is refused, nothing applied), and one variable per SFTP private key whose value is the path of the key file | `false`, `60000`, empty, `30s`, `1GB`, none |
 | `LEXVAY_AUDIT_SEAL_INTERVAL_MS` | How often the sealer chains new audit entries into the tamper-evident trail (SEC-3, D-533); an entry is sealed within about this time of being written | 2000 |
 
 OCR of scanned PDFs (`LEXVAY_OCR`) checkpoints every page in its own committed transaction (`document_ocr_page`, FIX-6), so a retried ingest resumes after the last page that was read instead of recognising the whole document again.
@@ -584,7 +585,7 @@ distribution, a roster and a class list are examples of what must never be in it
 
 The ids are the institution's own and stay the same from export to export; one id names one thing (a program, a course, a group
 or a document). `relativePath` is relative to the directory that holds `manifest.json`: no `..`, no leading `/`, no backslash,
-and no symbolic link on the way. Files are PDF (text-based), DOCX, UTF-8 TXT or HTML, within `LEXVAY_UPLOAD_MAX_MB`. A revised
+and no symbolic link on the way; a file with a second name on the server (a hard link) is refused as well. Files are PDF (text-based), DOCX, UTF-8 TXT or HTML, within `LEXVAY_UPLOAD_MAX_MB` each and `LEXVAY_ACADEMIC_MAX_EXPORT_BYTES` together. A revised
 document gets the next `version`; the same version with other content is refused. Withdrawing deletes nothing: the record, its
 versions and its documents stay, because they are immutable, and the withdrawal is recorded with the export that made it. An id
 that was withdrawn cannot be listed again. A program in an export has no target state; see "Assessing an exported program".
@@ -621,7 +622,8 @@ valid. Replace `sourceId` with the id of your source:
 ### Set up a drop folder
 
 1. Set `LEXVAY_ACADEMIC_DROP_ROOT` to a directory the service can read (a mounted volume), for example `/var/lexvay/drop`. The
-   service never writes there. Give the institution's process, or an operator, write access to one folder per source.
+   service never writes there. Give the institution's process, or an operator, write access to one folder per source. The root
+   should be a volume of its own that holds nothing else (`docs/SECURITY.md`, section 1.1).
 2. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
    "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the root and is a folder of its own. Add
    `"programScope": ["P-CMHC"]` to bring in only those programs of the export (the others are counted as out of scope).
@@ -758,11 +760,14 @@ What the reader proposes, and what accepting does:
 | Kind | Read from | Accepting |
 |---|---|---|
 | `REQUIRED_COURSE` | a row of code, title and credits under a heading that starts "Required" or "Core" | creates the course (required, in the "Required courses" group) with the credits stated |
-| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following" and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
+| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following", or a name with its hours ("Assessment and Measurement (6 Hours Required)"), and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
 | `PROGRAM_TOTAL_CREDITS`, `PRACTICUM_HOURS`, `INTERNSHIP_HOURS` | a sentence that states one number ("Total credits: 60", "Practicum: 100 hours", "a 600 clock hour internship") | records a program fact through the facts service, which verifies the quote again |
 | `COURSE_DESCRIPTION` | the paragraph under a course heading | nothing is created; the accepted description counts as evidence in the manifest |
 
-What it deliberately does not read: a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
+What it deliberately does not read: a list of courses that runs to the end of its page or that a line other than a heading
+interrupts (a title that wraps), because it would offer a part of the list as the list; hours that cover the practicum and the
+internship together ("800 hours Practicum & Internship"); a table of semesters ("Year 1 Fall") whose rows are not under a
+required or choose heading (AC-3b, D-726 to D-729); a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
 "(3)" or a cell of its own do), a row under no required or choose heading, a range of hours or of total credits, and "3 credit
 hours of practicum" (credits, not hours). A credits range on a course ("3-4") is kept as a range; accepting such a course
 creates it with its credits **not recorded**, because choosing a number would be arithmetic the product does not do. The catalog
@@ -782,9 +787,11 @@ courses with credits not recorded, and graduation groups without a recorded mini
 blocks. It is computed on every request, stored nowhere, and states no verdict about the program. A state with no approved rule in
 force is listed under `jurisdictionsWithoutRule`, and the manifest says nothing for it.
 
-Whether a real university's pages can be read this way is not known yet. Every test uses invented pages (each opens with
-"SYNTHETIC FIXTURE: not the text of any university catalog"); a live check is AC-3b and needs the founder's approval for live
-fetches.
+Whether a real university's pages can be read this way was measured once, on the University of Utah's public clinical mental
+health counseling pages (AC-3b, `docs/real-data/AC-3b-utah-catalog.md`): the reader proposes the program's total credits, the
+groups of courses with their hours and one course description, and cannot supply per-course credits, separate practicum and
+internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
+"SYNTHETIC FIXTURE: not the text of any university catalog").
 
 ## Health
 

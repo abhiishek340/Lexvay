@@ -29,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Configuration
 @EnableMethodSecurity
-@EnableConfigurationProperties({RateLimitProperties.class, PasswordHashProperties.class})
+@EnableConfigurationProperties({RateLimitProperties.class, PasswordHashProperties.class, RequestLimitProperties.class})
 public class SecurityConfig {
 
     public static final String LOGIN_URL = "/api/v1/auth/login";
@@ -60,6 +60,14 @@ public class SecurityConfig {
     FilterRegistrationBean<SecurityHeadersFilter> securityHeadersFilter() {
         var registration = new FilterRegistrationBean<>(new SecurityHeadersFilter());
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
+    }
+
+    /** Right behind the headers filter, ahead of everything that could read a body (SEC-4). */
+    @Bean
+    FilterRegistrationBean<BodySizeFilter> bodySizeFilter(RequestLimitProperties limits) {
+        var registration = new FilterRegistrationBean<>(new BodySizeFilter(limits.maxBodySize().toBytes(), problems));
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
     }
 

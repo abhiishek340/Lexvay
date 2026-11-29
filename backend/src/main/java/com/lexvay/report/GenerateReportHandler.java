@@ -8,9 +8,11 @@ import com.lexvay.document.DocumentService;
 import com.lexvay.document.FileStore;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -38,11 +40,11 @@ public class GenerateReportHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID reportId = UUID.fromString(String.valueOf(payload.get("reportId")));
         Report report = reports.findById(reportId).orElseThrow(() -> new PermanentJobFailure("Report " + reportId + " not found"));
         if (report.status() == ReportStatus.READY) {
-            return;
+            return Optional.empty();
         }
         Determination determination = determinations.findById(report.determinationId())
                 .orElseThrow(() -> new PermanentJobFailure("Determination missing for report " + reportId));
@@ -52,5 +54,6 @@ public class GenerateReportHandler implements JobHandler {
         reports.markReady(reportId, key, DocumentService.sha256(pdf));
         audit.recordAs(null, "REPORT_GENERATED", "report", reportId, Map.of("jobId", job.id().toString(),
                 "determinationId", determination.id().toString(), "bytes", pdf.length));
+        return Optional.empty();
     }
 }

@@ -1,7 +1,9 @@
 package com.lexvay.rule.source;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 /** What a robots.txt means for the monitor (RG-2, D-571): groups, longest match, wildcards, and what is ignored. */
@@ -110,5 +112,31 @@ class RobotsRulesTest {
     @Test
     void aRuleBeforeAnyUserAgentLineBelongsToNoGroup() {
         assertThat(allowed("Disallow: /\nUser-agent: Googlebot\nDisallow: /x\n", "/rules")).isTrue();
+    }
+
+    @Test
+    void starsMatchAnyRunAndTheAnchorNeedsTheEndOfThePath() {
+        String robots = "User-agent: *\nDisallow: /a*b*c$\nDisallow: /x*\nDisallow: /*y*\n";
+
+        assertThat(allowed(robots, "/a-b-c")).isFalse();
+        assertThat(allowed(robots, "/abc")).isFalse();
+        assertThat(allowed(robots, "/a-c-b")).as("c must come after b").isTrue();
+        assertThat(allowed(robots, "/a-b-c-d")).as("anchored at c").isTrue();
+        assertThat(allowed(robots, "/xanything")).isFalse();
+        assertThat(allowed(robots, "/zzyzz")).isFalse();
+        assertThat(allowed(robots, "/zzz")).isTrue();
+        assertThat(allowed("User-agent: *\nDisallow: /exact$\n", "/exact")).isFalse();
+        assertThat(allowed("User-agent: *\nDisallow: /exact$\n", "/exactly")).isTrue();
+        assertThat(allowed("User-agent: *\nDisallow: /a*a$\n", "/a")).as("the two a's cannot be the same character").isTrue();
+    }
+
+    /** SEC-4: a rule with many stars once became a regular expression whose match time grew exponentially with the path. */
+    @Test
+    void aRuleWithManyStarsIsMatchedInTimeProportionalToThePath() {
+        String robots = "User-agent: *\nDisallow: /" + "*e".repeat(40) + "*z\n";
+        String path = "/" + "e".repeat(300);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertThat(allowed(robots, path)).isTrue());
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> assertThat(allowed(robots, path + "z")).isFalse());
     }
 }

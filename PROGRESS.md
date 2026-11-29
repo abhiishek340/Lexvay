@@ -3896,3 +3896,181 @@ orchestrator when the item merges. No backend change.
 
 - The reading's counts would better come from the job (a result on `GET /jobs/{id}`): D-695.
 - No unit choice on Accept: a course is recorded in semester credits, as a course added by hand is (D-698).
+
+# AC-3b progress: live catalog feasibility against the University of Utah's public pages (PR #82)
+
+Branch `ac-catalog-live`. Decisions D-726 to D-730 in `docs/decisions/AC-3b.md`; the measurements in
+`docs/real-data/AC-3b-utah-catalog.md`. Evidence class: authorized real data, local run (D-720). No cost: no paid service, no
+model call, no cloud resource. No migration.
+
+## Done
+
+- **Sources found and recorded**: the department's requirements page (HTML), the catalog's program and course pages (Coursedog
+  single-page app, server-rendered shell), the 2025-26 handbook (PDF). robots.txt read for both hosts; the university's
+  disclaimer is silent on automated access.
+- **Run on a LIVE tenant on slot 4** (PostgreSQL 5437, backend 8085, web 4304, the stack torn down afterwards): a program, four
+  documents uploaded as a person would, "Read catalog" on each, the proposals looked at through the API and through the Catalog
+  step of Program setup (UX-3). Nothing accepted.
+- **First reading (`modern-catalog-1`)**: 0 courses, 0 groups, 3 totals, 3 practicum hours (wrong: a combined number) and 3
+  descriptions (wrong: sentences after table rows). 0 dropped.
+- **Reader fixes (`modern-catalog-2`)**, each with a test on invented fixtures that copy the real structure: credit groups from
+  "<name> (N Hours Required)" headings; a group read in part is not proposed; two-word subjects; "=" and "hours of graduate
+  work" for totals; combined practicum and internship hours give no fact; descriptions only from headings with proof, with a
+  "Description" label line and up to twelve lines.
+- **Second reading**: 4 groups, 5 totals (30 from the catalog; 60 from the department and the handbook), 1 description, 0
+  dropped, no wrong fact found by reading each proposal against its page.
+- **No JSON profile**: the catalog's API refuses a plain request and holds ids only (D-730).
+
+## Tests
+
+`CatalogProfileTest` (17 before, 30 now) and `ProposalVerifierTest` on the three new fixtures; `ProposalApiTest` expects the new
+label. `make backend-test`: BUILD SUCCESS, 2083 tests, 0 failures, exit 0.
+
+## Not done
+
+- Per-course credits (sequence tables) and slash codes: an owner decision (D-729).
+- A manifest observed on real data: it needs an approved Utah rule version (RG-3b, DOM-1).
+- The other 18 course pages of the emphasis, and the handbook's own course table.
+
+## JOB-1 — A job's view carries a typed result; the Catalog step uses it (PR #83)
+
+Branch `job-results`, migration V035, decisions D-716 to D-719 in `docs/decisions/JOB-1.md`. Folded into `PROGRESS.md` by the
+orchestrator when the item merges.
+
+## Built
+
+- **Backend** (D-716, D-717, D-718): `job.result jsonb` (V035, with the `job_result_shape` constraint); sealed `JobResult` with
+  `ProposeFactsResult(proposed, dropped)`; `JobRepository.markDone(id, result)` completes the job and stores its result in one
+  statement; `Job` and `JobController.JobView` carry `result`; `JobHandler.handle` returns `Optional<JobResult>` (the eight other
+  handlers return empty); `ProposeFactsHandler` reports the counts it also writes to the audit entry.
+- **Conflict sentences** (D-719): the three 409 sentences of `ProposalApplier` end with a full stop.
+- **Frontend** (D-719): `JobView` and `JobResult` in `core/models.ts`; `ApiService.jobStatus` returns the whole view;
+  `readingCounts(job)` in `catalog-model.ts`; the Catalog step takes the reading's line from the job the poller already read and
+  no longer calls `GET /audit`; `CatalogApi.readingCounts` is gone.
+
+## Tests
+
+- `JobRunnerTest`: the result round-trips (repository, column, API with its `type`); a done job without one and a failed job answer
+  null; the constraint refuses a result on a job that is not DONE, a non-object and an object without `type`; the job table's four
+  policies and `FORCE ROW LEVEL SECURITY` are unchanged and another tenant finds neither the job nor its result.
+- `ProposalApiTest`: the reading's job carries 8 proposed and 0 dropped, equal to the audit entry's; the 409 sentence is asserted
+  whole, with its full stop.
+- `catalog-model.spec.ts`: the line of a reading from a job with a result, with a result of zero and with none.
+- `e2e/catalog.spec.ts`: the row's count is the job's result, the step makes no request to `/api/v1/audit`, and the refusal's whole
+  sentence.
+
+## Not done
+
+- A job finished before V035 has no result; the Catalog step says only that it was read, as before. No backfill.
+- Other job types have no result yet; each adds a record to `JobResult` when a screen needs one.
+
+# RG-3b progress: the Utah adapter against the real public sources (PR #84)
+
+Branch `rg-utah-live`. Decisions D-721 to D-725 in `docs/decisions/RG-3b.md`; the findings per source in
+`docs/real-data/RG-3b-utah-sources.md`. Evidence class: authorized real data, local run (D-720). No cost: no paid service,
+no model call, no cloud resource. No migration.
+
+## Done
+
+- **Sources verified live** (robots.txt and terms read per host; each address fetched): the registry is five entries, each with
+  a verified `accessNote` and `provenance` and a recommendation of `PERMITTED` (the file stays `UNREVIEWED`: an import cannot
+  permit, D-581). Dropped: the Code section's stable address (a script shell), the `adminrules.utah.gov` address (404; the
+  site is drawn by JavaScript), the `commerce.utah.gov` directory, the DOPL root. Added: the section's versioned file, the
+  proposed rule filing, the change in proposed rule, the Bulletin excerpt of June 2025 (not rule text), the DOPL licensing
+  page on its real host.
+- **Run on a LIVE tenant on slot 2** (PostgreSQL 5435, backend 8083, torn down afterwards): the registry imported through
+  `POST /rule-sources/import`, the five sources permitted through the governance request, one "Check now" each. First run with
+  the RG-3 profiles, second run with the fixed ones.
+- **Profile fixes**, each with a test on invented fixtures that copy the real structure: Code section furniture (neighbour
+  links, download options); the agency's form and the Bulletin excerpt (start and end, running heads, "Filing ID"); no date from
+  "MAY become effective on"; dates read only from the form, not from the rule text it proposes; decimal section numbers and
+  bracketed deletions; the DOPL licensing page profile (new); DOPL R-numbered PDFs are not rule text. Profile names move to
+  `utah-code-section-2`, `utah-admin-rule-2`, `utah-bulletin-filing-2`, `utah-dopl-page-1`, so existing baselines are re-made once.
+- The three bugs the panel queued as LAW-1 (decimal section numbers, the filing pattern, "may become effective") are fixed here
+  because they blocked reading the real filings.
+
+## Tests
+
+`make backend-test` after the last change: see the pull request. Unit tests of the profiles ran first on their own; the
+fixtures are in `backend/src/test/resources/sources/utah/`.
+
+## Open
+
+DOM-1's list is in `docs/real-data/RG-3b-utah-sources.md`. Proposed: RG-3c, follow the current version of a Code section
+from the script of the stable address, and find a public address for the codified rule.
+
+## SEC-4 — Security pass over the real-data surfaces (PR #85)
+
+Branch `sec-real-data-surfaces`. Evidence class: unit and integration tests, local runs (loopback only, `FakeLlmClient`, no
+paid service, no host contacted). Decisions: `docs/decisions/SEC-4.md` (D-708 to D-715). The threat model is
+`docs/SECURITY.md`. No migration was needed; no dependency was added.
+
+## Findings
+
+Severity is the one the finding has where the entry point is reached today. Medium: holds a job thread or the heap for as long
+as the attacker likes, or reads where the policy says it must not. Low: bounded harm, or needs an administrator.
+
+| # | Entry point | Issue | Severity | Fix | Test |
+|---|---|---|---|---|---|
+| 1 | Manifest (`ManifestParser`, schema) | The text patterns of the schema took time quadratic in the length of a string ending in a control character: 40 000 characters 7 s, a 10 MB manifest hours; one hostile file stalls the one job thread for every tenant | Medium | Lookahead plus one loop, the same strings, linear time (D-709) | `ManifestParserTest.aVeryLongNameThatEndsInAControlCharacterIsRefusedAtOnce` |
+| 2 | Rule fetch (`FetchScope`) | A path prefix was checked on the raw path, so `/rules/%2e%2e/admin` passed the prefix `/rules/` and the server read `/admin`; also after a redirect | Medium | Percent-decode, backslash as slash, merge runs of slashes, then resolve dot segments (D-710) | `FetchScopeTest` (33 cases), `JdkHttpFetcherTest.aRedirectChainThatChangesHostAndThenUsesADoubleSlashIsCheckedAtEveryHop`, `aDoubleSlashDoesNotLetAHopOutOfItsPrefix`, `theHostThatTheChainChangesToMustBeAllowedToo` |
+| 3 | Rule fetch (`SsrfGuard`) | `192.0.0.0/24` (an old cloud metadata address), `198.18.0.0/15`, `240.0.0.0/4` and IPv6 NAT64 and 6to4 forms of internal IPv4 addresses were treated as public | Medium | Added the ranges and the embedded-address forms (D-710) | `SsrfGuardTest.internalAddressesAreRefused` (12 new cases), `publicAddressesAreAllowed` |
+| 4 | Rule fetch (`robots.txt` of the host) | A rule with many stars became a regular expression of exponential cost; 40 stars on a 300 character path never finished | Medium | Glob match by pieces, in time proportional to the path (D-711) | `RobotsRulesTest.aRuleWithManyStarsIsMatchedInTimeProportionalToThePath`, `starsMatchAnyRunAndTheAnchorNeedsTheEndOfThePath` |
+| 5 | Rule fetch (`robots.txt` storage) | The whole body, up to the 20 MB fetch cap, was stored for the host although only 512 KiB were read | Low | Store `RobotsRules.bounded` (D-711) | `RobotsCheckTest.onlyTheReadablePartOfAHugeRobotsFileIsStored` |
+| 6 | Rule fetch (profiles, `DateHints`) | One pass over the whole stored text per matching line, including repeats and dates that do not exist: a 1 MB page of dated lines cost tens of thousands of passes | Low | Skip impossible dates and repeated quotes, at most 50 hints (D-712) | `DateHintsTest.aPageOfThousandsOfDatedLinesYieldsAtMostFiftyHints`, `aLineThatRepeatsIsLookedUpOnce` |
+| 7 | Catalog reading (`CatalogReader.row`) | A cell of blanks or separators made the row patterns take time quadratic in its length: 80 000 characters held a thread for over 3 s | Medium | A cell longer than `MAX_TITLE + 100` is not a row (D-712) | `CatalogProfileTest.aHostileCellIsReadInTimeProportionalToItsLength`, `aTitleOfTheLongestSizeWithItsCreditsStillMakesARow` |
+| 8 | Drop folder (`DropFolderConnector`) | A hard link to a file outside the root passes every path check (it is a regular file with no symbolic link on the way) and was read | Medium | Refuse a file whose link count is above one (D-713) | `DropFolderConnectorTest.aHardLinkToAFileOutsideTheRootIsNotRead`, `aFileThatWasLinkedTwiceInsideTheRootIsNotReadEither`; `AcademicSyncTest.aHardLinkInTheExportIsNotReadEvenWhenTheHashIsRight` |
+| 9 | Export documents (`DocumentApplier`) | No bound on the sum of the files of an export: 20 000 files of 25 MB in one transaction | Medium | `lexvay.academic.max-export-bytes`, default 1 GB; the export is refused whole (D-713) | `AcademicSyncTest.anExportWhoseDocumentsAreLargerTogetherThanTheLimitIsRefusedAndNothingIsApplied`, `anExportWhoseDocumentsFitTheLimitTogetherIsApplied` |
+| 10 | Export paths and file names (`ExportPaths`, `DocumentService.requireUsableFile`) | Characters that reorder text (U+202E and its kind) and C1 control characters were allowed in a name, so a name could be shown as another | Low | Refused in both places (D-713) | `DropFolderConnectorTest.aNameThatHidesWhatItIsIsNotARelativePath`, `DocumentFileNameTest` |
+| 11 | Every JSON endpoint, the registry import first (`RuleSourceController`) | A request body was read whole whatever its size (the import checked 256 KiB after reading the file) | Medium | `BodySizeFilter`, 2 MB, 413 before reading, a chunked body cut off (D-714) | `BodySizeFilterTest` (6), `RuleSourceImportTest.aBodyBeyondTheRequestLimitIsRefusedBeforeAnythingReadsIt` |
+| 12 | Text extraction (`TextExtractor`, scanned PDF) | A page that declares an image of billions of pixels was rendered; the renderer allocates the declared size first | Medium | Refuse above 100 million declared pixels, on the page or in a form, before rendering (D-715) | `TextExtractorOcrTest.aScannedPageThatDeclaresAnImageBeyondTheLimitIsRefusedBeforeItIsRendered` (2), `aScannedPageWithAnImageUnderTheLimitIsStillRead` |
+
+Looked at and found sound: SFTP (pinned host key checked during key exchange with no trust on first use, the key file only from
+a `LEXVAY_ACADEMIC_KEY_*` variable, connect, login and idle timeouts, only `lstat` and reads, no command, remote paths checked
+as drop paths); manifest nesting and size (the reader's limits, 10 MB, array maxima in the schema); no YAML or archive on any
+request path; PDF page count, DOCX inflation, HTML (jsoup, no network, no script, served as `text/plain`); no XXE (Lexvay parses
+no XML itself; POI disables external entities); redirects re-checked on every hop; the 20 MB body cap and 30 s total; no
+decompression (no `Accept-Encoding` is sent); the registry import (administrator only, audited, 256 KiB, UNREVIEWED, no resolved
+host, fixed fields); the decision and proposal endpoints (roles, RLS on all new tables by `Rule7_EveryTableHasPolicyTest`, audit
+by `Rule9_AuditCoverageTest`, a proposal decided once); output: `frontend/src` has no `innerHTML`, `bypassSecurityTrust*`,
+`DomSanitizer`, `eval` or `document.write` (the only matches are a comment in `document-viewer.html` and a spec fixture);
+links to sources go through Angular's URL sanitiser; CSV formula prefix; evidence package entry names; the security headers.
+SEC-4 changed no frontend file.
+
+## Deferred (proposed item SEC-5, each written up in `docs/SECURITY.md`)
+
+| Finding | Why not here | Severity |
+|---|---|---|
+| DNS rebinding between the guard's lookup and the HTTP client's connect (rule fetch) | Needs a client that connects to the address the guard checked and keeps the host name for TLS and `Host`; the JDK client cannot, so it is a new dependency or a hand-made client. The JVM's lookup cache narrows the window | Medium |
+| No deadline for any job: a pinned SFTP server that sends a byte every few seconds keeps the one job thread busy | A cross-cutting change to `JobRunner`, which every handler shares | Low (needs an institution's server) |
+| Tenants share one drop root: tenant A's administrator can point a source at tenant B's folder and read its source id from the refusal, and learn which folder names exist | A change of layout (one folder per tenant) that operators and institutions already follow | Low |
+| The host of an SFTP source is not checked against internal addresses | A product decision: some institutions are reached on a private network | Low (administrator only, needs an SSH server with a pinned key) |
+| A PDF whose compressed streams inflate far beyond their size is decoded into memory by PDFBox 3.0.8, which has no limit on a decoded stream | Needs a bounded decode in front of PDFBox, or a separate process with a memory limit | Medium |
+| A drop folder directory swapped for a link between the check and the open | Needs `openat`-style access Java does not offer; only the writer of the folder can do it, and the export it writes is applied anyway | Low |
+
+CI on Linux found that the JDK `HttpServer` of the redirect-chain test answers 400 to a request target that begins with `//` (macOS answers 200), so the hop was judged by the test's server and not by the fetcher. The test's code was right and its server was wrong: the chain now runs against a plain socket server that answers from the request line alone and records the request targets, so the test also shows that the double slash goes out as written. Reproduced and fixed in an `eclipse-temurin:21-jdk` container; the tests of this item pass there too.
+
+No finding landed in `ChangeService`, the withdrawal code or the Program setup frontend.
+
+## Tests
+
+New: `FetchScopeTest`, `BodySizeFilterTest`, `DocumentFileNameTest`; cases in `ManifestParserTest`, `SsrfGuardTest`,
+`RobotsRulesTest`, `RobotsCheckTest`, `DateHintsTest`, `CatalogProfileTest`, `DropFolderConnectorTest`, `AcademicSyncTest`,
+`TextExtractorOcrTest`, `RuleSourceImportTest`; `TestDocuments.scannedPdfDeclaring`; two scenarios of `EndpointLatencyTest`
+(`GET /programs/{id}/proposals`, `GET /programs/{id}/evidence-manifest`). Each fix's tests were run against the code before the
+fix and failed (findings 1, 4, 7 by timeout; 2, 3, 5, 8, 10, 12 by assertion; 6, 9 and 11 need a new type or property, so they
+fail to compile there, which is a failure of another kind).
+
+## Results
+
+Run on this machine, 2026-11-28, on the branch merged with `origin/main` at 349b165:
+- `make backend-test`: exit 0, Tests run: 2183, Failures: 0, Errors: 0, Skipped: 0.
+- `make frontend-test`: exit 0, 61 files, 503 tests passed.
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 73 passed, 8 skipped.
+- `cd backend && ./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true -Dtest=EndpointLatencyTest`: exit 0, 1 test, 0
+  failures. `GET /programs/{id}/proposals` (20 proposals for each of the program's documents, 131 KB) p95 9.46 ms on the seed
+  and 4.11 ms with 62 tenants; `GET /programs/{id}/evidence-manifest` p95 10.33 ms and 3.85 ms; one connection each. A first run
+  failed on `/programs/{id}/overview` (p95 68 ms) and the three-request program screen while other test stacks were running on
+  the machine; neither is touched by this item, and the rerun on an idle machine had them at 11.4 ms and below. The latency test
+  seeds the proposals itself now (`PerfSeed.addCatalogProposals`), because without them the new scenario measured an empty list.
+- SEC-4 adds no migration, so no number is taken (V035 is JOB-1 and V036 is AC-2d). It changes no `JobHandler`.
