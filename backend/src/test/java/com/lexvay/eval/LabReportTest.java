@@ -9,9 +9,12 @@ import static com.lexvay.eval.LabFixtures.span;
 import static com.lexvay.eval.LabFixtures.thresholds;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.lexvay.assessment.Finding;
 import com.lexvay.rule.RequirementType;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -113,7 +116,7 @@ class LabReportTest {
         List<LabScorer.Row> rows = eightRows("demo");
         LabReport failing = new LabReport(EvalReport.Mode.SCRIPTED, "m", null, LocalDate.of(2026, 11, 28), AnswerKey.Split.dev,
                 List.of(new AnswerKeys.Loaded("demo", "f".repeat(64), FICTIONAL)), measured(rows, new Ratio(1, 1)),
-                LabReport.Baseline.notRequested(), thresholds(0.0), List.of("severe false assurance 37.5 % (3 / 8) breaks the limit <= 0.0 %"));
+                LabReport.Baseline.notRequested(), List.of(), thresholds(0.0), List.of("severe false assurance 37.5 % (3 / 8) breaks the limit <= 0.0 %"));
 
         String markdown = failing.markdown();
 
@@ -149,5 +152,49 @@ class LabReportTest {
         assertThat(run.fileStem()).isEqualTo("2026-11-28-scripted-dev");
         assertThat(report(EvalReport.Mode.LOCAL_LIVE, REAL, LabReport.Baseline.notRequested(), thresholds(0.0), List.of()).fileStem())
                 .isEqualTo("2026-11-28-local-live-holdout");
+    }
+
+    @Test
+    void withMoreThanOneKeyEachIsReportedOnItsOwnWithItsBoundsAndItsOwnLimit() {
+        List<LabScorer.Row> clean = List.of(
+                new LabScorer.Row("demo", FICTIONAL.requirements().get(1), new LabScorer.Answer(Finding.EVIDENCE_MISSING, null)));
+        List<LabScorer.Row> scenarios = List.of(
+                new LabScorer.Row("safe", "withdrawn-course", FICTIONAL.requirements().get(1),
+                        new LabScorer.Answer(Finding.EVIDENCE_MISSING, null)),
+                new LabScorer.Row("safe", "no-rule-in-force", FICTIONAL.requirements().get(1), LabScorer.Answer.NONE));
+        var demo = new LabReport.Measured(LabScorer.score(clean), new Ratio(1, 1), LabFixtures.usage(false), clean, List.of("a note of the lab"));
+        var safe = new LabReport.Measured(LabScorer.score(scenarios), new Ratio(1, 1), LabFixtures.usage(false), scenarios, List.of());
+        var pooledRows = new ArrayList<>(clean);
+        pooledRows.addAll(scenarios);
+        LabThresholds limits = new LabThresholds(thresholds(null).limits(), Map.of("safe",
+                Map.of("severeFalseAssurance", new LabThresholds.Limit(0.0))));
+        LabReport report = new LabReport(EvalReport.Mode.SCRIPTED, "m", null, LocalDate.of(2026, 11, 28), AnswerKey.Split.dev,
+                List.of(new AnswerKeys.Loaded("demo", "f".repeat(64), FICTIONAL), new AnswerKeys.Loaded("safe", "e".repeat(64), FICTIONAL)),
+                new LabReport.Measured(LabScorer.score(pooledRows), new Ratio(2, 2), LabFixtures.usage(false), pooledRows, List.of("a note of the lab")),
+                LabReport.Baseline.notRequested(),
+                List.of(new LabReport.KeyResult("demo", demo, LabReport.Baseline.notRequested()),
+                        new LabReport.KeyResult("safe", safe, LabReport.Baseline.blocked("it knows nothing of withdrawals"))),
+                limits, List.of());
+
+        String markdown = report.markdown();
+
+        assertThat(markdown).contains("### Key demo", "### Key safe", "Severe false assurance: 0 / 1 (0.0 %), 95 % Wilson interval [0.0 %, 79.3 %]",
+                "Severe false assurance: 0 / 2 (0.0 %), 95 % Wilson interval [0.0 %, 65.8 %]",
+                "| Severe false assurance | 0 / 2, 0.0 % [0.0 %, 65.8 %] | <= 0.0 % | ok |", "| Severe false assurance | 0 / 1, 0.0 % [0.0 %, 79.3 %] | unset | unset |",
+                "Generic baseline: BLOCKED: it knows nothing of withdrawals", "### Key safe by scenario", "| no-rule-in-force | 0 / 1 |",
+                "### Notes", "- a note of the lab");
+        assertThat(markdown).doesNotContain("### Key demo by scenario");
+        JsonNode json = report.json(JSON);
+        assertThat(json.get("perKey")).hasSize(2);
+        assertThat(json.get("perKey").get(1).get("key").asString()).isEqualTo("safe");
+        assertThat(json.get("perKey").get(1).get("baseline").get("status").asString()).isEqualTo("BLOCKED");
+        assertThat(json.get("pipeline").get("rows").get(1).get("scenario").asString()).isEqualTo("withdrawn-course");
+    }
+
+    @Test
+    void aSingleKeyHasNoSectionOfItsOwnBecauseTheRunIsThatKey() {
+        String markdown = report(EvalReport.Mode.SCRIPTED, FICTIONAL, LabReport.Baseline.notRequested(), thresholds(0.0), List.of()).markdown();
+
+        assertThat(markdown).doesNotContain("### Key ").doesNotContain("### Notes");
     }
 }

@@ -16,6 +16,8 @@ import { NewProgram } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { registerComponentTokens } from '../../theme/component-tokens';
+import { CatalogStep } from './catalog-step';
+import { catalogSummary } from './catalog-model';
 import { CoursesStep } from './courses-step';
 import { DocumentsStep } from './documents-step';
 import { FactsStep } from './facts-step';
@@ -36,6 +38,11 @@ const HELP: readonly HelpTerm[] = [
   { term: 'License type', definition: 'Decides which rule versions apply. Choose one the rules already use, or type another.' },
   { term: 'Required course', definition: 'Evidence found only in an elective is shown as ambiguous: not every graduate takes it.' },
   { term: 'Program facts', definition: "Numbers the rules engine compares with the rules, each backed by a passage on a document's page." },
+  {
+    term: 'Proposed fact',
+    definition: 'A number, course or group the catalog reader found in a degree plan or handbook, with the exact text it rests on. Nothing is recorded until a person accepts it, one fact at a time: there is no accept-all.',
+  },
+  { term: 'Not shown yet', definition: 'What the stored documents and accepted facts do not supply for the approved requirements. It lists missing evidence, not a finding about the program.' },
 ];
 
 /** The icons the setup workspace and its steps show beyond SHELL_ICONS, provided by its route (setup.routes.ts). */
@@ -47,20 +54,21 @@ type FormField = keyof ProgramForm;
 const EMPTY: ProgramForm = { name: '', licenseType: '', catalogYear: '', jurisdictions: [] };
 
 const STEP_LABEL: Record<SetupStep, string> = {
-  DETAILS: 'Details', STATES: 'States', COURSES: 'Courses', DOCUMENTS: 'Documents', FACTS: 'Program facts', READINESS: 'Readiness',
+  DETAILS: 'Details', STATES: 'States', COURSES: 'Courses', DOCUMENTS: 'Documents', CATALOG: 'Catalog', FACTS: 'Program facts', READINESS: 'Readiness',
 };
 
 /**
  * Program setup (F2): the program, its target states, its courses and their catalog years, its documents with their
- * reading status, the program facts the rules engine needs (each backed by a quote selected on its page, product
- * rule 2), a readiness check and the first assessment. The steps are a numbered list beside the open one. On /programs/new only the
- * create form is open; once the program exists the URL becomes its own and every step is open, for later additions too.
+ * reading status, the facts its catalog proposes for a person to accept or reject (AC-3), the program facts the rules
+ * engine needs (each backed by a quote selected on its page, product rule 2), a readiness check and the first assessment.
+ * The steps are a numbered list beside the open one. On /programs/new only the create form is open; once the program
+ * exists the URL becomes its own and every step is open, for later additions too.
  */
 @Component({
   selector: 'lx-setup',
   imports: [
     FormsModule, ButtonDirective, ButtonLabel, InputText, Message, MultiSelect, Select, Skeleton, Step, StepList, StepPanel, StepPanels, Stepper,
-    Help, ProgramWithdrawn, CoursesStep, DocumentsStep, FactsStep, ReadinessStep,
+    Help, ProgramWithdrawn, CoursesStep, DocumentsStep, CatalogStep, FactsStep, ReadinessStep,
   ],
   providers: [SetupStore],
   templateUrl: './program-setup.html',
@@ -129,6 +137,7 @@ export class SetupWorkspace {
       case 'DETAILS': case 'STATES': return this.store.program() !== null;
       case 'COURSES': return notWithdrawn(this.store.courses() ?? []).length > 0;
       case 'DOCUMENTS': return notWithdrawn(this.store.documents() ?? []).length > 0 && !!readiness?.checks.slice(1, 3).every((c) => c.ok);
+      case 'CATALOG': { const proposals = this.store.proposals() ?? []; return proposals.length > 0 && proposals.every((p) => p.decision !== null); }
       case 'FACTS': return readiness?.checks[3].ok ?? false;
       case 'READINESS': return this.store.run()?.view.status === 'FINISHED';
     }
@@ -198,6 +207,7 @@ export class SetupWorkspace {
       STATES: program ? plural(program.jurisdictions.length, 'state') : chosen ? `${chosen} chosen` : 'None chosen',
       COURSES: courses ? plural(courses, 'course') : 'None yet',
       DOCUMENTS: reading ? `${reading} still reading` : documents.length ? plural(documents.length, 'document') : 'None yet',
+      CATALOG: catalogSummary(this.store.proposals() ?? []),
       FACTS: !readiness?.fieldsUsed.length ? 'None needed' : missing ? `${missing} missing` : 'All recorded',
       READINESS: this.store.run()?.view.status === 'FINISHED' ? 'Assessed' : !readiness ? 'Not yet' : blocking ? `${blocking} to fix` : 'Ready',
     };

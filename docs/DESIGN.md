@@ -192,6 +192,15 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
   the last syncs as a hairline list: finished time, export id over its mode and "Checkpoint", then one line of what it created,
   left unchanged and withdrew; a failed sync's reason behind a `<details>`. Withdrawals elsewhere are a neutral outline square
   and "Withdrawn by export <id> on <date>" under the record's name; a withdrawn program says so above its setup and overview.
+- **Catalog** (Program setup step 5, UX-3). Three parts 40 px apart, no boxes. "Catalog documents": the degree plans and
+  handbooks as hairline rows (file over its kind and pages in meta, what this visit's reading stored, Read catalog as a small
+  secondary button for an administrator or reviewer). "Proposed facts": a meta heading per kind over a `line-strong` rule, then
+  one row per fact: the fact in plain words (a range stays "3–4"), a group's courses in `ink-2`, the file, page and characters
+  as Review's evidence meta, the quote in Document type on a 2 px `line-strong` rule; on the right, 272 px, the state as a mark
+  and words (Proposed the quiet ring, "Accepted by … on …" the found disc, "Rejected by … on …: reason" the neutral outline
+  square) and Accept and Reject as small secondary buttons. A refusal is the server's sentence in `missing` under the row. No
+  accept-all. "What the documents do not show yet": hairline rows of kind · subject, the reason as a sentence, and "Needed for"
+  with the requirement refs linked to Review; empty, "Nothing missing for the approved requirements".
 - **Rules, Requests, Register, Setup, People.** Same system: title row, meta line, tables. Program setup's steps are
   a numbered text list on the left (number in `tnum`, the current step `ink` with the left rule), not a stepper of
   circles.

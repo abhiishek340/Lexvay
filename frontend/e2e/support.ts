@@ -125,6 +125,32 @@ export async function apiPost(page: Page, url: string, body: unknown) {
   return page.request.post(url, { data: body, headers: { 'X-XSRF-TOKEN': token } });
 }
 
+/**
+ * Signs in afresh, wherever sign-in lands. After the setup spec the home screen lists programs instead of opening one, so
+ * signIn (which expects the rail at once) does not fit; the specs that run after it open every screen by its address.
+ */
+export async function signInAs(page: Page, email: string): Promise<void> {
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).not.toHaveURL(/\/login$/);
+}
+
+/** The program catalog.spec.ts makes and reads a catalog into; academic.spec.ts opens Reject on what it left undecided. */
+export const CATALOG_PROGRAM = 'Demo M.S. Catalog Practice (fictional)';
+
+/** Opens a program's setup on one step by its name ("Courses", "Catalog"); the program must have a course. */
+export async function openSetupStep(page: Page, id: string, step: string): Promise<void> {
+  await page.goto(`/programs/${id}/setup`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Program setup' })).toBeVisible();
+  // Setup opens the first step with work left once the program has loaded; choose the step after that, or it is moved.
+  await expect(page.getByRole('button', { name: /^3\. Courses, (?!None yet)/ })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(`^\\d\\. ${step},`) }).click();
+  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible();
+}
+
 /** Signs the current user out by dropping the session, then signs in as someone else. */
 export async function switchUser(page: Page, email: string): Promise<void> {
   await page.context().clearCookies();
@@ -199,4 +225,18 @@ export async function openAccountMenu(page: Page): Promise<Locator> {
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass();
   return menu;
+}
+
+/** Presses Tab until `target` has the focus, as a keyboard user would reach it. */
+export async function tabTo(page: Page, target: Locator, max = 60): Promise<void> {
+  for (let i = 0; i < max; i++) {
+    if (await target.evaluate((el) => el === document.activeElement)) { return; }
+    await page.keyboard.press('Tab');
+  }
+  throw new Error('the keyboard never reached the element');
+}
+
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'horizontal page scroll').toBeLessThanOrEqual(0);
 }

@@ -24,7 +24,7 @@ fi
 PROGRAM='
 def pct: if .denominator == 0 then "n/a" else "\((.rate * 1000 | round) / 10) %" end;
 def cell: "\(.numerator) / \(.denominator), \(pct)";
-def rowmap: map({key: "\(.key) \(.requirement)", value: .}) | from_entries;
+def rowmap: map({key: "\(.key) \(if .scenario then .scenario + " " else "" end)\(.requirement)", value: .}) | from_entries;
 def metricLines($x; $y):
   [ $x.metrics | keys_unsorted[] as $m
     | "  \($m): \($x.metrics[$m] | cell) -> \($y.metrics[$m] | cell)" + (if $x.metrics[$m] == $y.metrics[$m] then "" else "   CHANGED" end) ]

@@ -61,6 +61,7 @@ class LabServiceTest extends AbstractDatabaseTest {
     @Autowired EvalRepository repository;
     @Autowired PathwayRepository pathways;
     @Autowired GenericBaseline baseline;
+    @Autowired ScenarioBuilder scenarios;
     @Autowired LlmClient llm;
     @Autowired JobRunner runner;
     @Autowired ObjectMapper json;
@@ -195,7 +196,7 @@ class LabServiceTest extends AbstractDatabaseTest {
                 "This elective covers the etiology of substance use and addictive disorders, screening and assessment of addictions, and evidence-based treatment approaches across the lifespan."));
         EvalService believesInALiveModel = spy(eval);
         doReturn(EvalReport.Mode.LOCAL_LIVE).doReturn(EvalReport.Mode.SCRIPTED).when(believesInALiveModel).mode();
-        LabService live = new LabService(believesInALiveModel, assessments, repository, pathways, baseline, llm, clock);
+        LabService live = new LabService(believesInALiveModel, assessments, repository, pathways, baseline, scenarios, llm, clock);
 
         LabReport report = live.run(SEED, AnswerKey.Split.dev, List.of(critical), thresholds, true);
 
@@ -236,9 +237,9 @@ class LabServiceTest extends AbstractDatabaseTest {
             jobs.enqueue(JobType.RUN_ASSESSMENT, again, Map.of("assessmentId", again.toString()));
             runner.runPending();
             Function<EvalService.Assessed, ?> use = call.getArgument(2);
-            return use.apply(new EvalService.Assessed(assessed.mode(), assessed.tenant(), again, assessed.model()));
+            return use.apply(new EvalService.Assessed(assessed.mode(), assessed.spec(), again, assessed.model()));
         })).when(withdrawing).assessed(any(), any(), any());
-        LabService withdrawn = new LabService(withdrawing, assessments, repository, pathways, baseline, llm, clock);
+        LabService withdrawn = new LabService(withdrawing, assessments, repository, pathways, baseline, scenarios, llm, clock);
 
         LabReport report = withdrawn.run(SEED, AnswerKey.Split.dev, List.of(demo()), thresholds, false);
 

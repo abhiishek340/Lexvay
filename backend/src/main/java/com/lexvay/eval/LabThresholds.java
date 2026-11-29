@@ -14,8 +14,10 @@ import tools.jackson.databind.JsonNode;
  * Shape of eval/lab-thresholds.yml: one pre-agreed limit per {@link LabMetric}, a rate between 0 and 1 or the word
  * {@code unset}. A limit is agreed before a run, never fitted to it; a metric nobody has measured yet is {@code unset} and
  * neither passes nor fails a run. A limit applies to the pipeline's point estimate, which the report prints beside its interval.
+ * {@code limits} apply to the score pooled over the run's keys; {@code keyLimits} hold one key to limits of its own, whatever
+ * the pooled ones are (EV-3, D-704): a metric a key does not name is not limited for that key.
  */
-public record LabThresholds(Map<String, Limit> limits) {
+public record LabThresholds(Map<String, Limit> limits, Map<String, Map<String, Limit>> keyLimits) {
 
     public enum Status {
         OK, FAIL, UNSET
@@ -46,6 +48,16 @@ public record LabThresholds(Map<String, Limit> limits) {
         if (!limits.keySet().equals(expected)) {
             throw new IllegalArgumentException("lab-thresholds.yml must give exactly one limit for each of " + expected + ", not " + limits.keySet());
         }
+        keyLimits = keyLimits == null ? Map.of() : keyLimits;
+        keyLimits.forEach((key, own) -> {
+            if (!expected.containsAll(own.keySet())) {
+                throw new IllegalArgumentException("lab-thresholds.yml keyLimits of " + key + " name a metric that is not one of " + expected + ": " + own.keySet());
+            }
+        });
+    }
+
+    public LabThresholds(Map<String, Limit> limits) {
+        this(limits, null);
     }
 
     public Limit limit(LabMetric metric) {
@@ -53,8 +65,16 @@ public record LabThresholds(Map<String, Limit> limits) {
     }
 
     public Status status(LabMetric metric, Ratio ratio) {
-        Limit limit = limit(metric);
-        if (!limit.isSet()) {
+        return status(limit(metric), metric, ratio);
+    }
+
+    /** The status of a metric against the limit {@code keyId} is held to on its own; unset when the key has none for it. */
+    public Status status(String keyId, LabMetric metric, Ratio ratio) {
+        return status(keyLimits.getOrDefault(keyId, Map.of()).get(metric.key()), metric, ratio);
+    }
+
+    private static Status status(Limit limit, LabMetric metric, Ratio ratio) {
+        if (limit == null || !limit.isSet()) {
             return Status.UNSET;
         }
         boolean ok = metric.direction() == LabMetric.Direction.MAXIMUM
@@ -62,15 +82,24 @@ public record LabThresholds(Map<String, Limit> limits) {
         return ok ? Status.OK : Status.FAIL;
     }
 
-    /** Every limit the metrics break, in plain language. Empty means the run passes. */
+    /** Every limit the pooled metrics break, in plain language. Empty means the run passes. */
     public List<String> breaches(Map<LabMetric, Ratio> metrics) {
+        return breaches("", limits, metrics);
+    }
+
+    /** Every limit that {@code keyId} is held to on its own and its metrics break; empty when the key has no limit of its own. */
+    public List<String> breaches(String keyId, Map<LabMetric, Ratio> metrics) {
+        return breaches("key " + keyId + ": ", keyLimits.getOrDefault(keyId, Map.of()), metrics);
+    }
+
+    private static List<String> breaches(String prefix, Map<String, Limit> limits, Map<LabMetric, Ratio> metrics) {
         List<String> out = new ArrayList<>();
         for (LabMetric metric : LabMetric.values()) {
-            if (status(metric, metrics.get(metric)) == Status.FAIL) {
-                Ratio ratio = metrics.get(metric);
-                out.add(metric.label().toLowerCase(Locale.ROOT) + " "
+            Ratio ratio = metrics.get(metric);
+            if (status(limits.get(metric.key()), metric, ratio) == Status.FAIL) {
+                out.add(prefix + metric.label().toLowerCase(Locale.ROOT) + " "
                         + (ratio.denominator() == 0 ? "cannot be measured: the key has nothing to compare" : ratio.percent() + " (" + ratio.counts() + ") breaks the limit "
-                        + metric.direction().symbol() + " " + Thresholds.percent(limit(metric).value())));
+                        + metric.direction().symbol() + " " + Thresholds.percent(limits.get(metric.key()).value())));
             }
         }
         return out;
@@ -78,7 +107,15 @@ public record LabThresholds(Map<String, Limit> limits) {
 
     /** The limit as the report prints it. */
     public String describe(LabMetric metric) {
-        Limit limit = limit(metric);
-        return limit.isSet() ? metric.direction().symbol() + " " + Thresholds.percent(limit.value()) : "unset";
+        return describe(limit(metric), metric);
+    }
+
+    /** The limit {@code keyId} is held to on its own, as the report prints it. */
+    public String describe(String keyId, LabMetric metric) {
+        return describe(keyLimits.getOrDefault(keyId, Map.of()).get(metric.key()), metric);
+    }
+
+    private static String describe(Limit limit, LabMetric metric) {
+        return limit == null || !limit.isSet() ? "unset" : metric.direction().symbol() + " " + Thresholds.percent(limit.value());
     }
 }
