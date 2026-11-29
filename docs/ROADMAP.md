@@ -2840,6 +2840,12 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- LIB-3 (D-747): three results show only in a toast, which breaks WCAG 2.2.1 because a toast times out:
+  - "Assessment failed" and "Assessment not started" from the overview and the command palette (`core/assessment-runner.ts`);
+  - "could not be copied" in Register, Audit trail, the report check dialog and Rule sources;
+  - "Password set. Sign in." on the sign-in screen.
+  Show each on the screen it concerns as well. Also remove the double announcements, where a screen's hidden live region and
+  a toast say the same sentence (D-088, D-529). Schedule as UX-13 (P1).
 - SEC-11 (#94): the downgrade acts on the quoted span only; the model still reads hidden runs in the excerpt, so an
   instruction in hidden or visible text could steer it to cite some other, innocent, verified sentence. Withhold
   hidden spans from the excerpt sent to the model (replacing them with a neutral marker that names no content), and add a
