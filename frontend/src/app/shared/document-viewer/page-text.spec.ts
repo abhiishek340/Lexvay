@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
+import { hiddenNote, isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
 
 /** A fictional page with a line break, a double space and a tab, so whitespace must be counted as stored. */
 const PAGE = 'COUN 605 Ethics\nStudents complete  40 hours of\tsupervised practice.\nFictional syllabus.';
@@ -169,6 +169,39 @@ describe('softWrap', () => {
     const offsets = rangeOffsets(pre, range)!;
     expect(WRAPPED.slice(offsets.charStart, offsets.charEnd)).toBe('Ethics, state licensing law,\nconfidentiality, duty to warn');
     expect(rangeOffsets(pre, rangeOver(mark.firstChild!))).toEqual({ charStart: start, charEnd: end });
+  });
+});
+
+describe('hiddenNote', () => {
+  const white = { charStart: 10, charEnd: 20, reason: 'BACKGROUND_COLOUR' as const };
+  const tiny = { charStart: 40, charEnd: 50, reason: 'TINY_FONT' as const };
+  const pageNote = "Part of this page's text is not visible on the page (the colour of the background)";
+
+  it('says the quote is not visible when the cited span touches a hidden run, with the reasons of the runs it touches', () => {
+    expect(hiddenNote({ hiddenSpans: [white, tiny] }, { charStart: 15, charEnd: 30 })).toBe('Quoted text is not visible on the page (the colour of the background)');
+    expect(hiddenNote({ hiddenSpans: [white, tiny] }, { charStart: 15, charEnd: 45 })).toBe('Quoted text is not visible on the page (the colour of the background, under 4 points)');
+  });
+
+  it('counts a run that is touched by one character, and not one that ends where the span starts', () => {
+    expect(hiddenNote({ hiddenSpans: [white] }, { charStart: 19, charEnd: 25 })).toContain('Quoted text is not visible');
+    expect(hiddenNote({ hiddenSpans: [white] }, { charStart: 20, charEnd: 25 })).toBe(pageNote);
+  });
+
+  it('says the page has text that is not visible when there is no cited span or it is clear of the runs', () => {
+    expect(hiddenNote({ hiddenSpans: [white] }, null)).toBe(pageNote);
+    expect(hiddenNote({ hiddenSpans: [white, white] }, { charStart: 0, charEnd: 5 })).toBe(pageNote);
+  });
+
+  it('says nothing for a page without hidden runs', () => {
+    expect(hiddenNote({ hiddenSpans: [] }, null)).toBeNull();
+    expect(hiddenNote({ hiddenSpans: [] }, { charStart: 0, charEnd: 5 })).toBeNull();
+  });
+
+  it('names every reason in plain words', () => {
+    const all = (['INVISIBLE_RENDER_MODE', 'TRANSPARENT', 'BACKGROUND_COLOUR', 'COVERED_BY_FILL', 'TINY_FONT', 'OUTSIDE_CROP_BOX'] as const)
+      .map((reason, i) => ({ charStart: i * 10, charEnd: i * 10 + 5, reason }));
+    expect(hiddenNote({ hiddenSpans: all }, null)).toBe(
+      "Part of this page's text is not visible on the page (drawn invisible, fully transparent, the colour of the background, covered by a filled shape, under 4 points, outside the page)");
   });
 });
 

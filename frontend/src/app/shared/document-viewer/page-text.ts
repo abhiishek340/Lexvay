@@ -1,4 +1,4 @@
-import { TextSource } from '../../core/models';
+import { HiddenReason, HiddenSpan, TextSource } from '../../core/models';
 
 /** Page-relative character offsets, end exclusive, exactly as `Evidence` carries them. */
 export interface CharRange { charStart: number; charEnd: number; }
@@ -12,6 +12,34 @@ export interface PassageSelection extends CharRange { pageNumber: number; quote:
  */
 export function ocrNote(page: { textSource: TextSource; ocrConfidence: number | null }): string | null {
   return page.textSource === 'OCR' && page.ocrConfidence !== null ? `Read by OCR, ${Math.round(page.ocrConfidence)} % confidence` : null;
+}
+
+/** Why a run is hidden, in the words of the note: what a reader would have had to do to see it. */
+const HIDDEN_REASONS: Record<HiddenReason, string> = {
+  INVISIBLE_RENDER_MODE: 'drawn invisible',
+  TRANSPARENT: 'fully transparent',
+  BACKGROUND_COLOUR: 'the colour of the background',
+  COVERED_BY_FILL: 'covered by a filled shape',
+  TINY_FONT: 'under 4 points',
+  OUTSIDE_CROP_BOX: 'outside the page',
+};
+
+/**
+ * What to tell the reader about text that a person looking at the PDF cannot see (SEC-11). A cited span that touches such a run is
+ * "Quoted text is not visible on the page", the words the server gives as its reason for AMBIGUOUS; a page that has such a run
+ * elsewhere says so too, because the viewer shows every stored character. Null when the whole page is visible or has no detection
+ * (DOCX, TXT and scanned pages).
+ */
+export function hiddenNote(page: { hiddenSpans: HiddenSpan[] }, highlight: CharRange | null): string | null {
+  const touched = highlight ? page.hiddenSpans.filter((s) => s.charStart < highlight.charEnd && highlight.charStart < s.charEnd) : [];
+  if (touched.length > 0) {
+    return `Quoted text is not visible on the page (${reasons(touched)})`;
+  }
+  return page.hiddenSpans.length > 0 ? `Part of this page's text is not visible on the page (${reasons(page.hiddenSpans)})` : null;
+}
+
+function reasons(spans: HiddenSpan[]): string {
+  return [...new Set(spans.map((s) => HIDDEN_REASONS[s.reason]))].join(', ');
 }
 
 /** A line break the PDF put inside a sentence: the next line continues it in lower case, a digit or a parenthesis. */

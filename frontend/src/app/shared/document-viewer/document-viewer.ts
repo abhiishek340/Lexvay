@@ -17,7 +17,7 @@ import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { lexvaySkeleton } from '../../theme/skeleton-tokens';
-import { CharRange, PassageSelection, isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
+import { CharRange, PassageSelection, hiddenNote, isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
 
 /** The icons the viewer shows beyond SHELL_ICONS; it provides them itself because several screens embed it. */
 export const DOCUMENT_VIEWER_ICONS = { phosphorArrowSquareOut, phosphorCaretLeft, phosphorCaretRight, phosphorWarning };
@@ -99,6 +99,11 @@ export class DocumentViewer {
   readonly parts = computed(() => {
     const highlight = this.highlight();
     return highlight && this.onCitedPage() ? splitForHighlight(this.shown(), highlight.charStart, highlight.charEnd) : null;
+  });
+  /** "Quoted text is not visible on the page" when the cited span touches text a person cannot see; the same of the page when it has some (SEC-11). */
+  readonly hidden = computed(() => {
+    const page = this.loaded();
+    return page ? hiddenNote(page, this.onCitedPage() ? this.highlight() : null) : null;
   });
   /** The stored offsets do not fit the stored page: show the page unmarked and say so. */
   readonly mismatch = computed(() => this.onCitedPage() && this.parts() === null);

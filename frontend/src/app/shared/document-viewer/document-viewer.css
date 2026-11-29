@@ -12,7 +12,7 @@
 .lx-document-body:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: -2px; }
 .lx-document-name { display: flex; gap: 6px; align-items: center; font-weight: 500; word-break: break-word; }
 .lx-document-name ng-icon { flex: none; }
-.lx-document-ocr { display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 16px; color: var(--p-lx-ink-2); }
+.lx-document-ocr, .lx-document-hidden { display: flex; gap: 6px; align-items: center; font-size: 12px; line-height: 16px; color: var(--p-lx-ink-2); }
 .lx-document-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-left: -8px; }
 .lx-document-pager { display: flex; align-items: center; gap: 2px; }
 .lx-document-position { min-width: 6.5rem; text-align: center; font-size: 12px; line-height: 16px; color: var(--p-lx-ink-2); white-space: nowrap; }

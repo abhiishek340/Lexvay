@@ -13,6 +13,9 @@
     @if (ocr(); as note) {
       <p class="lx-document-ocr" data-testid="ocr-note"><ng-icon name="phosphorWarning" size="14" aria-hidden="true" />{{ note }}</p>
     }
+    @if (hidden(); as note) {
+      <p class="lx-document-hidden" data-testid="hidden-note"><ng-icon name="phosphorWarning" size="14" aria-hidden="true" />{{ note }}</p>
+    }
     <div class="lx-document-bar">
       <div class="lx-document-pager">
         <button pButton type="button" #previousButton severity="secondary" [text]="true" size="small" class="lx-document-icon" [disabled]="!hasPrevious()"

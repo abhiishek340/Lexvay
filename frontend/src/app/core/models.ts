@@ -4,6 +4,10 @@ export type DecisionKind = 'ACCEPTED' | 'EVIDENCE_REQUESTED' | 'GAP_CONFIRMED';
 export type Outcome = 'MEETS' | 'DOES_NOT_MEET' | 'NOT_DETERMINED';
 /** Where a page's stored text came from (F11); OCR pages carry a confidence from 0 to 100. */
 export type TextSource = 'TEXT_LAYER' | 'OCR';
+/** Why a run of a PDF page's text is not visible on the page (SEC-11). */
+export type HiddenReason = 'INVISIBLE_RENDER_MODE' | 'TRANSPARENT' | 'BACKGROUND_COLOUR' | 'COVERED_BY_FILL' | 'TINY_FONT' | 'OUTSIDE_CROP_BOX';
+/** A run of the stored page text that a person looking at the page cannot see: page-relative offsets, end exclusive. */
+export interface HiddenSpan { charStart: number; charEnd: number; reason: HiddenReason; }
 
 export interface UserView { id: string; tenantId: string; email: string; displayName: string; role: Role; }
 /** GET /users: the people of the caller's tenant, for resolving ids to names. */
@@ -281,7 +285,7 @@ export interface NewAcademicSource {
   remoteDirectory?: string; hostKeyFingerprint?: string; privateKeyEnv?: string;
 }
 /** GET /documents/{id}/pages/{n}: one immutable page of extracted text. */
-export interface DocumentPage { documentId: string; filename: string; kind: string; courseCode: string | null; courseRequired: boolean | null; pageNumber: number; pageCount: number; text: string; textSource: TextSource; ocrConfidence: number | null; }
+export interface DocumentPage { documentId: string; filename: string; kind: string; courseCode: string | null; courseRequired: boolean | null; pageNumber: number; pageCount: number; text: string; textSource: TextSource; ocrConfidence: number | null; hiddenSpans: HiddenSpan[]; }
 
 /** GET /programs/{id}/documents: the program's documents with their course context; `current` is false for an earlier catalog year. */
 export interface ProgramDocument {

@@ -22,15 +22,16 @@ export default defineConfig({
   // specs read the California signature that review-and-sign.spec.ts records, so they run after the rest of the suite. The
   // setup spec creates a second program, after which the home screen lists programs instead of opening the only one, so it
   // runs after the rest. The catalog spec makes a third program (UX-3) and leaves a proposal undecided; the academic spec
-  // brings in a program from an export (UX-2) and opens that proposal's Reject in its footer check, so it runs after them. The privacy spec (PRIV-1) uploads held documents into the catalog spec's program and runs last of all.
+  // brings in a program from an export (UX-2) and opens that proposal's Reject in its footer check, so it runs after them. The privacy spec (PRIV-1) uploads held documents into the catalog spec's program and runs after them; the hidden text spec (SEC-11) adds one more document there and runs last of all.
   projects: [
-    { name: 'suite', testIgnore: /(register|records|report-check|setup|catalog|academic|privacy)\.spec\.ts$/ },
+    { name: 'suite', testIgnore: /(register|records|report-check|setup|catalog|academic|privacy|hidden-text)\.spec\.ts$/ },
     { name: 'register', testMatch: /register\.spec\.ts$/, dependencies: ['suite'] },
     { name: 'records', testMatch: /(records|report-check)\.spec\.ts$/, dependencies: ['suite'] },
     { name: 'setup', testMatch: /setup\.spec\.ts$/, dependencies: ['register', 'records'] },
     { name: 'catalog', testMatch: /catalog\.spec\.ts$/, dependencies: ['setup'] },
     { name: 'academic', testMatch: /academic\.spec\.ts$/, dependencies: ['catalog'] },
     { name: 'privacy', testMatch: /privacy\.spec\.ts$/, dependencies: ['academic'] },
+    { name: 'hidden', testMatch: /hidden-text\.spec\.ts$/, dependencies: ['privacy'] },
   ],
   webServer: {
     command: `npm start -- --port ${webPort} --proxy-config proxy.e2e.conf.mjs`,
