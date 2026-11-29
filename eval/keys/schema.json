@@ -4,7 +4,8 @@
   "description": "What qualified people, labelling independently of the system, say each requirement of one program's approved rule versions finds in that program's documents (docs/OPERATIONS.md, Evaluation lab).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["split", "provenance", "requirements"],
+  "required": ["split", "provenance"],
+  "anyOf": [{ "required": ["requirements"] }, { "required": ["scenarios"] }],
   "properties": {
     "split": { "enum": ["dev", "holdout"], "description": "dev keys are tuned against; a holdout key is frozen by eval/holdout.lock and read only by make eval-holdout" },
     "provenance": {
@@ -73,6 +74,45 @@
         }
       }
     },
+    "requirements": { "$ref": "#/$defs/requirements" },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Situations the lab builds from the seeded curriculum (docs/OPERATIONS.md, The safeguards key); each is labelled on its own",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "states", "steps", "requirements"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "title": { "type": "string", "minLength": 1 },
+          "states": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[A-Z]{2}$" }, "description": "Target states added to the program by an administrator" },
+          "licenseType": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The program's license type; the seed's when left out" },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["step"],
+              "properties": {
+                "step": { "enum": ["withdraw", "assess", "accept", "supersede", "rerun", "catalog", "proposeRule", "approveRule"] },
+                "courses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw: course codes" },
+                "documents": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw: file names of seed documents" },
+                "state": { "type": "string", "pattern": "^[A-Z]{2}$" },
+                "ref": { "type": "string", "minLength": 1 },
+                "asOf": { "$ref": "#/$defs/date" },
+                "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.txt$" },
+                "text": { "type": "string", "minLength": 1 },
+                "status": { "enum": ["PROPOSED", "FINAL_NOT_EFFECTIVE", "IN_FORCE", "SUPERSEDED", "REPEALED", "WITHDRAWN", "UNKNOWN"] }
+              }
+            }
+          },
+          "requirements": { "$ref": "#/$defs/requirements" }
+        }
+      }
+    }
+  },
+  "$defs": {
     "requirements": {
       "type": "array",
       "minItems": 1,
@@ -140,9 +180,7 @@
           }
         }
       }
-    }
-  },
-  "$defs": {
+    },
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
   }

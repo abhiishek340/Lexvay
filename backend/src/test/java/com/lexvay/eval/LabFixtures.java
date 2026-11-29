@@ -103,7 +103,7 @@ final class LabFixtures {
         List<LabScorer.Row> rows = key.requirements().stream().map(r -> new LabScorer.Row("demo", r,
                 new LabScorer.Answer(r.expected().finding(), null))).toList();
         return new LabReport(mode, "model-x", mode.live() ? "localhost" : null, LocalDate.of(2026, 11, 28), key.split(),
-                List.of(new AnswerKeys.Loaded("demo", "f".repeat(64), key)), measured(rows, new Ratio(5, 5)), baseline, thresholds, breaches);
+                List.of(new AnswerKeys.Loaded("demo", "f".repeat(64), key)), measured(rows, new Ratio(5, 5)), baseline, List.of(), thresholds, breaches);
     }
 
     static Map<LabMetric, Ratio> overall(List<LabScorer.Row> rows) {

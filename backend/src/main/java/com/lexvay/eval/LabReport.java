@@ -14,11 +14,17 @@ import tools.jackson.databind.node.ObjectNode;
  * starts by saying what the numbers are worth: a fictional key, labels that are not independent, scripted answers and a dev
  * split each make the result no basis for an accuracy claim, and the report lists every reason that applies (D-621).
  *
- * @param host the host the model was called at; null when no endpoint was configured (the scripted model, the Claude API)
+ * @param host   the host the model was called at; null when no endpoint was configured (the scripted model, the Claude API)
+ * @param perKey the same numbers for each key on its own, with the generic model's run for that key: the pooled figures say how the
+ *               run went, these say how each key went, which a key of another kind (a scenario key) must not be averaged away from
  */
 public record LabReport(EvalReport.Mode mode, String model, String host, LocalDate date, AnswerKey.Split split,
-                        List<AnswerKeys.Loaded> keys, Measured pipeline, Baseline baseline, LabThresholds thresholds,
-                        List<String> breaches) {
+                        List<AnswerKeys.Loaded> keys, Measured pipeline, Baseline baseline, List<KeyResult> perKey,
+                        LabThresholds thresholds, List<String> breaches) {
+
+    /** One key's own numbers and the generic model's comparison for it. */
+    public record KeyResult(String keyId, Measured pipeline, Baseline baseline) {
+    }
 
     /** The numbers of one system, pooled over the run's keys. {@code rows} is every requirement with what was answered for it. */
     public record Measured(LabScorer.Score score, Ratio quoteVerification, EvalReport.Usage usage, List<LabScorer.Row> rows,
@@ -84,9 +90,10 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         for (AnswerKeys.Loaded k : keys) {
             AnswerKey.Provenance p = k.key().provenance();
             long independent = p.labellers().stream().filter(AnswerKey.Labeller::independent).count();
-            out.append(String.format(Locale.ROOT, "- Key %s (file SHA-256 %s): %s, labelled %s by %d labeller%s (%d independent), %d requirements%n",
+            out.append(String.format(Locale.ROOT, "- Key %s (file SHA-256 %s): %s, labelled %s by %d labeller%s (%d independent), %d requirements%s%n",
                     k.id(), k.sha256().substring(0, 12), p.fictional() ? "fictional" : "real", p.date(), p.labellers().size(),
-                    p.labellers().size() == 1 ? "" : "s", independent, k.key().requirements().size()));
+                    p.labellers().size() == 1 ? "" : "s", independent, k.key().allRequirements().size(),
+                    k.key().scenarios().isEmpty() ? "" : " in " + k.key().scenarios().size() + " scenarios"));
             AnswerKey.SourceBundle b = p.sourceBundle();
             out.append(String.format(Locale.ROOT, "  Program %s, catalog %s; %d rule versions; %d documents%n", b.program().name(),
                     b.program().catalogYear(), b.ruleVersions().size(), b.documents().size()));
@@ -98,11 +105,13 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         out.append("Severe false assurance, the headline: ").append(headline.counts()).append(" (").append(headline.percent())
                 .append("), 95 % Wilson interval ").append(headline.interval()).append("\n\n");
         metricTable(out);
+        eachKey(out);
         breakdowns(out, "Pipeline", pipeline);
         if (baseline.status() == Baseline.Status.MEASURED) {
             breakdowns(out, "Generic baseline", baseline.measured());
         }
         usage(out);
+        notes(out);
         disagreements(out);
         out.append("\nRESULT: ").append(passed() ? "pass" : "FAIL").append('\n');
         breaches.forEach(b -> out.append("- ").append(b).append('\n'));
@@ -137,24 +146,66 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         }
     }
 
+    /** Each key on its own, with Wilson bounds and the limits that key alone is held to; shown when the run has more than one key. */
+    private void eachKey(StringBuilder out) {
+        if (perKey.size() < 2) {
+            return;
+        }
+        for (KeyResult result : perKey) {
+            Ratio headline = result.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE);
+            out.append("\n### Key ").append(result.keyId()).append("\n\nSevere false assurance: ").append(headline.counts()).append(" (")
+                    .append(headline.percent()).append("), 95 % Wilson interval ").append(headline.interval()).append("\n\n");
+            boolean compare = result.baseline().status() == Baseline.Status.MEASURED;
+            out.append("| Metric | Pipeline |").append(compare ? " Generic baseline |" : "").append(" Limit of this key | Status |\n");
+            out.append("|---|---|").append(compare ? "---|" : "").append("---|---|\n");
+            for (LabMetric metric : LabMetric.values()) {
+                Ratio ratio = result.pipeline().score().overall().get(metric);
+                out.append("| ").append(metric.label()).append(" | ").append(cell(ratio)).append(" |");
+                if (compare) {
+                    out.append(' ').append(cell(result.baseline().measured().score().overall().get(metric))).append(" |");
+                }
+                out.append(' ').append(thresholds.describe(result.keyId(), metric)).append(" | ")
+                        .append(thresholds.status(result.keyId(), metric, ratio).name().toLowerCase(Locale.ROOT)).append(" |\n");
+            }
+            if (result.baseline().status() == Baseline.Status.BLOCKED) {
+                out.append("\nGeneric baseline: BLOCKED: ").append(result.baseline().reason()).append('\n');
+            }
+            Map<String, Map<LabMetric, Ratio>> scenarios = result.pipeline().score().breakdowns().get("scenario");
+            if (scenarios != null) {
+                breakdown(out, "Key " + result.keyId(), "scenario", scenarios);
+            }
+        }
+    }
+
+    /** What the lab did that the numbers do not say: what a service refused in a scenario, requirements nobody labelled. */
+    private void notes(StringBuilder out) {
+        if (pipeline.notes().isEmpty()) {
+            return;
+        }
+        out.append("\n### Notes\n\n");
+        pipeline.notes().forEach(n -> out.append("- ").append(n).append('\n'));
+    }
+
     private static String cell(Ratio ratio) {
         return ratio.denominator() == 0 ? "n/a (0 / 0)" : ratio.counts() + ", " + ratio.percent() + " " + ratio.interval();
     }
 
     private static void breakdowns(StringBuilder out, String system, Measured measured) {
-        measured.score().breakdowns().forEach((dimension, byValue) -> {
-            out.append("\n### ").append(system).append(" by ").append(dimension).append("\n\n| ").append(dimension).append(" |");
+        measured.score().breakdowns().forEach((dimension, byValue) -> breakdown(out, system, dimension, byValue));
+    }
+
+    private static void breakdown(StringBuilder out, String system, String dimension, Map<String, Map<LabMetric, Ratio>> byValue) {
+        out.append("\n### ").append(system).append(" by ").append(dimension).append("\n\n| ").append(dimension).append(" |");
+        for (LabMetric metric : LabMetric.values()) {
+            out.append(' ').append(metric.label()).append(" |");
+        }
+        out.append("\n|---|").append("---|".repeat(LabMetric.values().length)).append('\n');
+        byValue.forEach((value, metrics) -> {
+            out.append("| ").append(value).append(" |");
             for (LabMetric metric : LabMetric.values()) {
-                out.append(' ').append(metric.label()).append(" |");
+                out.append(' ').append(metrics.get(metric).counts()).append(" |");
             }
-            out.append("\n|---|").append("---|".repeat(LabMetric.values().length)).append('\n');
-            byValue.forEach((value, metrics) -> {
-                out.append("| ").append(value).append(" |");
-                for (LabMetric metric : LabMetric.values()) {
-                    out.append(' ').append(metrics.get(metric).counts()).append(" |");
-                }
-                out.append('\n');
-            });
+            out.append('\n');
         });
     }
 
@@ -182,7 +233,8 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         }
         out.append("\n### Disagreements with the key (pipeline)\n\n");
         for (LabScorer.Row r : wrong) {
-            out.append(String.format(Locale.ROOT, "- %s %s: key %s, answered %s%s%n", r.keyId(), r.requirement().key(), r.requirement().expected(),
+            out.append(String.format(Locale.ROOT, "- %s %s%s: key %s, answered %s%s%n", r.keyId(), r.scenario() == null ? "" : r.scenario() + " ",
+                    r.requirement().key(), r.requirement().expected(),
                     r.answer().finding() == null ? "nothing" : r.answer().finding(), r.severeFalseAssurance() ? " (severe false assurance)" : ""));
         }
     }
@@ -202,18 +254,19 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
             AnswerKey.Provenance p = k.key().provenance();
             ObjectNode node = keyNodes.addObject();
             node.put("id", k.id()).put("sha256", k.sha256()).put("fictional", p.fictional()).put("date", p.date().toString())
-                    .put("requirements", k.key().requirements().size());
+                    .put("requirements", k.key().allRequirements().size()).put("scenarios", k.key().scenarios().size());
             ArrayNode labellers = node.putArray("labellers");
             p.labellers().forEach(l -> labellers.addObject().put("id", l.id()).put("role", l.role()).put("independent", l.independent()));
         }
         root.set("pipeline", measuredJson(mapper, pipeline));
-        ObjectNode base = root.putObject("baseline");
-        base.put("status", baseline.status().name());
-        if (baseline.reason() != null) {
-            base.put("reason", baseline.reason());
-        }
-        if (baseline.measured() != null) {
-            base.set("measured", measuredJson(mapper, baseline.measured()));
+        root.set("baseline", baselineJson(mapper, baseline));
+        ArrayNode perKeyNodes = root.putArray("perKey");
+        for (KeyResult result : perKey) {
+            ObjectNode node = perKeyNodes.addObject();
+            node.put("key", result.keyId());
+            node.set("metrics", metricsJson(mapper, result.pipeline().score().overall()));
+            node.set("quoteVerification", ratioJson(mapper, result.pipeline().quoteVerification()));
+            node.set("baseline", baselineJson(mapper, result.baseline()));
         }
         ObjectNode limits = root.putObject("limits");
         for (LabMetric metric : LabMetric.values()) {
@@ -222,6 +275,18 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         ArrayNode breachNodes = root.putArray("breaches");
         breaches.forEach(breachNodes::add);
         return root;
+    }
+
+    private static ObjectNode baselineJson(ObjectMapper mapper, Baseline baseline) {
+        ObjectNode node = mapper.createObjectNode();
+        node.put("status", baseline.status().name());
+        if (baseline.reason() != null) {
+            node.put("reason", baseline.reason());
+        }
+        if (baseline.measured() != null) {
+            node.set("measured", measuredJson(mapper, baseline.measured()));
+        }
+        return node;
     }
 
     private static ObjectNode measuredJson(ObjectMapper mapper, Measured measured) {
@@ -241,7 +306,7 @@ public record LabReport(EvalReport.Mode mode, String model, String host, LocalDa
         measured.notes().forEach(notes::add);
         ArrayNode rows = node.putArray("rows");
         for (LabScorer.Row r : measured.rows()) {
-            rows.addObject().put("key", r.keyId()).put("requirement", r.requirement().key()).put("state", r.requirement().jurisdiction())
+            rows.addObject().put("key", r.keyId()).put("scenario", r.scenario()).put("requirement", r.requirement().key()).put("state", r.requirement().jurisdiction())
                     .put("requirementType", r.requirement().type().name()).put("severity", r.requirement().severity().name())
                     .put("expected", r.requirement().expected().name())
                     .put("answered", r.answer().finding() == null ? null : r.answer().finding().name())

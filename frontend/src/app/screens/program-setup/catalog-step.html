@@ -1,0 +1,131 @@
+<div class="lx-step-head">
+  <h2 class="lx-panel-title">Catalog</h2>
+</div>
+
+<!-- The degree plans and handbooks, each read on request; the result says what one reading stored and dropped. -->
+<section class="lx-catalog-part" aria-labelledby="catalog-documents-heading">
+  <h3 id="catalog-documents-heading" class="lx-catalog-heading">Catalog documents</h3>
+  @if (store.documents() === null) {
+    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading catalog documents"><p-skeleton aria-hidden="true" height="2.5rem" /></div>
+  } @else if (documents().length === 0) {
+    <div class="lx-catalog-empty lx-catalog-empty-action" data-testid="catalog-documents-empty">
+      <p>No degree plan or handbook yet.</p>
+      <button pButton type="button" severity="secondary" [outlined]="true" (click)="goTo.emit('DOCUMENTS')"><span pButtonLabel>Open Documents</span></button>
+    </div>
+  } @else {
+    <ul class="lx-catalog-docs" aria-label="Catalog documents">
+      @for (d of documents(); track d.document.id) {
+        @let r = readings()[d.document.id];
+        <li class="lx-catalog-doc" [attr.data-document]="d.document.filename">
+          <div class="lx-catalog-doc-name">
+            <span class="lx-strong">{{ d.document.filename }}</span>
+            <span class="lx-meta">{{ documentMeta(d) }}</span>
+          </div>
+          <!-- The workspace's live region says the result once; the row keeps it in view. -->
+          <p class="lx-catalog-doc-result" [attr.data-state]="r?.state ?? null" data-testid="reading-result">{{ r ? (r.state === 'READING' ? 'Reading the catalog' : r.text) : '' }}</p>
+          @if (store.canActOnCatalog()) {
+            <button pButton type="button" severity="secondary" [outlined]="true" size="small" class="lx-catalog-read" [disabled]="d.state !== 'READY' || isReading(d.document.id)"
+                    [loading]="isReading(d.document.id)" (click)="read(d)" [attr.aria-label]="'Read catalog: ' + d.document.filename">
+              <span pButtonLabel>Read catalog</span>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Every proposal on its own row: the fact in words, where it was read and the verified quote, where it stands, and for a
+     person who may decide, Accept and Reject. There is no accept-all: each fact is a person's decision (rule 1). -->
+@if (store.proposals(); as all) {
+  @if (all.length > 0 || documents().length > 0) {
+    <section class="lx-catalog-part" aria-labelledby="proposals-heading">
+      <h3 id="proposals-heading" class="lx-catalog-heading">Proposed facts</h3>
+      @for (g of groups(); track g.key) {
+        <section class="lx-proposal-group" [attr.aria-labelledby]="'proposal-group-' + g.key" [attr.data-group]="g.key">
+          <h4 class="lx-proposal-group-heading" [id]="'proposal-group-' + g.key">{{ g.heading }}</h4>
+          <ul class="lx-proposals">
+            @for (p of g.proposals; track p.id) {
+              @let state = decision(p);
+              <li class="lx-proposal" [attr.data-kind]="p.kind" [attr.data-decision]="p.decision?.outcome ?? 'PROPOSED'" data-testid="proposal">
+                <div class="lx-proposal-body">
+                  <p class="lx-proposal-fact" data-testid="proposal-fact">{{ fact(p) }}</p>
+                  @if (members(p).length > 0) {
+                    <ul class="lx-proposal-members" aria-label="Courses of the group">
+                      @for (m of members(p); track m.code) { <li>{{ member(m) }}</li> }
+                    </ul>
+                  }
+                  <dl class="lx-evidence-meta">
+                    <div><dt class="lx-sr-only">File</dt><dd>{{ p.filename }}</dd></div>
+                    <div><dt>Page</dt><dd class="lx-mono">{{ p.pageNumber }}</dd></div>
+                    <div><dt>Characters</dt><dd class="lx-mono">{{ p.charStart }}–{{ p.charEnd }}</dd></div>
+                  </dl>
+                  <blockquote class="lx-doc lx-quote" data-testid="proposal-quote">{{ p.quote }}</blockquote>
+                </div>
+                <div class="lx-proposal-side">
+                  <div class="lx-proposal-standing">
+                    <p class="lx-proposal-state" [id]="'proposal-state-' + p.id" tabindex="-1" [attr.data-tone]="state.tone" data-testid="proposal-state">
+                      <lx-mark-shape class="lx-proposal-mark" [shape]="state.shape" /><span>{{ state.text }}</span>
+                    </p>
+                    @if (matched(p)) { <p class="lx-meta">Already recorded; nothing was added</p> }
+                  </div>
+                  @if (store.canActOnCatalog() && !p.decision) {
+                    <div class="lx-actions">
+                      <button pButton type="button" severity="secondary" [outlined]="true" size="small" [disabled]="deciding().has(p.id)" [loading]="deciding().has(p.id)"
+                              (click)="accept(p)" [attr.aria-label]="'Accept: ' + fact(p)"><span pButtonLabel>Accept</span></button>
+                      <button pButton type="button" severity="secondary" [outlined]="true" size="small" [id]="'proposal-reject-' + p.id" [disabled]="deciding().has(p.id)"
+                              (click)="reject(p)" [attr.aria-label]="'Reject: ' + fact(p)"><span pButtonLabel>Reject</span></button>
+                    </div>
+                  }
+                </div>
+                @if (errors()[p.id]; as e) { <p class="lx-proposal-error" role="alert" data-testid="proposal-error">{{ e }}</p> }
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="lx-muted lx-catalog-empty" data-testid="proposals-empty">Nothing proposed yet. Read a catalog document to see what it states.</p>
+      }
+    </section>
+  }
+} @else {
+  <div class="lx-panel-skeleton lx-catalog-part" role="status" aria-busy="true" aria-label="Loading proposed facts">@for (i of [1, 2]; track i) { <p-skeleton aria-hidden="true" height="5rem" /> }</div>
+}
+
+<!-- What the stored documents and accepted facts do not supply yet, for the approved requirements: gaps in evidence, never a verdict. -->
+<section class="lx-catalog-part" aria-labelledby="manifest-heading" data-testid="manifest">
+  <h3 id="manifest-heading" class="lx-catalog-heading">What the documents do not show yet</h3>
+  @if (manifest(); as m) {
+    @if (manifestMeta(m); as meta) { <p class="lx-meta lx-manifest-meta">{{ meta }}</p> }
+    @if (m.rules.length === 0) {
+      <p class="lx-muted lx-catalog-empty" data-testid="manifest-empty">No target state has approved rules in force yet.</p>
+    } @else if (m.entries.length === 0) {
+      <p class="lx-muted lx-catalog-empty" data-testid="manifest-empty">Nothing missing for the approved requirements</p>
+    } @else {
+      <ul class="lx-manifest" aria-labelledby="manifest-heading">
+        @for (e of m.entries; track e.kind + (e.subject ?? '')) {
+          <li class="lx-manifest-entry" [attr.data-kind]="e.kind" [attr.data-subject]="e.subject" data-testid="manifest-entry">
+            <p class="lx-strong">{{ entryTitle(e) }}</p>
+            <div class="lx-manifest-text">
+              <p>{{ e.reason }}.</p>
+              <p class="lx-manifest-needed">
+                <span class="lx-muted">Needed for</span>
+                @for (r of e.requirements; track r.jurisdiction + r.ref; let last = $last) {
+                  <a [routerLink]="['/programs', store.programId(), 'review']" [queryParams]="{ jurisdiction: r.jurisdiction, ref: r.ref }"
+                     [attr.aria-label]="r.ref + ' ' + r.title + ', in Review'"><span class="lx-ref">{{ r.ref }}</span> {{ r.title }}</a>@if (!last) {<span aria-hidden="true">, </span>}
+                }
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else if (manifestError(); as e) {
+    <p class="lx-proposal-error" role="alert">{{ e }}</p>
+  } @else {
+    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading what the documents do not show yet">@for (i of [1, 2]; track i) { <p-skeleton aria-hidden="true" height="3rem" /> }</div>
+  }
+</section>
+
+<lx-reject-proposal [visible]="rejectOpen()" (visibleChange)="rejectOpen.set($event)" [proposal]="rejecting()" (rejected)="rejected($event)"
+                    (refused)="refused($event)" (closed)="rejectClosed()" />
