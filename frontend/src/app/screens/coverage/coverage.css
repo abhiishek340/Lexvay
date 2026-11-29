@@ -75,7 +75,7 @@ tr.lx-dim .lx-req-title { color: var(--p-lx-ink-2); }
 .lx-card-file { font-family: var(--lx-font-mono); font-size: 12px; line-height: 16px; word-break: break-all; }
 .lx-card-action { justify-content: center; margin-top: 8px; }
 
-.lx-skeleton { display: flex; flex-direction: column; gap: 0; padding: 0 16px; }
+.lx-loading { display: flex; flex-direction: column; gap: 0; padding: 0 16px; }
 .lx-skeleton-row { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: center; gap: 32px; height: 48px; border-bottom: 1px solid var(--p-lx-line); }
 
 /* Under 640 px: the filter scrolls sideways in one row, the requirement column narrows to two lines and the flag column

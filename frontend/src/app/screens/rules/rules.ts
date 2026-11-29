@@ -4,10 +4,7 @@ import { Router } from '@angular/router';
 import { phosphorArrowDown, phosphorArrowUp, phosphorTrash } from '@ng-icons/phosphor-icons/regular';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Listbox } from 'primeng/listbox';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { UserSummary } from '../../core/models';
@@ -24,6 +21,7 @@ import { RulesViews } from './rules-views';
 import { UnsavedChanges, leaveNeedsConfirmation } from './unsaved-changes';
 import { Help, HelpTerm } from '../../ui/help';
 import { StatusMark } from '../../ui/status-mark';
+import { Message } from '../../ui/message';
 
 /** Rules' definitions, behind its one Help button (the screen, its new-version dialog and its requirement list). */
 const HELP: readonly HelpTerm[] = [
@@ -45,7 +43,7 @@ interface VersionGroup { label: string; code: string; name: string; items: Versi
 
 @Component({
   selector: 'lx-rules',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, ConfirmDialog, Listbox, Message, Skeleton, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
+  imports: [FormsModule, ConfirmDialog, Listbox, Message, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
   providers: [UnsavedChanges, ConfirmationService],
   templateUrl: './rules.html',
   styleUrl: './rules.css',

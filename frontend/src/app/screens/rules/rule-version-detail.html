@@ -16,8 +16,8 @@
       }
     </dl>
     @if (canRecordStatus()) {
-      <button pButton type="button" size="small" severity="secondary" [outlined]="true" id="record-status" class="lx-record-status" (click)="statusOpen.set(true)">
-        <span pButtonLabel>Record status</span>
+      <button type="button" id="record-status" class="lx-btn lx-btn-outlined lx-record-status" (click)="statusOpen.set(true)">
+        Record status
       </button>
     }
     <!-- Approved says who and when in the mark's own words; any other status adds where the approval stands. -->
@@ -36,7 +36,7 @@
     </p>
     @if (status() === 'EXTRACTION_FAILED') {
       <div class="lx-extraction-failed" data-testid="extraction-failed">
-        <p-message severity="error">Requirement extraction did not produce a list. A reviewer can enter the list by hand with Edit list.</p-message>
+        <lx-message severity="error">Requirement extraction did not produce a list. A reviewer can enter the list by hand with Edit list.</lx-message>
         @if (v.extraction?.error; as technical) {
           <details class="lx-technical">
             <summary>Technical detail</summary>

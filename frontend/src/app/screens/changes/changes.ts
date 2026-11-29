@@ -2,20 +2,17 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { Tooltip } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { SessionService } from '../../core/session.service';
-import { registerComponentTokens } from '../../theme/component-tokens';
 import { groupByDay } from '../../ui/days';
 import { Help, HelpTerm } from '../../ui/help';
 import { SkeletonRows } from '../../ui/skeleton-rows';
 import { ChangeRow, changeRows } from './change-row';
-import { CHANGES_TOKENS } from './changes-theme';
+import { Message } from '../../ui/message';
 
 const HELP: readonly HelpTerm[] = [
   { term: 'Change', definition: 'A new rule version, a new course version, or a pathway group added or retired. Findings that cite the old version become outdated.' },
@@ -36,7 +33,7 @@ export type RerunPhase = 'Queued' | 'Re-running' | 'Updating';
  */
 @Component({
   selector: 'lx-changes',
-  imports: [DatePipe, RouterLink, ButtonDirective, ButtonLabel, Message, Tooltip, Help, SkeletonRows],
+  imports: [DatePipe, RouterLink, Message, Tooltip, Help, SkeletonRows],
   templateUrl: './changes.html',
   styleUrl: './changes.css',
 })
@@ -59,7 +56,6 @@ export class Changes {
   readonly openCount = computed(() => this.rows().filter((r) => r.open).length);
 
   constructor() {
-    registerComponentTokens(CHANGES_TOKENS);
     effect(() => {
       const id = this.programId();
       untracked(() => this.context.ensure(id));

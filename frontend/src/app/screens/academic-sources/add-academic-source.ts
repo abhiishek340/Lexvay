@@ -1,9 +1,6 @@
 import { Component, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { firstValueFrom } from 'rxjs';
@@ -14,6 +11,7 @@ import { problemDetail } from '../../core/problem';
 import { problemFieldOf } from '../../core/problem-field';
 import { ACADEMIC_WORDS, AcademicField, AcademicProblems, AcademicSourceForm, academicProblems, emptyAcademicForm, toNewAcademicSource } from './academic-forms';
 import { KIND_LABEL, SCHEDULES } from './academic-view';
+import { Message } from '../../ui/message';
 
 /** The order fields are checked in, which is also the order focus goes to the first one with a problem. */
 const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user', 'remoteDirectory', 'hostKeyFingerprint', 'privateKeyEnv'];
@@ -25,20 +23,20 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
  */
 @Component({
   selector: 'lx-add-academic-source',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Select, SelectButton, CurriculumNotice],
+  imports: [FormsModule, Dialog, Message, Select, SelectButton, CurriculumNotice],
   template: `
     <p-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
               [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel adding a source">
       @let f = form();
       @let p = problems();
       <form id="add-academic-source-form" class="lx-form" (ngSubmit)="submit()" novalidate>
-        @if (general(); as g) { <p-message severity="error" data-testid="add-source-error">{{ g }}</p-message> }
+        @if (general(); as g) { <lx-message severity="error" data-testid="add-source-error">{{ g }}</lx-message> }
         <lx-curriculum-notice />
         <div class="lx-field">
           <label for="acs-label" class="lx-field-label">Label</label>
-          <input pInputText id="acs-label" [ngModel]="f.label" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('label', $event)"
-                 [invalid]="!!p.label" [attr.aria-describedby]="p.label ? 'acs-label-error' : null" [fluid]="true" />
-          @if (p.label; as e) { <p-message id="acs-label-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          <input class="lx-input" id="acs-label" [ngModel]="f.label" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('label', $event)"
+                 [attr.aria-invalid]="!!p.label || null" [attr.aria-describedby]="p.label ? 'acs-label-error' : null" />
+          @if (p.label; as e) { <lx-message id="acs-label-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
         <div class="lx-field">
           <span id="acs-kind-label" class="lx-field-label">Kind</span>
@@ -49,59 +47,59 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
         @if (f.kind === 'DROP_FOLDER') {
           <div class="lx-field">
             <label for="acs-dropPath" class="lx-field-label">Folder</label>
-            <input pInputText id="acs-dropPath" class="lx-mono-input" [ngModel]="f.dropPath" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('dropPath', $event)"
-                   [invalid]="!!p.dropPath" [attr.aria-describedby]="p.dropPath ? 'acs-dropPath-hint acs-dropPath-error' : 'acs-dropPath-hint'"
-                   spellcheck="false" autocomplete="off" [fluid]="true" />
+            <input id="acs-dropPath" class="lx-input lx-mono-input" [ngModel]="f.dropPath" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('dropPath', $event)"
+                   [attr.aria-invalid]="!!p.dropPath || null" [attr.aria-describedby]="p.dropPath ? 'acs-dropPath-hint acs-dropPath-error' : 'acs-dropPath-hint'"
+                   spellcheck="false" autocomplete="off" />
             <p class="lx-meta" id="acs-dropPath-hint">A folder under the server’s drop root, such as registrar/nightly.</p>
-            @if (p.dropPath; as e) { <p-message id="acs-dropPath-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            @if (p.dropPath; as e) { <lx-message id="acs-dropPath-error" severity="error" size="small">{{ e }}</lx-message> }
           </div>
         } @else {
           <div class="lx-field-row lx-host-row">
             <div class="lx-field">
               <label for="acs-host" class="lx-field-label">Host</label>
-              <input pInputText id="acs-host" class="lx-mono-input" [ngModel]="f.host" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('host', $event)"
-                     [invalid]="!!p.host" [attr.aria-describedby]="p.host ? 'acs-host-error' : null" spellcheck="false" autocomplete="off" [fluid]="true" />
-              @if (p.host; as e) { <p-message id="acs-host-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+              <input id="acs-host" class="lx-input lx-mono-input" [ngModel]="f.host" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('host', $event)"
+                     [attr.aria-invalid]="!!p.host || null" [attr.aria-describedby]="p.host ? 'acs-host-error' : null" spellcheck="false" autocomplete="off" />
+              @if (p.host; as e) { <lx-message id="acs-host-error" severity="error" size="small">{{ e }}</lx-message> }
             </div>
             <div class="lx-field">
               <label for="acs-port" class="lx-field-label">Port</label>
-              <input pInputText id="acs-port" class="lx-mono-input" inputmode="numeric" [ngModel]="f.port" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('port', $event)"
-                     [invalid]="!!p.port" [attr.aria-describedby]="p.port ? 'acs-port-error' : null" autocomplete="off" [fluid]="true" />
-              @if (p.port; as e) { <p-message id="acs-port-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+              <input id="acs-port" class="lx-input lx-mono-input" inputmode="numeric" [ngModel]="f.port" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('port', $event)"
+                     [attr.aria-invalid]="!!p.port || null" [attr.aria-describedby]="p.port ? 'acs-port-error' : null" autocomplete="off" />
+              @if (p.port; as e) { <lx-message id="acs-port-error" severity="error" size="small">{{ e }}</lx-message> }
             </div>
           </div>
           <div class="lx-field-row lx-even">
             <div class="lx-field">
               <label for="acs-user" class="lx-field-label">User</label>
-              <input pInputText id="acs-user" class="lx-mono-input" [ngModel]="f.user" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('user', $event)"
-                     [invalid]="!!p.user" [attr.aria-describedby]="p.user ? 'acs-user-error' : null" spellcheck="false" autocomplete="off" [fluid]="true" />
-              @if (p.user; as e) { <p-message id="acs-user-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+              <input id="acs-user" class="lx-input lx-mono-input" [ngModel]="f.user" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('user', $event)"
+                     [attr.aria-invalid]="!!p.user || null" [attr.aria-describedby]="p.user ? 'acs-user-error' : null" spellcheck="false" autocomplete="off" />
+              @if (p.user; as e) { <lx-message id="acs-user-error" severity="error" size="small">{{ e }}</lx-message> }
             </div>
             <div class="lx-field">
               <label for="acs-remoteDirectory" class="lx-field-label">Directory</label>
-              <input pInputText id="acs-remoteDirectory" class="lx-mono-input" [ngModel]="f.remoteDirectory" [ngModelOptions]="{ standalone: true }"
-                     (ngModelChange)="set('remoteDirectory', $event)" [invalid]="!!p.remoteDirectory" [attr.aria-describedby]="p.remoteDirectory ? 'acs-remoteDirectory-error' : null"
-                     spellcheck="false" autocomplete="off" [fluid]="true" />
-              @if (p.remoteDirectory; as e) { <p-message id="acs-remoteDirectory-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+              <input id="acs-remoteDirectory" class="lx-input lx-mono-input" [ngModel]="f.remoteDirectory" [ngModelOptions]="{ standalone: true }"
+                     (ngModelChange)="set('remoteDirectory', $event)" [attr.aria-invalid]="!!p.remoteDirectory || null" [attr.aria-describedby]="p.remoteDirectory ? 'acs-remoteDirectory-error' : null"
+                     spellcheck="false" autocomplete="off" />
+              @if (p.remoteDirectory; as e) { <lx-message id="acs-remoteDirectory-error" severity="error" size="small">{{ e }}</lx-message> }
             </div>
           </div>
           <div class="lx-field">
             <label for="acs-hostKeyFingerprint" class="lx-field-label">Host key fingerprint</label>
-            <input pInputText id="acs-hostKeyFingerprint" class="lx-mono-input" [ngModel]="f.hostKeyFingerprint" [ngModelOptions]="{ standalone: true }"
-                   (ngModelChange)="set('hostKeyFingerprint', $event)" [invalid]="!!p.hostKeyFingerprint"
+            <input id="acs-hostKeyFingerprint" class="lx-input lx-mono-input" [ngModel]="f.hostKeyFingerprint" [ngModelOptions]="{ standalone: true }"
+                   (ngModelChange)="set('hostKeyFingerprint', $event)" [attr.aria-invalid]="!!p.hostKeyFingerprint || null"
                    [attr.aria-describedby]="p.hostKeyFingerprint ? 'acs-fingerprint-hint acs-fingerprint-error' : 'acs-fingerprint-hint'"
-                   spellcheck="false" autocomplete="off" [fluid]="true" />
+                   spellcheck="false" autocomplete="off" />
             <p class="lx-meta" id="acs-fingerprint-hint">Compare with <code class="lx-mono">ssh-keygen -l</code></p>
-            @if (p.hostKeyFingerprint; as e) { <p-message id="acs-fingerprint-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            @if (p.hostKeyFingerprint; as e) { <lx-message id="acs-fingerprint-error" severity="error" size="small">{{ e }}</lx-message> }
           </div>
           <div class="lx-field">
             <label for="acs-privateKeyEnv" class="lx-field-label">Key reference</label>
-            <input pInputText id="acs-privateKeyEnv" class="lx-mono-input" [ngModel]="f.privateKeyEnv" [ngModelOptions]="{ standalone: true }"
-                   (ngModelChange)="set('privateKeyEnv', $event)" [invalid]="!!p.privateKeyEnv"
+            <input id="acs-privateKeyEnv" class="lx-input lx-mono-input" [ngModel]="f.privateKeyEnv" [ngModelOptions]="{ standalone: true }"
+                   (ngModelChange)="set('privateKeyEnv', $event)" [attr.aria-invalid]="!!p.privateKeyEnv || null"
                    [attr.aria-describedby]="p.privateKeyEnv ? 'acs-key-hint acs-privateKeyEnv-error' : 'acs-key-hint'"
-                   spellcheck="false" autocomplete="off" [fluid]="true" />
+                   spellcheck="false" autocomplete="off" />
             <p class="lx-meta" id="acs-key-hint">The server variable that points at the key file. The key stays there.</p>
-            @if (p.privateKeyEnv; as e) { <p-message id="acs-privateKeyEnv-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            @if (p.privateKeyEnv; as e) { <lx-message id="acs-privateKeyEnv-error" severity="error" size="small">{{ e }}</lx-message> }
           </div>
         }
 
@@ -112,8 +110,8 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
         </div>
       </form>
       <ng-template #footer>
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
-        <button pButton type="submit" form="add-academic-source-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Add source</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
+        <button class="lx-btn" type="submit" form="add-academic-source-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add source</button>
       </ng-template>
     </p-dialog>
   `,

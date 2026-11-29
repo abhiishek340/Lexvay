@@ -6,10 +6,10 @@
     </div>
     <div class="lx-title-actions">
       @if (session.isAdmin()) {
-        <button pButton type="button" [text]="true" [disabled]="verifying()" [attr.aria-busy]="verifying()" (click)="verify()">
-          <span pButtonLabel>{{ verifying() ? 'Verifying…' : 'Verify' }}</span>
+        <button class="lx-btn lx-btn-text" type="button" [disabled]="verifying()" [attr.aria-busy]="verifying()" (click)="verify()">
+          {{ verifying() ? 'Verifying…' : 'Verify' }}
         </button>
-        <a pButton [outlined]="true" [href]="csvUrl()" download><span pButtonLabel>Download CSV</span></a>
+        <a class="lx-btn lx-btn-outlined" [href]="csvUrl()" download>Download CSV</a>
       }
       <lx-help [terms]="help" />
     </div>
@@ -23,7 +23,7 @@
           <span class="lx-head">
             <span class="lx-meta">Head</span>
             <span class="lx-mono" [attr.title]="head.hash" data-testid="head-hash">{{ head.short }}</span>
-            <button pButton type="button" class="lx-copy" [text]="true" severity="secondary" aria-label="Copy head hash" (click)="copy(head.hash)">
+            <button type="button" class="lx-btn lx-btn-text lx-copy" aria-label="Copy head hash" (click)="copy(head.hash)">
               <ng-icon name="phosphorCopy" size="16" aria-hidden="true" />
             </button>
           </span>
@@ -48,11 +48,11 @@
               [ngModel]="query().period" (ngModelChange)="set('period', $event)" placeholder="Any time" ariaLabel="Period"
               [showClear]="true" appendTo="body" />
     @if (filtered()) {
-      <button pButton type="button" [text]="true" (click)="clear()"><span pButtonLabel>Clear</span></button>
+      <button class="lx-btn lx-btn-text" type="button" (click)="clear()">Clear</button>
     }
   </div>
 
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
 
   @if (rows(); as list) {
     <div class="lx-trail" [class.lx-busy]="loading()" [attr.aria-busy]="loading()">
@@ -83,12 +83,12 @@
       } @empty {
         <div class="lx-empty-state">
           <p>{{ filtered() ? 'No entries match these filters.' : 'No entries yet.' }}</p>
-          @if (filtered()) { <button pButton type="button" [outlined]="true" (click)="clear()"><span pButtonLabel>Clear filters</span></button> }
+          @if (filtered()) { <button class="lx-btn lx-btn-outlined" type="button" (click)="clear()">Clear filters</button> }
         </div>
       }
       @if (more() && list.length > 0) {
-        <button pButton type="button" [text]="true" class="lx-more" [disabled]="loading()" (click)="loadMore()">
-          <span pButtonLabel>{{ loading() ? 'Loading…' : 'Show older' }}</span>
+        <button type="button" class="lx-btn lx-btn-text lx-more" [disabled]="loading()" (click)="loadMore()">
+          {{ loading() ? 'Loading…' : 'Show older' }}
         </button>
       }
     </div>

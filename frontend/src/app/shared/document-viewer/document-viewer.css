@@ -18,7 +18,7 @@
 .lx-document-position { min-width: 6.5rem; text-align: center; font-size: 12px; line-height: 16px; color: var(--p-lx-ink-2); white-space: nowrap; }
 .lx-document-position .lx-mono { color: var(--p-lx-ink); }
 /* Icon-only controls: the words are their accessible names and tooltips. */
-.lx-document-icon.p-button { width: 32px; height: 32px; padding: 0; justify-content: center; flex: none; }
+.lx-document-icon.lx-btn { width: 32px; height: 32px; padding: 0; justify-content: center; flex: none; }
 .lx-document-note { display: block; flex: none; margin: 12px 14px 0; }
 
 .lx-document-text {

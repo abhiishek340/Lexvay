@@ -3,9 +3,6 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretDown } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { AcademicSourcesApi } from '../../core/academic-sources-api';
 import { AcademicSourceView, AcademicSync } from '../../core/models';
@@ -21,6 +18,7 @@ import {
   KIND_LABEL, MODE_LABEL, academicActions, healthView, lastAttemptAt, nextSyncText, scheduleLabel, scheduleText, sftpAddress, syncCountsText, syncOutcomeText,
 } from './academic-view';
 import { AddAcademicSourceDialog } from './add-academic-source';
+import { Message } from '../../ui/message';
 
 /** The icons the view shows beyond SHELL_ICONS, provided by its route (academic-sources.routes.ts). */
 export const ACADEMIC_ICONS = { phosphorCaretDown };
@@ -45,7 +43,7 @@ type History = { readonly syncs: readonly AcademicSync[] } | { readonly error: s
  */
 @Component({
   selector: 'lx-academic-sources',
-  imports: [DatePipe, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton, Help, StatusMark, AddAcademicSourceDialog],
+  imports: [DatePipe, NgIcon, Message, Help, StatusMark, AddAcademicSourceDialog],
   templateUrl: './academic-sources.html',
   styleUrls: ['../../ui/disclosure.css', './academic-sources.css'],
 })
