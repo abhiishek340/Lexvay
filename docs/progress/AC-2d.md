@@ -35,9 +35,10 @@ one sync, the re-run for a document and for a course, the statement count, anoth
 
 ## Test results
 
-`make backend-test`: 2047 tests, 0 failures, BUILD SUCCESS (exit 0). `make frontend-test`: 55 files, 460 tests passed (exit 0).
-`LEXVAY_E2E_SLOT=8 make e2e`: 80 passed (exit 0). A first run stopped at `people.spec.ts:110` (a PrimeNG menu item "not stable") after the
-machine slept for over an hour mid-test; it touches nothing of this item, and the full suite passed on the second run.
+After rebasing on main (AC-2c merged): `make backend-test`: 2063 tests, 0 failures, BUILD SUCCESS (exit 0). `make frontend-test`: 59 files,
+491 tests passed (exit 0). `LEXVAY_E2E_SLOT=8 make e2e`: 72 passed (exit 0). Two earlier end-to-end runs each stopped at one test that this
+item does not touch: `people.spec.ts:110` (a PrimeNG menu item "not stable", after the machine slept for over an hour mid-test) and
+`sources.spec.ts:188` (axe `scrollable-region-focusable` on the open select list of the record-status dialog); each passed on the next run.
 
 ## Deferred
 
