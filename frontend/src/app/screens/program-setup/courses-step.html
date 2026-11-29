@@ -25,7 +25,7 @@
         @for (row of list; track row.course.id) {
           <tr [attr.data-code]="row.course.code">
             <th scope="row" class="lx-code">{{ row.course.code }}</th>
-            <td class="lx-strong">{{ row.course.title }}@if (row.course.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }</td>
+            <td class="lx-strong">{{ row.course.title }}@if (row.course.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }@if (originOf(row.course); as o) { <span class="lx-meta lx-row-note" data-testid="origin">{{ o }}</span> }</td>
             <td class="lx-nowrap">{{ row.catalogYear }}@if (row.versions > 1) { <span class="lx-muted"> · {{ row.versions }} years</span> }</td>
             <td class="lx-muted lx-nowrap">{{ row.required ? 'Required' : 'Elective' }}</td>
             @if (store.canEdit()) {
@@ -52,7 +52,11 @@
               <tr>
                 <th scope="row">{{ group.label }}</th>
                 <td>{{ groupRule(group) }}</td>
-                <td class="lx-code">{{ memberCodes(group) }}</td>
+                <td class="lx-code lx-members">
+                  @for (m of group.members; track m.courseId; let last = $last) {
+                    <span class="lx-member" [attr.data-code]="m.code">{{ m.code }}@if (m.withdrawn; as w) { <lx-withdrawn [withdrawal]="w" [compact]="true" /> }@if (!last) {,}</span>
+                  }
+                </td>
               </tr>
             }
           </tbody>

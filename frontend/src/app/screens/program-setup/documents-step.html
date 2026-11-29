@@ -86,6 +86,7 @@
               <button type="button" class="lx-doc-open" (click)="open(d.document.id, d.document.filename, $event.target)" [disabled]="d.state !== 'READY'"
                       [attr.aria-label]="'Read ' + d.document.filename">{{ d.document.filename }}</button>
               @if (d.document.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }
+              @if (originOf(d.document); as o) { <span class="lx-meta lx-row-note" data-testid="origin">{{ o }}</span> }
             </td>
             <td class="lx-muted">{{ kindLabel(d.document.kind) }}@if (!d.current) { , catalog year {{ d.document.catalogYear }} }</td>
             <td class="lx-doc-state" [attr.data-state]="d.state">{{ d.state === 'READY' ? documentState.READY.label + ', ' + d.document.pageCount + (d.document.pageCount === 1 ? ' page' : ' pages') : documentState[d.state].label }}</td>

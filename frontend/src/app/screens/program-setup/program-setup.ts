@@ -24,6 +24,7 @@ import { SETUP_STEPS, SetupStep, firstOpenStep, licenseTypes, notWithdrawn } fro
 import { SetupNotice, SetupStore } from './setup-store';
 import { SETUP_TOKENS } from './setup-theme';
 import { Help, HelpTerm } from '../../ui/help';
+import { originText } from '../../ui/origin';
 import { ProgramWithdrawn } from '../../ui/withdrawn';
 
 /** Program setup's definitions, behind its one Help button (the workspace and its steps). */
@@ -80,6 +81,7 @@ export class SetupWorkspace {
   readonly panelPt = { root: { role: null, 'aria-controls': null } };
   readonly label = STEP_LABEL;
   readonly license = licenseLabel;
+  readonly originText = originText;
   readonly form = signal<ProgramForm>({ ...EMPTY });
   readonly problems = signal<Partial<Record<FormField, string>>>({});
   readonly general = signal<string | null>(null);

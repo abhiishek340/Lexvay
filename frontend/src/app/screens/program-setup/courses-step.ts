@@ -9,8 +9,9 @@ import { Skeleton } from 'primeng/skeleton';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Course } from '../../core/models';
 import { problemDetail } from '../../core/problem';
-import { currentVersion, groupRule, memberCodes, minimumCreditsLabel } from './setup-model';
+import { currentVersion, groupRule, minimumCreditsLabel } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
+import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
 
 interface CourseRow { course: Course; catalogYear: string; required: boolean; versions: number }
@@ -128,11 +129,15 @@ export class CoursesStep {
   }
 
   readonly groupRule = groupRule;
-  readonly memberCodes = memberCodes;
   readonly minimumCredits = computed(() => {
     const pathway = this.store.pathway();
     return pathway ? minimumCreditsLabel(pathway) : null;
   });
+
+  /** The origin line of a course that is not the program's own origin (AC-2c). */
+  originOf(course: Course): string | null {
+    return rowOrigin(course.origin, this.store.program()?.origin ?? null);
+  }
 
   currentYear(course: Course | null): string {
     return course ? (currentVersion(course)?.catalogYear ?? '') : '';

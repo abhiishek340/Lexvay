@@ -18,11 +18,6 @@ export function groupRule(group: PathwayGroup): string {
   }
 }
 
-/** The course codes of a group, in the order the server lists them. */
-export function memberCodes(group: PathwayGroup): string {
-  return group.members.map((m) => m.code).join(', ');
-}
-
 /** "36 semester credits"; null while some minimum or credit is not recorded, because the server then computes nothing. */
 export function minimumCreditsLabel(pathway: Pathway): string | null {
   return pathway.minimumCredits === null || pathway.minimumCreditsUnit === null ? null : `${pathway.minimumCredits} ${pathway.minimumCreditsUnit.toLowerCase()} credits`;

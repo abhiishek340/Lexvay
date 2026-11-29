@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AcademicSourceView, AcademicSyncCounts } from '../../core/models';
+import { AcademicSourceHealth, AcademicSourceView, AcademicSyncCounts } from '../../core/models';
 import { POLL_TIMEOUT_MS, pendingFrom, settle } from '../../ui/pending';
 import {
-  academicActions, academicSourceHealth, healthView, lastAttemptAt, nextSyncText, scheduleLabel, scheduleText, sftpAddress, syncCountsText, syncOutcomeText,
+  academicActions, healthView, lastAttemptAt, nextSyncText, scheduleLabel, scheduleText, sftpAddress, syncCountsText, syncOutcomeText,
 } from './academic-view';
 import { healthView as ruleHealth } from '../rules/sources/source-view';
 
@@ -11,7 +11,7 @@ const NOW = Date.parse('2026-11-28T12:00:00Z');
 const source = (over: Partial<AcademicSourceView> = {}, health: Partial<AcademicSourceView['health']> = {}): AcademicSourceView => ({
   id: 's1', label: 'Registrar export', kind: 'DROP_FOLDER', programScope: null, scheduleMinutes: 1440, active: true,
   connection: { dropPath: 'registrar', host: null, port: null, user: null, remoteDirectory: null, hostKeyFingerprint: null, privateKeyEnv: null },
-  health: { lastAttemptAt: null, lastSuccessAt: null, lastError: null, consecutiveFailures: 0, ...health },
+  health: { lastAttemptAt: null, lastSuccessAt: null, lastError: null, consecutiveFailures: 0, status: 'NOT_SYNCED', ...health },
   checkpoint: null, nextSyncAt: null, createdAt: '2026-11-01T00:00:00Z', ...over,
 });
 
@@ -21,42 +21,25 @@ const ZERO: AcademicSyncCounts = {
 };
 
 describe('health', () => {
-  it('derives the health from the attempts: never synced, current, stale after twice the schedule, failing', () => {
-    expect(academicSourceHealth(source(), NOW)).toBe('NOT_SYNCED');
-    expect(academicSourceHealth(source({}, { lastAttemptAt: '2026-11-28T02:00:00Z', lastSuccessAt: '2026-11-28T02:00:00Z' }), NOW)).toBe('CURRENT');
-    expect(academicSourceHealth(source({}, { lastAttemptAt: '2026-11-26T12:00:01Z', lastSuccessAt: '2026-11-26T12:00:01Z' }), NOW)).toBe('CURRENT');
-    expect(academicSourceHealth(source({}, { lastAttemptAt: '2026-11-26T11:59:00Z', lastSuccessAt: '2026-11-26T11:59:00Z' }), NOW)).toBe('STALE');
-    expect(academicSourceHealth(source({}, { lastAttemptAt: '2026-11-28T02:00:00Z', lastSuccessAt: '2026-11-27T02:00:00Z', consecutiveFailures: 1 }), NOW)).toBe('FAILING');
-  });
-
-  it('never calls a source current that has not been read, even when its first sync failed (FIX-11)', () => {
-    expect(academicSourceHealth(source({}, { lastAttemptAt: '2026-11-28T02:00:00Z', consecutiveFailures: 1 }), NOW)).toBe('FAILING');
-    expect(academicSourceHealth(source({ createdAt: '2026-11-28T11:59:00Z' }), NOW)).toBe('NOT_SYNCED');
-  });
-
-  it('lets a paused source age like any other', () => {
-    expect(academicSourceHealth(source({ active: false }, { lastSuccessAt: '2026-11-20T00:00:00Z' }), NOW)).toBe('STALE');
-  });
-
-  it('says each health in FIX-11 words with its tone: found for current, missing for failing, quiet otherwise', () => {
-    const cases: [Partial<AcademicSourceView['health']>, string, string][] = [
-      [{}, 'Not synced yet', 'quiet'],
-      [{ lastSuccessAt: '2026-11-28T02:00:00Z' }, 'Current', 'found'],
-      [{ lastSuccessAt: '2026-11-20T02:00:00Z' }, 'Stale', 'quiet'],
-      [{ lastSuccessAt: '2026-11-20T02:00:00Z', consecutiveFailures: 2 }, 'Failing, 2 in a row', 'missing'],
+  it('says each status the server computed in FIX-11 words with its tone: found for current, missing for failing, quiet otherwise', () => {
+    const cases: [AcademicSourceHealth, Partial<AcademicSourceView['health']>, string, string][] = [
+      ['NOT_SYNCED', {}, 'Not synced yet', 'quiet'],
+      ['CURRENT', { lastSuccessAt: '2026-11-28T02:00:00Z' }, 'Current', 'found'],
+      ['STALE', { lastSuccessAt: '2026-11-20T02:00:00Z' }, 'Stale', 'quiet'],
+      ['FAILING', { lastSuccessAt: '2026-11-20T02:00:00Z', consecutiveFailures: 2 }, 'Failing, 2 in a row', 'missing'],
     ];
-    for (const [health, label, tone] of cases) {
-      expect(healthView(source({}, health), NOW)).toMatchObject({ label, tone });
+    for (const [status, health, label, tone] of cases) {
+      expect(healthView(source({}, { ...health, status }))).toMatchObject({ health: status, label, tone });
     }
   });
 
-  it('draws "never read" and "stale" with the rule sources\' marks: one mark for one meaning on both screens', () => {
+  it("draws \"never read\" and \"stale\" with the rule sources' marks: one mark for one meaning on both screens", () => {
     const rule = (lastSuccessAt: string | null) => ruleHealth({ health: 'STALE', consecutiveFailures: 0, lastSuccessAt });
     const { mark, tone } = rule(null);
-    expect(healthView(source(), NOW)).toMatchObject({ mark, tone });
-    expect(healthView(source({}, { lastSuccessAt: '2026-11-20T02:00:00Z' }), NOW)).toMatchObject({ mark: rule('2026-11-20T02:00:00Z').mark, tone: rule('x').tone });
-    expect(ruleHealth({ health: 'HEALTHY', consecutiveFailures: 0, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { lastSuccessAt: '2026-11-28T02:00:00Z' }), NOW).mark);
-    expect(ruleHealth({ health: 'FAILING', consecutiveFailures: 3, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { consecutiveFailures: 1 }), NOW).mark);
+    expect(healthView(source({}, { status: 'NOT_SYNCED' }))).toMatchObject({ mark, tone });
+    expect(healthView(source({}, { status: 'STALE' }))).toMatchObject({ mark: rule('2026-11-20T02:00:00Z').mark, tone: rule('x').tone });
+    expect(ruleHealth({ health: 'HEALTHY', consecutiveFailures: 0, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { status: 'CURRENT' })).mark);
+    expect(ruleHealth({ health: 'FAILING', consecutiveFailures: 3, lastSuccessAt: 'x' }).mark).toBe(healthView(source({}, { status: 'FAILING', consecutiveFailures: 1 })).mark);
   });
 });
 

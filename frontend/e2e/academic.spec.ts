@@ -231,8 +231,22 @@ test('a second export withdraws a course: it stays in setup, says so, and leaves
   await expect(course.getByTestId('withdrawn')).toHaveText(new RegExp(`^Withdrawn by export ${SECOND} on \\d{1,2} [A-Z][a-z]{2} \\d{4}$`));
   await expect(courses.getByRole('row').filter({ hasText: 'COUN 600' }).getByTestId('withdrawn')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^3\. Courses, 2 courses/ })).toBeVisible();
+
+  // Where the program came from: one quiet line under the title, not repeated on every course the same export created.
+  await expect(page.locator('.lx-page-header').getByTestId('origin')).toHaveText(`From ${LABEL}, export ${FIRST}`);
+  await expect(courses.getByTestId('origin')).toHaveCount(0);
   await expectAccessible(page, 'Program setup, a withdrawn course');
   await capture(page, 'setup-withdrawn-course', course);
+
+  // The graduation paths mark the withdrawn course beside its code, and only that one.
+  const paths = page.getByTestId('pathway').getByRole('table', { name: 'Graduation paths' });
+  const withdrawn = paths.locator('[data-code="COUN 650"]').getByTestId('withdrawn');
+  await expect(withdrawn).toHaveText('withdrawn');
+  await expect(withdrawn).toHaveAttribute('title', new RegExp(`^Withdrawn by export ${SECOND} on \\d{1,2} [A-Z][a-z]{2} \\d{4}$`));
+  await expect(paths.locator('[data-code="COUN 660"]').getByTestId('withdrawn')).toHaveCount(0);
+  await expect(paths.locator('[data-code="COUN 600"]').getByTestId('withdrawn')).toHaveCount(0);
+  await expectAccessible(page, 'Program setup, graduation paths with a withdrawn course');
+  await capture(page, 'setup-paths-withdrawn', page.getByTestId('pathway'));
 });
 
 test('a reviewer reads the sources and their history and is offered nothing that changes them', async ({ page }) => {
