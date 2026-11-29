@@ -44,7 +44,7 @@ runs, sandbox, authorized real data or production.
 | EV-3 | Safeguards answer key: withdrawals, unsatisfiable pathways, no rule in force, proposed-only status, credit ranges; zero severe false assurance as a hard gate | EV-2, AC-2b, AC-3 | Sonnet 5.5 | — | in progress |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
-| AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | backend merged (#77); UI line in progress |
+| AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | merged (#77, #78) |
 | UX-3 | Catalog proposals with quotes, accept or reject, and the missing-evidence list in Program setup, in v3 | AC-3, UX-2 | Opus 5.5 | — | in progress |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | merged (#75) |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |

@@ -6,7 +6,7 @@ import { ApiService } from './api.service';
 import { landingGuard } from './auth.guard';
 import { Program } from './models';
 
-const program = (id: string): Program => ({ id, name: id, licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA'], createdAt: '', withdrawn: null });
+const program = (id: string): Program => ({ id, name: id, licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA'], createdAt: '', withdrawn: null, origin: null });
 
 describe('landingGuard', () => {
   let answer: Observable<Program[]>;

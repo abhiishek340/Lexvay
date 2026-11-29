@@ -21,6 +21,9 @@
 .lx-courses .lx-code { margin-right: 0; white-space: nowrap; }
 /* A record an export withdrew keeps its row; the line under its name says so, and the row grows to hold it. */
 .lx-row-note { display: flex; padding-bottom: 8px; }
+/* The courses of a graduation group run on as text; one an export withdrew carries the small "withdrawn" mark after its code. */
+.lx-member { margin-right: 8px; white-space: nowrap; }
+.lx-member lx-withdrawn { margin-left: 6px; vertical-align: top; }
 td:has(> .lx-row-note) { padding-top: 8px; }
 
 /*

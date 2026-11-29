@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AssessmentView, Determination, Program, RuleStanding, RuleVersionView, WorkItem } from '../../core/models';
 import { NEEDS_YOU_LIMIT, concernsProgram, needsYou, overviewFigures, primaryAction, ruleNotices, stateRows } from './overview-view';
 
-const program: Program = { id: 'p1', name: 'M.S. Counseling', licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA', 'UT', 'CO', 'TX'], createdAt: '', withdrawn: null };
+const program: Program = { id: 'p1', name: 'M.S. Counseling', licenseType: 'L', catalogYear: '2026-27', jurisdictions: ['CA', 'UT', 'CO', 'TX'], createdAt: '', withdrawn: null, origin: null };
 const assessment: AssessmentView = {
   id: 'a', programId: 'p1', status: 'FINISHED', startedAt: null, finishedAt: null, llmModel: 'fake', promptVersion: 'match-v1', assessmentAsOf: '2026-11-27', createdAt: '',
   jurisdictions: [

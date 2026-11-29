@@ -5,7 +5,7 @@ import { PROGRAM_DOCUMENTS, documentGroups, hasEarlierDocuments } from './docume
 function doc(id: string, over: Partial<ProgramDocument>): ProgramDocument {
   return {
     id, filename: id + '.pdf', kind: 'SYLLABUS', courseVersionId: null, courseCode: null, courseTitle: null, catalogYear: null,
-    courseRequired: null, pageCount: 2, current: true, createdAt: '2026-11-01T00:00:00Z', withdrawn: null, ...over,
+    courseRequired: null, pageCount: 2, current: true, createdAt: '2026-11-01T00:00:00Z', withdrawn: null, origin: null, ...over,
   };
 }
 

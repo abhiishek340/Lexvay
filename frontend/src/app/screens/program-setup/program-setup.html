@@ -2,7 +2,10 @@
   <header class="lx-page-header">
     <div>
       <h1>{{ programId() ? 'Program setup' : 'New program' }}</h1>
-      @if (store.program(); as p) { <p class="lx-meta">{{ p.name }} · {{ license(p) }} · Catalog {{ p.catalogYear }}</p> }
+      @if (store.program(); as p) {
+        <p class="lx-meta">{{ p.name }} · {{ license(p) }} · Catalog {{ p.catalogYear }}</p>
+        @if (p.origin; as o) { <p class="lx-meta" data-testid="origin">{{ originText(o) }}</p> }
+      }
     </div>
     <div class="lx-title-actions"><lx-help [terms]="help" /></div>
   </header>

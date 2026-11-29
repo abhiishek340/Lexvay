@@ -17,8 +17,13 @@ export interface SessionView { authenticated: boolean; user: UserView | null; cs
 
 /** AC-2b: an academic export withdrew the record. Nothing is deleted; new assessments leave it out. */
 export interface Withdrawal { exportId: string; at: string; }
+/**
+ * AC-2c: the academic source an export brought the record in from, and the export. `exportId` is null for a record
+ * created before the reference named its export: its origin is the source alone. Null on a record a person created.
+ */
+export interface Origin { sourceId: string; sourceLabel: string; exportId: string | null; }
 /** `withdrawn`: the program can no longer be assessed (a new assessment is refused); its past ones stay as they are. */
-export interface Program { id: string; name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; createdAt: string; withdrawn: Withdrawal | null; }
+export interface Program { id: string; name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; createdAt: string; withdrawn: Withdrawal | null; origin: Origin | null; }
 /** POST /programs. Name, license type and catalog year are fixed once the program exists; target states can be added (AC-2b). */
 export interface NewProgram { name: string; licenseType: string; catalogYear: string; jurisdictions: string[]; }
 /** One catalog-year version of a course; the current one is the version no other version supersedes. */
@@ -28,17 +33,21 @@ export interface CourseVersion {
   id: string; courseId: string; programId: string; catalogYear: string; required: boolean; credits: number | null; creditUnit: CreditUnit; supersedesId: string | null;
 }
 /** GET /programs/{id}/courses: a course with its versions, oldest first. */
-export interface Course { id: string; programId: string; code: string; title: string; versions: CourseVersion[]; withdrawn: Withdrawal | null; }
+export interface Course { id: string; programId: string; code: string; title: string; versions: CourseVersion[]; withdrawn: Withdrawal | null; origin: Origin | null; }
 /** POST /programs/{id}/courses creates the course and its first version for the program's catalog year (D-039). */
 export interface NewCourse { code: string; title: string; required: boolean; credits?: number; creditUnit?: CreditUnit; }
 export interface NewCourseVersion { catalogYear: string; required: boolean; credits?: number; creditUnit?: CreditUnit; supersedesId: string | null; }
 
 /** AC-1: how a group asks for its courses. */
 export type PathwayKind = 'ALL_OF' | 'CHOOSE_COUNT' | 'CHOOSE_CREDITS';
-/** `onEveryPath` and `onSomePath` say whether the course alone is on every valid graduation path, and on some valid path. */
+/**
+ * `onEveryPath` and `onSomePath` say whether the course alone is on every valid graduation path, and on some valid path.
+ * `withdrawn` is set when an academic export withdrew the course (AC-2c).
+ */
 export type PathwayAnswer = 'TRUE' | 'FALSE' | 'UNKNOWN';
 export interface PathwayMember {
   courseId: string; code: string; title: string; credits: number | null; creditUnit: CreditUnit; onEveryPath: PathwayAnswer; onSomePath: PathwayAnswer;
+  withdrawn: Withdrawal | null;
 }
 export interface PathwayGroup {
   id: string; label: string; kind: PathwayKind; minCount: number | null; minCredits: number | null;
@@ -223,6 +232,8 @@ export interface NewRuleSource { jurisdictionCode: string; licenseType: string; 
 
 /** AC-2: where an institution leaves its export, a folder under the server's drop root or a read-only SFTP account. */
 export type AcademicSourceKind = 'DROP_FOLDER' | 'SFTP';
+/** How well exports arrive, computed by the server when a source is read (AcademicSourceHealth.java, AC-2c). It says nothing about the programs. */
+export type AcademicSourceHealth = 'NOT_SYNCED' | 'CURRENT' | 'STALE' | 'FAILING';
 /**
  * GET /academic-sources: one export source. The connection holds nothing secret: an SFTP source names the server's
  * environment variable that points at its key file. `programScope` is null when every program of the export is accepted;
@@ -234,7 +245,9 @@ export interface AcademicSourceView {
     dropPath: string | null; host: string | null; port: number | null; user: string | null; remoteDirectory: string | null;
     hostKeyFingerprint: string | null; privateKeyEnv: string | null;
   };
-  health: { lastAttemptAt: string | null; lastSuccessAt: string | null; lastError: string | null; consecutiveFailures: number };
+  health: {
+    lastAttemptAt: string | null; lastSuccessAt: string | null; lastError: string | null; consecutiveFailures: number; status: AcademicSourceHealth;
+  };
   checkpoint: { exportId: string; generatedAt: string } | null;
   nextSyncAt: string | null; createdAt: string;
 }
@@ -263,7 +276,7 @@ export interface DocumentPage { documentId: string; filename: string; kind: stri
 /** GET /programs/{id}/documents: the program's documents with their course context; `current` is false for an earlier catalog year. */
 export interface ProgramDocument {
   id: string; filename: string; kind: string; courseVersionId: string | null; courseCode: string | null; courseTitle: string | null;
-  catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string; withdrawn: Withdrawal | null;
+  catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string; withdrawn: Withdrawal | null; origin: Origin | null;
 }
 
 /** AC-3: what a fact a catalog page appears to state is about. */
