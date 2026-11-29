@@ -932,7 +932,7 @@ Each is a place where the system could give false assurance, and the lab must pr
 6. **Docs:** OPERATIONS covers "The safeguards key". Decisions go in `docs/decisions/EV-3.md`, progress in
    `docs/progress/EV-3.md`.
 
-### SEC-4 — Security pass over the real-data surfaces (backend; slot 6; Sonnet 5.5; migration only if a finding needs one; D-708 to D-715)
+### SEC-4 — Security pass over the real-data surfaces (backend; slot 6; Sonnet 5.5; migration only if a finding needs one; D-708 to D-715) — merged (#85)
 RG-2, RG-3, AC-2, AC-2b, AC-2c and AC-3 added new ways for outside bytes to enter Lexvay:
 - drop folders and SFTP;
 - export manifests and their files;
