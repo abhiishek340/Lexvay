@@ -4498,3 +4498,94 @@ image was also compared at shifts of up to 3 px, which tells a moved box from ch
   (D-743) and both Coverage card screenshots at 400 px are identical.
 
 The screenshots are not committed: nothing is meant to look different.
+
+## SEC-14 — The surfaces SEC-4 deferred (PR #87)
+
+Branch `sec-deferred-surfaces`. Evidence class: unit and integration tests, local runs (loopback only, no paid service, no host
+contacted), and a Linux container run for the tests that touch the file system and the HTTP server. Decisions:
+`docs/decisions/SEC-14.md` (D-808 to D-816). The threat model, `docs/SECURITY.md`, is updated, with a new section 6 on jobs. No
+migration (V035 is JOB-1, V036 AC-2d) and no dependency. The branch contains SEC-4 (#85) until it merges.
+
+## What was done
+
+| # | Deferred item (SEC-4) | Owner's decision | Done | Test |
+|---|---|---|---|---|
+| 1 | DNS rebinding between the guard and the connect | Connect to the checked address; TLS verification stays | `UrlPolicy.allowedAddresses`, `PinnedHosts`, `PinnedResolverProvider` (JVM resolver SPI), pin per request and hop in `JdkHttpFetcher`; no dependency; the URL keeps its host name, so SNI, `Host` and certificate checking are the JDK's (D-808) | `JdkHttpFetcherTest.theConnectionGoesToTheCheckedAddressWhateverTheNameResolvesToLater`, `everyHopOfARedirectIsPinnedToItsOwnCheckedAddresses`, `PinnedHostsTest` (4), `SsrfGuardTest.theAddressesItCheckedAreTheOnesItReturns` |
+| 2 | No deadline for any job | A per-type deadline; the job fails, is recorded, frees the thread; SFTP honours it | `JobRunner` runs the handler on a worker and waits `lexvay.jobs.deadline`; interrupt, `JOB_FAILED`, `onFailed`, rollback of a late finisher; `JobDeadline.check()` in the SFTP read loop and before commit (D-809, D-814) | `JobRunnerTest` (5 new), `SftpSyncTest.aReadPastTheDeadlineOfTheJobStopsInsteadOfGoingOn` |
+| 3 | One drop root for all tenants | `<root>/<tenant-id>/...`, server-resolved, no leak of another's id or names; migration path in OPERATIONS | `DropFolderConnector.tenantFolder`; evaluation lab and e2e suite use the tenant folder; OPERATIONS "Move drop folders under their organisation" (D-810) | `DropFolderConnectorTest` (3 new); the academic tests now use `<root>/<tenant>/<folder>`; `e2e/academic.spec.ts` |
+| 1b | The pinning must not fail open (review) | Probe at start; refuse fetching, the scheduler and report health when it is not in force; every stack runs the extracted jar | `DnsPinning`, `DnsPinningHealth`, `PinnedResolverProvider.PROBE_HOST`; `stack_package_backend` extracts; `stack_require_dns_pinning` in `scripts/e2e.sh` (D-816) | `DnsPinningTest` (4), `JdkHttpFetcherTest.nothingIsFetchedWhereDnsPinningIsNotInForce`, `scripts/lib/stack-jar-test.sh`; the e2e run itself |
+| 4 | SFTP hosts on private networks | Allowed, for hosts an ADMIN registered with a pinned key; risk accepted in SECURITY.md; no code | Written in SECURITY.md 1.2 and D-811 | none: no code change |
+| 5 | PDF stream inflation | `MemoryUsageSetting` mixed from one setting; a PDF over it fails ingestion cleanly | Applied (`lexvay.pdf.max-memory`), **and** found not to bound decoded streams: measured OOM at 1.2 GB decoded on a 512 MB heap with it in force. So the same setting drives `requireBoundedPdfStreams`, which counts Flate expansion before PDFBox is called (D-812) | `ContentLimitsTest` (4 new), `ContentLimitsTest.theStreamCacheOfAPdfFailsPastItsLimit` |
+| 6 | Directory swapped during a read | By descriptor where Java allows, or re-check after open; else accepted as Low | Java cannot; the path is re-checked after the read (real path and device/inode); the out-and-back swap accepted (D-813) | `DropFolderConnectorTest` (2 new) |
+
+## For the orchestrator
+
+- **Item 5 is not what was asked for, because what was asked for does not do the job** (D-812): PDFBox's `MemoryUsageSetting` bounds the
+  copies PDFBox makes, not the size of a decoded stream. I applied it and measured it (an object stream of 1.2 MB expanding to 1.2 GB
+  ended in `OutOfMemoryError` with the setting in force; a 40 MB one loaded under a 1 MB total), then added the decoded-size check that
+  does bound the case. It does not cover a stream whose first filter is not Flate. Accept it, or replace it with a parser in a
+  separate process.
+- Item 4 changed no code, as decided; the risk is stated in SECURITY.md 1.2.
+- Operators moving an existing installation need the steps in OPERATIONS; a sync of a source whose organisation has no folder under
+  the drop root fails with a message that points at them.
+
+## Tests
+
+New: `PinnedHostsTest`; cases in `JdkHttpFetcherTest`, `SsrfGuardTest`, `JobRunnerTest`, `SftpSyncTest`, `DropFolderConnectorTest`,
+`ContentLimitsTest`; `TestDocuments.pdfWithExpandingStreams`. The academic tests create their folders under the tenant folder.
+
+## Results
+
+Run on this machine, 2026-11-28 and 29:
+- `make backend-test`, after the last merge of main: exit 0, Tests run: 2252, Failures: 0, Errors: 0, Skipped: 0.
+- `make frontend-test` after the last merge: exit 0, 61 files, 522 tests passed.
+- `LEXVAY_E2E_SLOT=6 make e2e` after the last merge: exit 0, 74 passed, 8 skipped.
+- The tests that touch the resolver, the file system and the HTTP server (`PinnedHostsTest`, `JdkHttpFetcherTest`,
+  `DropFolderConnectorTest`, `ContentLimitsTest`, `FetchScopeTest`, `SsrfGuardTest`) also pass in an `eclipse-temurin:21-jdk`
+  container: 164 tests, 0 failures.
+
+## Review fix: the pinning fails closed (D-816)
+
+After the review: `DnsPinning` probes the JVM's resolver when the application starts; without the pinned resolver fetching is refused,
+the rule source scheduler does not start and `/actuator/health` shows `dnsPinning` DOWN. Every stack script runs the extracted jar, and
+`scripts/e2e.sh` fails unless the backend log says `DNS pinning is active`. Results, run on this machine after it:
+- `make backend-test`: exit 0, Tests run: 2257, Failures: 0, Errors: 0, Skipped: 0.
+- `make test-scripts`: exit 0 (the new `scripts/lib/stack-jar-test.sh`: 11 checks, with the existing suites).
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 74 passed, 8 skipped, from the extracted jar, with the log assertion in force.
+
+### LAW-7 — A cited law that stops being in force reopens the signed determinations that cite it (PR #93)
+
+Branch `law-out-of-force`, slot 8. Decisions D-816 to D-823 are in `docs/decisions/LAW-7.md`. Migration V040.
+
+**Done**
+- `RuleVersionService.recordStatus` reopens the SIGNED determinations of a rule version its new position puts out of force today, in
+  the same transaction, through `ChangeService` (`onRuleStatusRecorded`), with one `RULE_STATUS` event per status row, audited as
+  `CHANGE_EVENT_CREATED` and `DETERMINATION_REOPENED`. A status that keeps the rule in force asks the database nothing more.
+- One definition of out of force: `RuleVersionRepository.FINAL_STATUS`, `NOT_ENDED` and `OUT_OF_FORCE`; the selection of the rule in
+  force is built from the same text, and `LegalPosition.outOfForce` is its Java form (`OutOfForceParityTest`).
+- V040: `RULE_STATUS` in the `change_event` kind CHECK, `rule_status`, `rule_status_on`, `rule_version_status_id`, and the SECURITY DEFINER
+  function `worker_enqueue_rule_expiry()` (SEC-5's style, no flag policy) that lets the scheduler queue one job per tenant.
+- `CHECK_RULE_EXPIRY`: `RuleExpiryScheduler` (00:30 UTC, `LEXVAY_RULE_EXPIRY_ENABLED`, `LEXVAY_RULE_EXPIRY_CRON`), one job per
+  tenant, `CheckRuleExpiryHandler` with the injected `Clock`; idempotent (a reopened determination is no longer SIGNED).
+- Re-run of a `RULE_STATUS` event assesses the affected programs again as of today (the successor version, or 409 "No rule in force"
+  and the event stays open).
+- The register (rows and "By program" lists) carries `ruleNoLongerInForce` and shows "Law cited is no longer in force: <status> on
+  <date>" as quiet meta; the Changes screen has the "Rule status" kind and sentence; audit sentences, job noun and work-queue detail.
+- EV-3: scenario `rule-repealed-after-signing` with the new steps `sign` and `repeal`; a mutation test shows the lab catches a
+  register that still says the determination stands.
+- Tests: `RuleStatusReopensTest`, `RuleExpiryJobTest` (fixed `MutableClock`), `Rule7_RuleStatusIsolationTest`,
+  `OutOfForceParityTest`, additions to `SafeguardsKeyTest`, `AnswerKeysTest`, `LegalTimeApiTest` (a repealed rule now reopens), the
+  `Rule9_AuditCoverageTest` entry, and frontend specs for the register line, the change sentence and the audit sentences.
+- `docs/OPERATIONS.md`: "Rules that stop being in force", the two new steps, the two settings.
+
+**Interpretations to review**
+- Recording a status that puts the rule out of force costs one statement when nothing cites it (D-820); one that keeps it in force
+  costs none.
+- The nightly job uses the whole out-of-force predicate, so it also catches a non-final status that was never reopened (D-819).
+- The date of the cause is the end date when it is not in the future, else the day it was found (D-818).
+- A RULE_STATUS re-run assesses every program the event reopened; the Changes screen waits for the first program's job (D-821).
+
+**Not done**
+- The Review, Overview and report screens (not the report PDF or the report check) say "Reopened" without the cause.
+- No end-to-end test: the seeded demo tenant's one signature is shared by the other specs, and repealing its rule would reopen it
+  for them; the behaviour is covered by the backend tests and the unit specs.

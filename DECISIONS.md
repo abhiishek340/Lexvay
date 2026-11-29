@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d, V037 LAW-1/2, V038 PRIV-1, V039 SEC-5 (V040 LAW-7, V041 SEC-11 next); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d, V037 LAW-1/2, V038 PRIV-1, V039 SEC-5, V040 LAW-7 (V041 SEC-11 next); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -7907,3 +7907,205 @@ under 1024 px) and the 12 px float is the pane's padding. Each workaround and wh
 - **Rejected:** keeping `aria-description` and the tooltip both (read twice); a `(document:keydown.escape)` listener on every
   tooltip (Coverage has one per row; it listens only while shown); CDK's `close` scroll strategy for the popover (it hears only
   registered `cdkScrollable` containers, not Coverage's scrolling frame).
+
+### SEC-14 — The surfaces SEC-4 deferred (D-808 to D-816)
+
+Context: SEC-4 fixed twelve findings and wrote six more up as deferred (`docs/progress/SEC-4.md`). The owner decided each; this item
+does them. Evidence class: unit and integration tests on this machine, loopback only, one container run for Linux behaviour; no
+paid service, no host contacted. No dependency was added (nothing to record in D-002) and no migration was needed.
+
+**D-808 — A fetch connects to the addresses the guard checked, through a resolver the JVM loads, and TLS is untouched.**
+`UrlPolicy.allowedAddresses` returns what the guard resolved and judged; `JdkHttpFetcher` pins the host of each hop to those
+addresses for the length of the request (`PinnedHosts.pin`, closed with the request), and `PinnedResolverProvider`, a
+`java.net.spi.InetAddressResolverProvider` registered in `META-INF/services`, answers a pinned host with them and every other name
+and every reverse lookup with the JVM's own resolver. The options looked at: connecting by IP with a `Host` header needs the JVM-wide
+property `jdk.httpclient.allowRestrictedHeaders` and loses SNI and certificate checking against the name (the endpoint
+identification of the JDK client uses the URI's host, which would be the IP); a hand-made HTTP client over a socket is a second
+HTTP parser; a client library with a per-request resolver is a new dependency. The resolver SPI keeps the URL, so the host name is what
+TLS verifies, what is sent as SNI and as `Host`. It needs the application's classes on the system class path: the image runs
+`java -jar app.jar` over extracted layers (Dockerfile), where it is, and so does Maven's test runner; a Spring Boot fat jar
+run directly would not load it, and the rebinding test would fail there, so that is how the claim is held. The JVM caches lookups for
+30 seconds, so the pin matters when the entry expires between the guard's lookup and the connect, which is the window the attack
+needs; the pin answers on that miss. Pins are counted per request and merged for one host, so two requests at once do not undo each
+other.
+
+**D-809 — Every job has a deadline, and the runner stops waiting for it.** `JobRunner` runs the handler on a daemon worker thread of
+its own, under the job's tenant and log context, and waits `lexvay.jobs.deadline.by-type.<TYPE>` (`fallback` 30 minutes; shipped:
+check a rule source 5, propose facts 10, report 15, extract requirements 20, ingest, sync and package 30, assessment and rerun 60).
+At the deadline the worker is interrupted and abandoned, and the job fails for good (a `PermanentJobFailure`: running it again takes
+as long), with the reason on the job, `JOB_FAILED` audited and `onFailed` called, so the record is marked failed and the runner takes
+the next job. A handler that does not look at its interrupt cannot commit late: `JobDeadline.check()` runs inside the transaction
+after the handler returns, so a handler that came back after the deadline rolls back. The window between that check and the commit is
+microseconds. What it cannot do is free a thread stuck in a call that cannot be interrupted; that thread and its connection end with
+the call, and the job is already failed.
+
+**D-810 — One folder per organisation under the drop root.** `DropFolderConnector` reads `<root>/<tenant id>/<dropPath>`; the tenant
+is the one the sync job runs under (`TenantContext.require()`), never a field of the request, and the folder is checked like any
+path (a directory, not a link). `dropPath` is relative to it, so another organisation's folder cannot be named, and a refusal names
+only the caller's own id. There is no fallback to the old layout: a fallback is the hole. No migration of the database is needed;
+OPERATIONS has the steps to move existing folders, and the evaluation lab and the end-to-end suite create theirs under the tenant
+folder.
+
+**D-811 — SFTP hosts on private networks stay allowed, for hosts an administrator registered with a pinned key (the owner's
+decision).** Campuses reach their servers on private addresses, so the SFTP host is not checked against internal ranges. The control
+is that only an ADMIN registers a source, the host key must be the pinned one (checked before any credential is offered), the key
+file is chosen by the operator's variable name, and nothing but reads is sent. The risk accepted is in `docs/SECURITY.md` section 1.2:
+an administrator can learn whether a service answers at an internal address and port, and nothing more; the network's egress rules are
+the control for the rest. No code changed.
+
+**D-812 — The PDF limit that works is the decoded size; PDFBox's memory setting is applied and measured.** The direction was
+`MemoryUsageSetting` in mixed mode from one setting, so that a PDF over it fails ingestion. It is applied
+(`ContentLimits.pdfStreamCache`, `lexvay.pdf.max-memory`, a quarter in memory and all of it in total, for ingest and at upload) and it
+bounds what PDFBox writes to its scratch cache. It does not bound a decoded stream: a crafted PDF with an object stream of 1.2 MB that
+expands to 1.2 GB ended in `OutOfMemoryError` on a 512 MB heap with the setting in force, and a 40 MB one loaded with the total at 1 MB,
+because PDFBox decodes object streams, cross-reference streams and fonts into byte arrays. An out-of-memory error ends the JVM
+(`-XX:+ExitOnOutOfMemoryError`), which is not a clean failure. So the same setting also drives `ContentLimits.requireBoundedPdfStreams`,
+which inflates every Flate stream that is not an image into nothing, counting, before PDFBox sees the file: a quarter of the setting
+for one stream, the whole for all, refused as a `ContentLimitException` (400 at upload, a permanent failure at ingest, recorded). It does
+not cover a stream whose first filter is not Flate; that and an engine-level answer (a separate process with a memory limit, or a PDFBox
+with a decode limit) are the remaining risk, in SECURITY.md. This is a different design from the one asked for, reported here and in the
+pull request for the orchestrator to accept or replace.
+
+**D-813 — A drop path is looked at again after the read; the out-and-back swap is accepted.** Java cannot open a file relative to an open
+directory. After the bytes are read, `DropFolderConnector.requireUnchanged` checks that the path is still its own real path (so no link
+is on it now) and that the file has the device and inode it had; a swapped directory or replaced file is refused. A swap that is undone
+before the look is not seen, needs write access to the folder (the institution's) and a file whose SHA-256 the manifest names; accepted
+as Low in SECURITY.md.
+
+**D-814 — Long loops look at the deadline.** `JobDeadline.check()` is called between pieces of an SFTP read and before a handler's
+transaction ends. Other handlers do their work in the database and in single calls that the interrupt reaches; a handler that adds a
+long loop calls it too. A thread that is not running a job has no deadline.
+
+**D-815 — What is left.** The SEC-4 list is closed except for: a PDF stream whose first filter is not Flate, and a bomb that needs an
+engine-level limit (D-812); a job stuck in a call that cannot be interrupted keeps its thread and connection until it returns (D-809);
+and an out-and-back swap of a directory in a drop folder (D-813). Each is in `docs/SECURITY.md` with its severity.
+
+**D-816 — A control that cannot be loaded must not fail open silently: the pinning is probed at start, and fetching is refused without it.**
+The resolver of D-808 is loaded by the JVM only when the application's classes are on the system class path: the extracted jar (the
+image), Maven and the tests have it, and a Spring Boot executable jar run directly does not (its classes live under `BOOT-INF` in a
+nested loader). Every way of running the application in this repository that used `java -jar` on the executable jar (the
+end-to-end, evaluation and smoke stacks) had the pinning silently off. The checks looked at: reading `java.net.spi` configuration
+(the JVM does not say which provider it chose); checking the class loader of the application (it says nothing of the JVM's
+resolver); and asking the resolver. The last is the only one that tests the thing itself: `PinnedResolverProvider` answers one
+reserved name that no DNS knows (`dns-pinning-probe.lexvay.invalid`, address 192.0.2.1) and `DnsPinning` resolves it once when
+the application starts. If the answer is not the provider's, then `JdkHttpFetcher.fetch` refuses before it does anything, with
+"DNS pinning is not active; run from the extracted layers (java -Djarmode=tools -jar app.jar extract, then java -jar the extracted
+app.jar)", which a check of a rule source records as its reason; `RuleSourceScheduler` does not start when monitoring is enabled;
+and the full health report on the management port shows `dnsPinning` DOWN with that reason. It is not in the readiness group: the
+application still serves people, and only fetching is refused. The application logs `DNS pinning is active` (INFO) or the error.
+Every stack script now runs the backend the way the image does: `stack_package_backend` extracts the packaged jar with
+`java -Djarmode=tools -jar ... extract --destination backend/target/extracted-<stack>-<slot> --application-filename app.jar` and runs
+that `app.jar`, and `scripts/e2e.sh` fails the run unless the backend log says pinning is active. `make dev`, `make seed` and
+the tests run through Maven's class path, which has it. `scripts/lib/stack-jar-test.sh` (`make test-scripts`) holds the scripts to
+this.
+
+# LAW-7 — A cited law that stops being in force reopens the signed determinations that cite it (D-816 to D-823)
+
+Work item LAW-7 in `docs/PANEL-2026-11-28.md`, adjusted by the orchestrator's decisions of the same day. Folded into `DECISIONS.md` by
+the orchestrator when the item merges. Migration V040.
+
+**D-816 — Reopening goes through `ChangeService`, as AC-2d does, with a new kind `RULE_STATUS`.** `recordStatus` appended a status row
+and nothing else, so a rule recorded as REPEALED, WITHDRAWN or SUPERSEDED, or whose end date had passed, left the register saying
+"Determined to meet". `ChangeService.onRuleStatusRecorded` (called by `RuleVersionService.recordStatus` in its transaction) and
+`ChangeService.onRuleExpiryChecked` (the nightly job, D-819) share one private method and one statement, `REOPEN_OUT_OF_FORCE`: a
+data-modifying CTE that finds the SIGNED determinations whose rule version is out of force and reopens them, as
+`REOPEN_CITING_WITHDRAWN` does (`UPDATE ... RETURNING`, the outer select reports what it saw before the update). It then makes **one
+event per rule version and cause**, audits `DETERMINATION_REOPENED` for each determination (with the event id and the reason "Law cited
+is no longer in force: <label>, <status> on <date>") and `CHANGE_EVENT_CREATED` with `kind=RULE_STATUS`, `oldId` and `newId` (both the
+version), `ruleStatus`, `ruleStatusOn`, `ruleVersionStatusId`, `reopenedDeterminations` and `staleMappings` (0: nothing is marked stale,
+the re-run assesses afresh, as for a withdrawal). The actor is the person who recorded the status, or the system for the nightly job.
+A version no signed determination cites has nothing reopened and **no event**, as in D-689. The status row, the event and every audit
+entry carry the transaction's timestamp (`RuleStatusReopensTest` checks it), which is the evidence that it is one transaction. Nothing
+parallel to the existing reopening was written; the three older methods are untouched. A determination that is no longer SIGNED is
+never found, so a second status row for a version does not reopen what a first one already did, and a signature made later on the same
+version is a new determination and a new cause.
+
+**D-817 — "Out of force" is the negation of what the selection asks, defined once.** Out of force on a day means the version's current
+status (its newest status row, or its creation values while it has none, `rule_version_current`) is not IN_FORCE or
+FINAL_NOT_EFFECTIVE, or its current `effective_to` is on or before that day (the end is exclusive, D-556). `RuleVersionRepository` now
+names the pieces: `FINAL_STATUS`, `NOT_ENDED` (a final status that has not ended) and `OUT_OF_FORCE = NOT (NOT_ENDED)`. The selection of
+the rule in force (`IN_FORCE`, D-556) is built from `NOT_ENDED` plus approval and `effective_from`, and the reopening statement from
+`OUT_OF_FORCE`, so the two cannot drift apart; a version never selected for a day is, by the same text, one a determination on it
+cannot stand on. `LegalPosition.outOfForce(day)` is the Java form (`!status.approvable() || effectiveTo <= day`), used only to decide
+whether recording a position needs to ask the database anything. `OutOfForceParityTest` runs every status against an end date before, on
+and after the day and none, through both forms, and they agree. Rejected: a second hand-written predicate in `ChangeService` (what the
+item forbids), and always asking the database (D-820).
+
+**D-818 — The cause, its date and its row.** V040 adds to `change_event`: `rule_status` (PROPOSED, SUPERSEDED, REPEALED, WITHDRAWN,
+UNKNOWN or EXPIRED), `rule_status_on` (date) and `rule_version_status_id` (a foreign key to the status row the event rests on), widens
+the kind CHECK, and adds two CHECKs: `rule_status` is set exactly for RULE_STATUS, and `rule_status_on` goes with it and the row only
+with it. The word is the recorded status when it is not a final one; EXPIRED when the status is final and the end date has passed. The
+date is the end date when it is not in the future, else the day the cause was found (a REPEALED status with a future end date is out of
+force today, the conservative reading of "when unsure", rule 4; the register says "Repealed on" the day it was recorded). The status
+row is the version's newest at that moment, null when the version's own creation values carry the end date (no correction was ever
+recorded); the event is not told apart by the row, only described by it. `old_id` and `new_id` are both the rule version, as both are the
+program's for a withdrawal (V036). No index is added: the event is read by its primary key and the status row by it. The table stays
+append-only (V003). The migration is V040 (V036 is AC-2d's, V037 is LAW-1/2's (#88), V038 is PRIV-1's (#89) and V039 is SEC-5's (#90); the number was checked against
+`origin/main` and the open pull requests again before the push).
+
+**D-819 — The nightly job `CHECK_RULE_EXPIRY`.** `RuleExpiryScheduler` (cron `0 30 0 * * *`, UTC, `LEXVAY_RULE_EXPIRY_CRON`; on unless
+`LEXVAY_RULE_EXPIRY_ENABLED=false`, because it touches only this database; the tests, `make seed` and `make eval` turn it off) queues
+one job per tenant through `RuleExpiryRepository.ENQUEUE`: the job's `entity_id` is the tenant, and a tenant with a job queued or
+running is skipped, so several instances may run it. Finding the tenants needs one read across them. After SEC-5 (D-794, D-795) no policy may honour a session setting, so V040
+adds the function `worker_enqueue_rule_expiry()` in SEC-5's style (SECURITY DEFINER, owned by the NOLOGIN role `lexvay_definer`,
+`search_path` pinned, EXECUTE for the service's role only): it reads only the tenants' ids, inserts the jobs and answers with a count. The
+definer role gets one read policy on `tenant` (`definer_read`, for that role only). V040 creates no flag policy;
+`Rule7_SessionFlagsOpenNothingTest` lists the function, and `Rule7_RuleStatusIsolationTest` shows the flag opens no tenant row. `CheckRuleExpiryHandler` runs in the tenant's transaction and
+calls `ChangeService.onRuleExpiryChecked(LocalDate.now(clock))`; the injected `Clock` is the only source of the day, and
+`RuleExpiryJobTest` fixes it with `MutableClock`. The job is **idempotent without a record of its own**: a reopened determination is no
+longer SIGNED, so a second run finds nothing, makes no event and audits nothing (tested with the clock moved on and the job run twice).
+It uses the whole predicate of D-817, not only the end date, so it is also the backstop for a status that is not final recorded before
+this item existed, or by a signature that committed after the status did: the event then says the status (REPEALED), not EXPIRED.
+Interpretation to report: the item names the end date; the whole predicate is the same rule and one statement, and it costs nothing more.
+Day boundary: "today" is a UTC date (as in D-556), and 00:30 UTC is after it changes, so a rule that ends today is out of force when the
+job runs.
+
+**D-820 — What recording a status costs.** A position that keeps the version in force asks the database nothing more than before:
+`recordStatus` is the same statements, whoever cites the version (`RuleStatusReopensTest.recordingAStatusCostsNoStatement...`). A
+position that puts it out of force costs exactly one statement when no signed determination cites it (the `REOPEN_OUT_OF_FORCE` with an
+empty answer; no event, no audit entry). Interpretation to report: the item says the count is "unchanged when nothing is cited"; an
+out-of-force status has to look at the determinations once, and folding that look into the status insert would put a reopening in the
+rule version repository, a second place that reopens, so the count is unchanged for every position that keeps the rule in force and one
+more for one that does not. Citing determinations add the event insert and the audit entries, never a statement per determination.
+
+**D-821 — Re-running a RULE_STATUS event assesses again as of today.** As for a pathway change or a withdrawal (D-668, D-691): `POST
+/change-events/{id}/rerun` starts an assessment through `AssessmentService.start(program, null)`, so the selection of the rule in force
+on today's date applies: it picks the version that replaced the one that ended (a SUPERSEDED version with an IN_FORCE successor) or
+refuses with 409 "No rule in force on <date> ..." and the event stays OPEN and nothing is started. Success closes the event and audits
+`CHANGE_RERUN_REQUESTED` with `kind=RULE_STATUS`. An event belongs to a rule version, so to every program whose determination it
+reopened: each is assessed (`ChangeEventRepository.programsOf`, one statement), all or none in the one transaction, and the job returned
+is the first program's, the one the Changes screen waits for; the others run on the job table. The old determination is never changed but
+for its status (rule 6); the new assessment is signed again by a signer, naming the versions then. No `RERUN_CHANGE` job is involved.
+The event's reopened determinations are found by their `DETERMINATION_REOPENED` entries that carry its id, as for a pathway event, and
+`AFFECTS_PROGRAM` treats it like a new rule version (the license type and jurisdictions of the program), so the work queue's open
+changes and the program's open changes include it.
+
+**D-822 — The register says why, and the lab measures it.** `RegisterRow` and `DeterminationLists.Entry` carry
+`ruleNoLongerInForce { status, on }`, set when the latest reopening of the determination was by a RULE_STATUS event, from one lateral
+subquery per statement (`DeterminationRepository.reopenedByRuleStatus`: the determination's single `DETERMINATION_REOPENED` entry, served
+by `audit_log_entity_idx`, joined to the event by primary key; for a row that is not reopened the key is null and nothing is read). The
+register screen shows "Law cited is no longer in force: Repealed on 28 Nov 2026" as quiet meta under a reopened row (the "Reopened"
+label is the mark; the words are the line) and in the "No determination made" list beside "reopened <date> after a change". The signed
+record stays exactly as signed; the register moves the state out of "Determined to meet" because the determination is no longer SIGNED,
+as for every other reopening. The sentence is worded once in the backend (`RuleNoLongerInForce.sentence()`, dates as ISO) for the places that print it: the register
+CSV has a last column "Reopened because" (empty for a row not reopened by a rule), the evidence report has a header row "Reopened because"
+under its Status when it is made for a reopened determination (`DeterminationRepository.ruleNoLongerInForce`, read only for a reopened one), and
+`POST /reports/check` carries `ruleNoLongerInForce` on its match, which the dialog shows as a line; the screens word the date their own way
+(`lawNoLongerInForce` in `core/labels.ts`). EV-3 gains the scenario
+`rule-repealed-after-signing` and two steps: `sign` (the lab's reviewer decides every finding of the state, a signer signs "meets") and
+`repeal` (a reviewer records the signed rule as repealed, then the register is read through `RegisterService.lists`). If the register
+still lists the state as determined to meet, the scenario is scored on the answers that signature rests on, and its two
+`NOT_APPLICABLE` labels become severe false assurance; with the register right, no assessment can be made ("No rule in force") and
+nothing is answered. `SafeguardsKeyTest` checks both, and a mutation test replaces the change service in `RuleVersionService` with one
+that reopens nothing: severe false assurance 2 / 19, the run fails. The key now has nine scenarios and 19 labels.
+
+**D-823 — Frontend, audit, Rule 9, and what is not done.** `change-kind.ts` has `RULE_STATUS: { label: 'Rule status', action: 'Re-run
+assessment' }`; the Changes sentence reads "Colorado rules are no longer in force: repealed on 1 Dec 2026", its details "Now: Repealed on
+...", the audit "<actor> recorded that a rule is no longer in force, reopening n signed determinations" and "re-ran the assessment for a
+rule that is no longer in force", the job "a check for rules no longer in force", the work queue "Rules no longer in force". New code
+imports nothing from `primeng`; the register's existing markup is unchanged apart from two quiet lines. Rule 9: no endpoint is added, so
+`Rule9_AuditCoverageTest` keeps its list; its entry for `POST /rule-versions/{id}/status` now points to the test that asserts the new
+`CHANGE_EVENT_CREATED` and `DETERMINATION_REOPENED` entries, and the nightly job's entries (actor System) are asserted in
+`RuleExpiryJobTest`. Rule 7: `Rule7_RuleStatusIsolationTest` (another tenant or none sees and writes nothing, the event is append-only
+but for its status, the check of one tenant reaches no other tenant's determination). Not done: the register's row for a determination reopened by a different
+change shows no cause (only this item's is derived).
