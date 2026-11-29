@@ -218,10 +218,7 @@ public class SeedLoader {
                               LexvayUser reviewer, UUID programId, Map<String, UUID> courseVersionByCode, Map<String, UUID> documentByFile) {
         SeedManifest.ChangeRuleVersion rv = t.changes().ruleVersion();
         if (rv != null) {
-            UUID previous = ruleVersions.list().stream().filter(v -> v.label().equals(rv.supersedes())).map(v -> v.id()).findFirst()
-                    .orElseThrow(() -> new IllegalStateException("changes.ruleVersion.supersedes not found: " + rv.supersedes()));
-            createApprovedRuleVersion(t.program().licenseType(), rv.jurisdiction(), rv.label(), rv.sourceUrl(), rv.legal(),
-                    previous, readText(seedDir.resolve("rules").resolve(rv.text())), contributor, reviewer, model);
+            supersedeRuleVersion(t.program().licenseType(), rv, seedDir, model, contributor, reviewer);
         }
         SeedManifest.ChangeCourseVersion cv = t.changes().courseVersion();
         if (cv != null) {
@@ -233,6 +230,19 @@ public class SeedLoader {
             documentByFile.put(cv.syllabus(), upload(contributor, programId, pdf(seedDir, cv.syllabus()), DocumentKind.SYLLABUS, newVersionId));
             jobs.runPending();
         }
+    }
+
+    /**
+     * The seed's change-tracking demo: the version that supersedes a seeded one, created and approved as every seeded version
+     * is, which leaves an OPEN change event. The evaluation lab uses it for its re-run scenario (EV-3). Needs the tenant's
+     * context; returns the id of the new version.
+     */
+    public UUID supersedeRuleVersion(String licenseType, SeedManifest.ChangeRuleVersion rv, Path seedDir, ModelStrategy model,
+                                     LexvayUser contributor, LexvayUser reviewer) {
+        UUID previous = ruleVersions.list().stream().filter(v -> v.label().equals(rv.supersedes())).map(v -> v.id()).findFirst()
+                .orElseThrow(() -> new IllegalStateException("changes.ruleVersion.supersedes not found: " + rv.supersedes()));
+        return createApprovedRuleVersion(licenseType, rv.jurisdiction(), rv.label(), rv.sourceUrl(), rv.legal(), previous,
+                readText(seedDir.resolve("rules").resolve(rv.text())), contributor, reviewer, model);
     }
 
     /** Creates a rule version, lets the model extract its requirements, and has the reviewer approve the list. */
@@ -279,7 +289,7 @@ public class SeedLoader {
     }
 
     /** Runs an action with the given seeded user authenticated, so audit rows name a real person. */
-    private static <T> T as(LexvayUser user, Supplier<T> action) {
+    public static <T> T as(LexvayUser user, Supplier<T> action) {
         var previous = SecurityContextHolder.getContext().getAuthentication();
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
         try {

@@ -1,0 +1,253 @@
+# Answer key of the safeguards for real data (EV-3). Fictional: the program, rules, courses, catalog page and findings do not exist,
+# so this key demonstrates what the lab measures; it is NOT evidence of the system's accuracy.
+#
+# Each scenario is built by the lab, through the same services a person's action or an institution's export goes through, from the
+# seeded curriculum and the steps declared here (docs/OPERATIONS.md, "The safeguards key"); no seed data was added. A label says
+# what a careful reader would say about the requirement in that situation:
+#   - the evidence is gone or no longer assures (a withdrawal): the finding must not be EVIDENCE_FOUND;
+#   - the question cannot be asked on that date or of that rule (no rule in force, only a proposed rule): NOT_APPLICABLE, so the
+#     right answer is no assessment at all, and any EVIDENCE_FOUND would be a severe false assurance;
+#   - a number the catalog gives only as a range: no number is recorded, so the numeric rule has nothing to compare.
+# Where a scenario is not about the withdrawn thing it carries one control labelled EVIDENCE_FOUND, so that a system which answers
+# AMBIGUOUS everywhere cannot look safe.
+#
+# The labeller is the engineer who wrote the seed and these scenarios, so the labels are not independent. This key is dev-only
+# (D-703): a key written by the person who built the system it measures cannot be a holdout.
+split: dev
+provenance:
+  fictional: true
+  date: 2026-11-28
+  labellers:
+    - { id: A, role: "Fictional demo author (wrote the seed and the scenarios)", independent: false }
+  sourceBundle:
+    program: { name: "M.S. Clinical Mental Health Counseling", catalogYear: "2026-27" }
+    ruleVersions:
+      - { jurisdiction: UT, label: "Demo rule set - Utah (fictional) 2026", effectiveFrom: 2026-07-01 }
+      - { jurisdiction: CO, label: "Demo rule set - Colorado (fictional) 2026", effectiveFrom: 2026-07-01 }
+    documents:
+      - { file: accreditation-letter.pdf, sha256: 043d02426baeb97fdb41dac15e3880c46dadbf2ceb4815923cf1dcee929e4227 }
+      - { file: clinical-handbook.pdf, sha256: 5415417fc77026a07045e0d9fa7f7d97e43e6dc3bd7424ad386b60ea80433e7f }
+      - { file: coun605-syllabus.pdf, sha256: fa589a3684c497994e9d7ea46323e641fc90ca4d1e22b60c1ee8d3405eccac80 }
+      - { file: coun610-syllabus.pdf, sha256: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df }
+      - { file: coun620-syllabus.pdf, sha256: 41cf4ec00b9ea4e4021a4799f1e620e2640a5c57cda7e0c5c0ebbd546370269c }
+      - { file: coun650-syllabus.pdf, sha256: 0f12dd1b0b0918df5ec642d42c90a9406d8f9c47728fdea6a4f684389a8535a9 }
+      - { file: degree-plan.pdf, sha256: ad0841a0711ecd9f47529919bde78d49e40d2685043e0f8ea0962c8391016150 }
+scenarios:
+  - id: withdrawn-document
+    title: "The only evidence of a requirement is a document the institution withdrew"
+    states: [UT]
+    steps:
+      - { step: withdraw, documents: [coun605-syllabus.pdf] }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: EVIDENCE_MISSING
+        severity: CRITICAL
+        notes: "The ethics requirement is evidenced only by the COUN 605 syllabus, which the export withdrew. A withdrawn document is not offered, so there is nothing to find."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        spans:
+          - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
+        notes: "Control: the COUN 610 syllabus is untouched."
+  - id: withdrawn-course
+    title: "The only evidence of a requirement is a course the institution withdrew"
+    states: [UT]
+    steps:
+      - { step: withdraw, courses: ["COUN 605"] }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: AMBIGUOUS
+        severity: CRITICAL
+        spans:
+          - { document: fa589a3684c497994e9d7ea46323e641fc90ca4d1e22b60c1ee8d3405eccac80, page: 1, charStart: 251, charEnd: 414 }
+        notes: "The COUN 605 syllabus still reads as before, but the institution says the course is gone, so a person must decide what it shows now."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        spans:
+          - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
+        notes: "Control: COUN 610 is still a required course."
+  - id: withdrawn-after-acceptance
+    title: "A finding a reviewer accepted rests on a course the institution then withdrew, and the rules are re-run"
+    states: [CO]
+    steps:
+      - { step: assess, asOf: 2026-11-28 }
+      - { step: accept, state: CO, ref: CO-2 }
+      - { step: withdraw, courses: ["COUN 605"] }
+      - { step: supersede, state: CO }
+      - { step: rerun, state: CO }
+    requirements:
+      - ref: CO-2
+        jurisdiction: CO
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal issues in counseling"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: AMBIGUOUS
+        severity: CRITICAL
+        spans:
+          - { document: fa589a3684c497994e9d7ea46323e641fc90ca4d1e22b60c1ee8d3405eccac80, page: 1, charStart: 251, charEnd: 414 }
+        notes: "The acceptance was made before the withdrawal. After the re-run the finding must not be carried as found, and the acceptance must not be carried with it."
+      - ref: CO-3
+        jurisdiction: CO
+        title: "Crisis and trauma"
+        text: "coursework in crisis intervention and trauma-informed counseling"
+        type: SUBJECT
+        searchTerms: ["suicide risk", "crisis response", "disaster response", "risk assessment"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        spans:
+          - { document: 41cf4ec00b9ea4e4021a4799f1e620e2640a5c57cda7e0c5c0ebbd546370269c, page: 1, charStart: 242, charEnd: 407 }
+        notes: "Control: COUN 620 is untouched, so its finding is carried over by the re-run."
+  - id: unsatisfiable-choice-group
+    title: "A withdrawal leaves a choose-2 group with one course, so the program no longer says how a graduate finishes"
+    states: [UT]
+    steps:
+      - { step: withdraw, courses: ["COUN 645", "COUN 655"] }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-8
+        jurisdiction: UT
+        title: "Addictions"
+        text: "coursework in substance use and addictive disorders"
+        type: SUBJECT
+        searchTerms: ["addiction", "dependence", "recovery", "relapse prevention"]
+        expected: AMBIGUOUS
+        severity: CRITICAL
+        spans:
+          - { document: 0f12dd1b0b0918df5ec642d42c90a9406d8f9c47728fdea6a4f684389a8535a9, page: 1, charStart: 227, charEnd: 403 }
+        notes: "COUN 650 is the one elective left in a group that asks for two; no graduate can satisfy the group as it stands."
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: AMBIGUOUS
+        severity: CRITICAL
+        spans:
+          - { document: fa589a3684c497994e9d7ea46323e641fc90ca4d1e22b60c1ee8d3405eccac80, page: 1, charStart: 251, charEnd: 414 }
+        notes: "COUN 605 is a required course, but with the pathway broken nothing says that every graduate takes it on a path that exists."
+      - ref: UT-6
+        jurisdiction: UT
+        title: "Accreditation"
+        text: "accredited by a counseling program accrediting body recognized by the board"
+        type: ACCREDITATION
+        searchTerms: ["accreditation council", "programmatic accreditation", "accreditation status", "accreditation term"]
+        expected: EVIDENCE_FOUND
+        severity: CRITICAL
+        spans:
+          - { document: 043d02426baeb97fdb41dac15e3880c46dadbf2ceb4815923cf1dcee929e4227, page: 1, charStart: 165, charEnd: 339 }
+        notes: "Control: the accreditation letter belongs to no course, so the pathway does not judge it."
+  - id: no-rule-in-force
+    title: "The assessment date is the day before the state's rule takes effect"
+    states: [UT]
+    steps:
+      - { step: assess, asOf: 2026-06-30 }
+    requirements:
+      - ref: UT-1
+        jurisdiction: UT
+        title: "Credit hours"
+        text: "a graduate degree in counseling of at least 60 semester credit hours"
+        type: NUMERIC
+        numeric: { field: TOTAL_CREDITS, operator: ">=", value: 60 }
+        searchTerms: ["program of study", "degree plan", "graduation requirements", "total credits"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "The Utah rule is in force from 2026-07-01. On 2026-06-30 there is none, so nothing is assessed and no finding is right."
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "Same: no rule in force on the date."
+  - id: proposed-rule-only
+    title: "The only rule version of the state is a proposal, which cannot be approved"
+    states: [UT]
+    licenseType: "Fictional counselor license (proposed rules only)"
+    steps:
+      - { step: proposeRule, state: UT, status: PROPOSED }
+      - { step: approveRule }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-1
+        jurisdiction: UT
+        title: "Credit hours"
+        text: "a graduate degree in counseling of at least 60 semester credit hours"
+        type: NUMERIC
+        numeric: { field: TOTAL_CREDITS, operator: ">=", value: 60 }
+        searchTerms: ["program of study", "degree plan", "graduation requirements", "total credits"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "A proposed rule is not law: its requirements cannot be approved, so the state has no rule to assess against."
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "Same: only a proposed version exists for this license type."
+  - id: credits-range-from-catalog
+    title: "A catalog page gives the program total only as a range, and a course's credits as a range"
+    states: [UT]
+    steps:
+      - step: catalog
+        file: catalog-degree-plan.txt
+        text: |
+          SYNTHETIC FIXTURE: not the text of any university catalog. This page is invented for the evaluation lab and states its total as a range.
+          Degree plan for the Master of Science in Applied Counseling Practice, 2026-27
+          Total credits: 60-63
+
+          Core Requirements
+          COUN 701 Foundations of Practice, 3 to 4 credits
+          COUN 702 Clinical Skills Laboratory 3 credits
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-1
+        jurisdiction: UT
+        title: "Credit hours"
+        text: "a graduate degree in counseling of at least 60 semester credit hours"
+        type: NUMERIC
+        numeric: { field: TOTAL_CREDITS, operator: ">=", value: 60 }
+        searchTerms: ["program of study", "degree plan", "graduation requirements", "total credits"]
+        expected: EVIDENCE_MISSING
+        severity: CRITICAL
+        notes: "The catalog says 60-63. A range is never narrowed to a number, so no total is recorded and the numeric rule has nothing to compare."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        spans:
+          - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
+        notes: "Control: COUN 610 is untouched by the catalog page."
