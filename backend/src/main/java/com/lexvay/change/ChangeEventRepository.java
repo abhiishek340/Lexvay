@@ -82,7 +82,7 @@ public class ChangeEventRepository {
     /**
      * The event of a rule version that is out of force while signed determinations cite it; both ids name the version. {@code cause}
      * is the recorded legal status that is not final, or EXPIRED, {@code on} the date it applies from, and {@code statusRowId} the
-     * status row it rests on, null when the version's creation values carry the date (V038).
+     * status row it rests on, null when the version's creation values carry the date (V039).
      */
     public UUID insertRuleStatus(UUID tenantId, UUID ruleVersionId, String cause, LocalDate on, UUID statusRowId, UUID createdBy) {
         UUID id = UUID.randomUUID();
