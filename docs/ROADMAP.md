@@ -931,6 +931,47 @@ Each is a place where the system could give false assurance, and the lab must pr
 6. **Docs:** OPERATIONS covers "The safeguards key". Decisions go in `docs/decisions/EV-3.md`, progress in
    `docs/progress/EV-3.md`.
 
+### SEC-4 — Security pass over the real-data surfaces (backend; slot 6; Sonnet 5.5; migration only if a finding needs one; D-708 to D-715)
+RG-2, RG-3, AC-2, AC-2b, AC-2c and AC-3 added new ways for outside bytes to enter Lexvay:
+- drop folders and SFTP;
+- export manifests and their files;
+- fetched rule pages;
+- catalog HTML and PDFs;
+- a source-registry import.
+Each was built with care, but none had a dedicated adversarial review. This item is that review, with a fix and a
+test for every concrete finding. It adds no new features.
+1. **Threat-model each entry point** in `docs/SECURITY.md` (create the section if absent): who can reach it, what the
+   attacker controls, what it can touch, and the control that stops it. At minimum check the following.
+   - **Paths:** manifest file paths and drop-folder names, including `..`, absolute paths, symlinks and hard links out
+     of the drop root, Unicode normalisation and case tricks on macOS and Linux, and names that collide after
+     normalisation. SFTP remote paths are checked the same way.
+   - **Size and shape:**
+     - manifest JSON depth and size, file count, and per-file and total bytes;
+     - PDF page count and image bombs, for the text extractor;
+     - HTML entity expansion and nesting depth, for the catalog and source profiles;
+     - YAML or JSON aliases, if any parser allows them;
+     - zip or archive input, if any path accepts it.
+     Every limit is explicit, configured in one place (`ContentLimits` if it fits), and refused with a 4xx or a
+     recorded sync failure, never an OOM.
+   - **Parsers:** no XXE or external entities, no network resolution in any XML, HTML or PDF parser, and no script
+     execution.
+   - **SFTP:** strict host-key checking with no TOFU fallback, the key reference resolved only from
+     `LEXVAY_ACADEMIC_KEY_*`, never a path the API caller chooses, connect and read timeouts, a read-only session,
+     and no command execution.
+   - **Rule fetching:** redirects re-checked against `allowed_hosts` and prefixes on every hop (RG-2), the SSRF guard
+     applied after DNS resolution and on redirects, response size caps, and decompression bombs (`Content-Encoding`).
+   - **Import and decision endpoints:** authorisation per role, tenant isolation (RLS) on every new table, mass
+     assignment (no field the caller should not set), and audit coverage.
+   - **Output:** quoted catalog and rule text rendered in the UI is escaped everywhere. Check every `innerHTML` or
+     `bypassSecurityTrust` use in the frontend: there should be none.
+2. **Fix every concrete finding** in this PR, each with a test that fails without the fix. Anything that is not a
+   finding but deserves a limit gets one. Anything you cannot fix properly is written up as its own roadmap item, not
+   patched halfway.
+3. While here, add `GET /programs/{id}/proposals` and `GET /programs/{id}/evidence-manifest` to
+   `EndpointLatencyTest`, within the 40 ms p95 budget. They are the only read endpoints missing from it.
+4. **Docs:** the SECURITY.md threat model, decisions in `docs/decisions/SEC-4.md`, and progress in
+   `docs/progress/SEC-4.md`, with a table of findings: entry point, issue, severity, fix and test.
+
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
 a comparison against a strong generic baseline. `make eval` today is a scripted regression against a single golden file.
