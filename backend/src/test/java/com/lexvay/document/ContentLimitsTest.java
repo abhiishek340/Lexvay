@@ -11,11 +11,14 @@ import java.util.List;
 import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.apache.pdfbox.io.RandomAccessStreamCache;
 import org.junit.jupiter.api.Test;
+import org.springframework.util.unit.DataSize;
 
 class ContentLimitsTest {
 
-    final TextExtractor extractor = new TextExtractor(new NoOcrEngine(), 200);
+    static final RandomAccessStreamCache.StreamCacheCreateFunction CACHE = ContentLimits.pdfStreamCache(TextExtractor.DEFAULT_PDF_MEMORY);
+    final TextExtractor extractor = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY);
 
     /** A DOCX-shaped archive whose entries have the given sizes: random bytes first, then zeros. */
     static byte[] archive(long randomBytes, long zeroBytes) {
@@ -102,16 +105,16 @@ class ContentLimitsTest {
         byte[] atCap = TestDocuments.pdf(java.util.Collections.nCopies(500, List.of("Fictional. Prototype data.")));
         byte[] overCap = TestDocuments.pdf(java.util.Collections.nCopies(501, List.of("Fictional. Prototype data.")));
 
-        assertThatCode(() -> ContentLimits.requirePdfPages(atCap)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> ContentLimits.requirePdfPages(overCap))
+        assertThatCode(() -> ContentLimits.requirePdfPages(atCap, CACHE)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> ContentLimits.requirePdfPages(overCap, CACHE))
                 .isInstanceOf(ContentLimits.ContentLimitException.class)
                 .hasMessage("PDF has 501 pages; the limit is 500");
     }
 
     @Test
     void aPdfTheUploadCheckCannotReadIsLeftToIngest() {
-        assertThatCode(() -> ContentLimits.requirePdfPages(TestDocuments.corruptPdf())).doesNotThrowAnyException();
-        assertThatCode(() -> ContentLimits.requirePdfPages("%PDF-1.7 not really a pdf".getBytes())).doesNotThrowAnyException();
+        assertThatCode(() -> ContentLimits.requirePdfPages(TestDocuments.corruptPdf(), CACHE)).doesNotThrowAnyException();
+        assertThatCode(() -> ContentLimits.requirePdfPages("%PDF-1.7 not really a pdf".getBytes(), CACHE)).doesNotThrowAnyException();
     }
 
     @Test
@@ -126,5 +129,49 @@ class ContentLimitsTest {
     void theExtractorReadsAPdfOfExactlyTheCap() {
         byte[] pdf = TestDocuments.pdf(java.util.Collections.nCopies(500, List.of("Fictional. Prototype data.")));
         assertThat(extractor.extract(FileType.PDF, pdf)).hasSize(500);
+    }
+
+    private static final long MB = 1024 * 1024;
+
+    /** SEC-14: PDFBox decodes an object stream whole, and 1.2 MB of Flate expanded to 1.2 GB and the heap; the decoded size is counted first. */
+    @Test
+    void aStreamThatExpandsBeyondAQuarterOfTheLimitIsRefusedWithoutDecodingIt() {
+        byte[] bomb = TestDocuments.pdfWithExpandingStreams(false, 400 * MB);
+
+        assertThat(bomb.length).as("a few hundred kilobytes").isLessThan(2 * (int) MB);
+        assertThatThrownBy(() -> ContentLimits.requireBoundedPdfStreams(bomb, DataSize.ofMegabytes(64)))
+                .isInstanceOf(ContentLimits.ContentLimitException.class).hasMessageContaining("expands to more than 16 MB");
+        assertThatThrownBy(() -> extractor.extract(FileType.PDF, bomb))
+                .isInstanceOf(ContentLimits.ContentLimitException.class).hasMessageContaining("expands to more than 64 MB");
+    }
+
+    @Test
+    void streamsThatAreSmallOneByOneButLargeTogetherAreRefused() {
+        byte[] many = TestDocuments.pdfWithExpandingStreams(false, 10 * MB, 10 * MB, 10 * MB, 10 * MB, 10 * MB, 10 * MB, 10 * MB);
+
+        assertThatThrownBy(() -> ContentLimits.requireBoundedPdfStreams(many, DataSize.ofMegabytes(64)))
+                .isInstanceOf(ContentLimits.ContentLimitException.class).hasMessageContaining("together");
+        assertThatCode(() -> ContentLimits.requireBoundedPdfStreams(many, DataSize.ofMegabytes(128))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void anImageIsLeftToTheLimitOnItsDeclaredSizeAndOrdinaryPdfsAreNotAffected() throws IOException {
+        byte[] image = TestDocuments.pdfWithExpandingStreams(true, 40 * MB);
+
+        assertThatCode(() -> ContentLimits.requireBoundedPdfStreams(image, DataSize.ofMegabytes(64))).doesNotThrowAnyException();
+        assertThatCode(() -> ContentLimits.requireBoundedPdfStreams(TestDocuments.pdf(List.of(List.of("Fictional text"))), DataSize.ofMegabytes(64)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> ContentLimits.requireBoundedPdfStreams(TestDocuments.scannedPdf(List.of(List.of("scan")), 150), DataSize.ofMegabytes(64)))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> ContentLimits.requireBoundedPdfStreams(TestDocuments.corruptPdf(), DataSize.ofMegabytes(64))).doesNotThrowAnyException();
+    }
+
+    /** The stream cache that PDFBox is given holds at most the setting, in memory and in temporary files together. */
+    @Test
+    void theStreamCacheOfAPdfFailsPastItsLimit() throws IOException {
+        try (var cache = ContentLimits.pdfStreamCache(DataSize.ofMegabytes(1)).create(); var buffer = cache.createBuffer()) {
+            buffer.write(new byte[(int) MB / 2]);
+            assertThatThrownBy(() -> buffer.write(new byte[2 * (int) MB])).isInstanceOf(IOException.class);
+        }
     }
 }

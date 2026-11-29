@@ -19,7 +19,7 @@ public final class CatalogFixtures {
 
     public static final String SYNTHETIC = "SYNTHETIC FIXTURE: not the text of any university catalog";
 
-    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200);
+    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY);
 
     private CatalogFixtures() {
     }

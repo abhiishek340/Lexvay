@@ -19,9 +19,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.apache.pdfbox.io.RandomAccessStreamCache;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -67,15 +70,20 @@ public class DocumentService {
     private final FileStore files;
     private final JobRepository jobs;
     private final AuditService audit;
+    private final DataSize pdfMaxMemory;
+    private final RandomAccessStreamCache.StreamCacheCreateFunction pdfStreamCache;
 
     public DocumentService(DocumentRepository documents, ProgramService programs, CourseRepository courses,
-                           FileStore files, JobRepository jobs, AuditService audit) {
+                           FileStore files, JobRepository jobs, AuditService audit,
+                           @Value("${lexvay.pdf.max-memory:256MB}") DataSize pdfMaxMemory) {
         this.documents = documents;
         this.programs = programs;
         this.courses = courses;
         this.files = files;
         this.jobs = jobs;
         this.audit = audit;
+        this.pdfMaxMemory = pdfMaxMemory;
+        this.pdfStreamCache = ContentLimits.pdfStreamCache(pdfMaxMemory);
     }
 
     @Transactional
@@ -101,7 +109,8 @@ public class DocumentService {
         if (type == FileType.DOCX) {
             ContentLimits.requireSafeDocx(bytes);
         } else if (type == FileType.PDF) {
-            ContentLimits.requirePdfPages(bytes);
+            ContentLimits.requireBoundedPdfStreams(bytes, pdfMaxMemory);
+            ContentLimits.requirePdfPages(bytes, pdfStreamCache);
         }
         if (courseVersionId != null) {
             var version = courses.findVersion(courseVersionId)

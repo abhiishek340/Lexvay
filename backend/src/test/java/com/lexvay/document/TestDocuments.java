@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.zip.Deflater;
+import java.util.zip.DeflaterOutputStream;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -106,6 +108,44 @@ public final class TestDocuments {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /**
+     * A PDF of a page and, for each size, one Flate stream that expands to that many bytes of blanks: an object stream, or with
+     * {@code images} an image. A few hundred kilobytes that PDFBox would decode into memory whole.
+     */
+    public static byte[] pdfWithExpandingStreams(boolean images, long... expandedSizes) {
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            out.write("%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n".getBytes(StandardCharsets.ISO_8859_1));
+            out.write("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n".getBytes(StandardCharsets.ISO_8859_1));
+            out.write("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n".getBytes(StandardCharsets.ISO_8859_1));
+            for (int i = 0; i < expandedSizes.length; i++) {
+                byte[] data = flateOfBlanks(expandedSizes[i]);
+                String dictionary = images
+                        ? "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length "
+                        : "<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ";
+                out.write(((4 + i) + " 0 obj\n" + dictionary + data.length + " >>\nstream\n").getBytes(StandardCharsets.ISO_8859_1));
+                out.write(data);
+                out.write("\nendstream\nendobj\n".getBytes(StandardCharsets.ISO_8859_1));
+            }
+            out.write(("trailer\n<< /Root 1 0 R /Size " + (4 + expandedSizes.length) + " >>\n%%EOF\n").getBytes(StandardCharsets.ISO_8859_1));
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static byte[] flateOfBlanks(long size) throws IOException {
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (DeflaterOutputStream deflater = new DeflaterOutputStream(compressed, new Deflater(9))) {
+            deflater.write("5 0 ".getBytes(StandardCharsets.ISO_8859_1));
+            byte[] blanks = new byte[64 * 1024];
+            java.util.Arrays.fill(blanks, (byte) ' ');
+            for (long written = 0; written < size; written += blanks.length) {
+                deflater.write(blanks, 0, (int) Math.min(blanks.length, size - written));
+            }
+        }
+        return compressed.toByteArray();
     }
 
     private static BufferedImage scanImage(List<String> lines, int dpi) {
