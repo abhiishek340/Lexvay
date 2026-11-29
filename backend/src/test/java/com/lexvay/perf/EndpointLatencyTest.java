@@ -72,6 +72,7 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         Fixture fixture = new Fixture(api, json, northfield.programId(), northfield.assessmentId());
         fixture.decideAndSignCurrentJurisdictions();
         addAcademicExports();
+        addCatalogProposals();
         fixture.academicSourceId = UUID.fromString(fixture.read(api.get("/api/v1/academic-sources")).get(0).get("id").asString());
 
         List<Result> seedOnly = measureAll(api, fixture);
@@ -105,6 +106,14 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
         try (Connection connection = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
              Statement statement = connection.createStatement()) {
             PerfSeed.addAcademicExports(statement);
+        }
+    }
+
+    /** Proposals of a catalog reading for the documents of the seeded programs, so that their list is not an empty one. */
+    private static void addCatalogProposals() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(jdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = connection.createStatement()) {
+            PerfSeed.addCatalogProposals(statement);
         }
     }
 

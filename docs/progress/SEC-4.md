@@ -58,4 +58,16 @@ New: `FetchScopeTest`, `BodySizeFilterTest`, `DocumentFileNameTest`; cases in `M
 fix and failed (findings 1, 4, 7 by timeout; 2, 3, 5, 8, 10, 12 by assertion; 6, 9 and 11 need a new type or property, so they
 fail to compile there, which is a failure of another kind).
 
-RESULTS_PLACEHOLDER
+## Results
+
+Run on this machine, 2026-11-28, on the branch merged with `origin/main` at 349b165:
+- `make backend-test`: exit 0, Tests run: 2183, Failures: 0, Errors: 0, Skipped: 0.
+- `make frontend-test`: exit 0, 61 files, 503 tests passed.
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 73 passed, 8 skipped.
+- `cd backend && ./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true -Dtest=EndpointLatencyTest`: exit 0, 1 test, 0
+  failures. `GET /programs/{id}/proposals` (20 proposals for each of the program's documents, 131 KB) p95 9.46 ms on the seed
+  and 4.11 ms with 62 tenants; `GET /programs/{id}/evidence-manifest` p95 10.33 ms and 3.85 ms; one connection each. A first run
+  failed on `/programs/{id}/overview` (p95 68 ms) and the three-request program screen while other test stacks were running on
+  the machine; neither is touched by this item, and the rerun on an idle machine had them at 11.4 ms and below. The latency test
+  seeds the proposals itself now (`PerfSeed.addCatalogProposals`), because without them the new scenario measured an empty list.
+- SEC-4 adds no migration, so no number is taken (V035 is JOB-1 and V036 is AC-2d). It changes no `JobHandler`.
