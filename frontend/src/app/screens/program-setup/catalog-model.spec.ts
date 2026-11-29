@@ -110,7 +110,7 @@ describe('who may read a catalog and decide', () => {
       state: 'READY',
       document: {
         id, filename: id, kind, courseVersionId: null, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount: 1, current: true,
-        createdAt: '', withdrawn: withdrawn ? { exportId: 'e', at: '2026-11-28T00:00:00Z' } : null,
+        createdAt: '', withdrawn: withdrawn ? { exportId: 'e', at: '2026-11-28T00:00:00Z' } : null, origin: null,
       } satisfies ProgramDocument,
     });
     expect(catalogDocuments([doc('a', 'DEGREE_PLAN'), doc('b', 'SYLLABUS'), doc('c', 'HANDBOOK'), doc('d', 'HANDBOOK', true), doc('e', 'ACCREDITATION')])
