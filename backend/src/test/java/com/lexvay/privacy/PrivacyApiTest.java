@@ -121,13 +121,16 @@ class PrivacyApiTest extends AbstractAssessmentTest {
         UUID ca = jdbc.sql("SELECT id FROM jurisdiction WHERE code = 'CA'").query(UUID.class).single();
         UUID syllabus = TenantContext.runAs(t.tenantId(), () -> jdbc.sql("SELECT id FROM document WHERE filename = 'coun605.txt'")
                 .query(UUID.class).single());
-        assertThat(TenantContext.runAs(t.tenantId(), () -> packageSource.quotes(scenario.assessmentId(), ca))).hasSize(1);
+        assertThat(TenantContext.runAs(t.tenantId(), () -> packageSource.quotes(scenario.assessmentId(), ca)))
+                .extracting(PackageSourceRepository.Quote::documentId).contains(syllabus).hasSize(2);
 
         TenantContext.runAs(t.tenantId(), () -> {
             privacy.insertEvent(t.tenantId(), syllabus, PrivacyEventKind.SCREEN_FLAGGED, List.of("ROSTER_HEADING"), null);
             return null;
         });
 
-        assertThat(TenantContext.runAs(t.tenantId(), () -> packageSource.quotes(scenario.assessmentId(), ca))).isEmpty();
+        assertThat(TenantContext.runAs(t.tenantId(), () -> packageSource.quotes(scenario.assessmentId(), ca)))
+                .as("the degree plan's quote stays, the held syllabus's is gone")
+                .extracting(PackageSourceRepository.Quote::filename).containsExactly("degree-plan.txt");
     }
 }
