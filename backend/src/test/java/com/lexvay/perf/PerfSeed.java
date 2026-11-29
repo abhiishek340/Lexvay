@@ -161,6 +161,26 @@ final class PerfSeed {
     }
 
     /**
+     * {@code rows} more withdrawals of documents for {@code tenantId}, the tenant the planner checks run as: an institution that
+     * has exported for years has withdrawn thousands of records. The seeded third of a tenant's records is a handful of rows, so
+     * few that an index on {@code tenant_id} alone reads about as little as the unique key (source, kind, external id) the
+     * withdrawal lookup is built for (AC-2d), and which of the two the planner prefers then follows the physical order the
+     * rows happened to be inserted in (D-840). At this volume a lookup by tenant reads thousands of rows and the unique key
+     * wins whatever that order is; the table is then clustered by tenant, the order that favours the tenant index most, so the
+     * test checks that worst case on every run instead of whichever order the seed insert happened to produce. Synthetic; the
+     * records they name do not exist; inserted as the database superuser.
+     */
+    static void addWithdrawalVolume(Statement admin, UUID tenantId, int rows) throws SQLException {
+        admin.execute("""
+                INSERT INTO academic_tombstone (tenant_id, source_id, kind, external_id, entity_id, export_id)
+                SELECT s.tenant_id, s.id, 'DOCUMENT', 'DOCUMENT-' || g.entity_id, g.entity_id, 'export-synthetic'
+                FROM (SELECT gen_random_uuid() AS entity_id FROM generate_series(1, %d)) g
+                JOIN LATERAL (SELECT x.id, x.tenant_id FROM academic_source x WHERE x.tenant_id = '%s' ORDER BY x.id LIMIT 1) s ON true
+                """.formatted(rows, tenantId));
+        admin.execute("CLUSTER academic_tombstone USING academic_tombstone_tenant_idx");
+    }
+
+    /**
      * Twenty proposals of a catalog reading for every document that belongs to a program, so that the list of a program's
      * proposals is planned on a table the planner may index. Synthetic; inserted as the database superuser, which bypasses
      * row-level security.
