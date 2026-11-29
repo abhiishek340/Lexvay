@@ -24,6 +24,9 @@ assesses the program again. Nothing is reopened for what no accepted mapping cit
 - **View**: `exportId` and `withdrawnRecords` on the change event view; the work queue's open changes include the kind (`AFFECTS_PROGRAM`).
 - **Frontend**: "Withdrawal" in `change-kind.ts`, the sentence "<program>: <codes or file names> withdrawn by export <id>" in `change-row.ts`,
   the model, the work queue's change detail and the two audit sentences.
+- **Every version withdrawn (D-692, a correction to AC-2b)**: one rule, `Withdrawal.SAME_RECORD`, resolves "withdrawn" through `external_ref`, so
+  the older versions of a document are withdrawn with the newest. The passage search, views, `findByCourseVersion`, the pathway members, the
+  re-run's carry-over and the reopening are all built from it; V035 drops `academic_tombstone_entity_idx`.
 - **Docs**: the AC-2b with AC-1b follow-up is removed from `docs/ROADMAP.md`.
 
 ## Tests added or changed
@@ -43,4 +46,3 @@ item does not touch: `people.spec.ts:110` (a PrimeNG menu item "not stable", aft
 ## Deferred
 
 - A screen for the withdrawal on the program and course pages, and a way to reinstate a withdrawn record (AC-2b, D-659 and D-604).
-- A determination that cites an older version of a withdrawn document is not reopened, as the assessment still offers that version (D-689).

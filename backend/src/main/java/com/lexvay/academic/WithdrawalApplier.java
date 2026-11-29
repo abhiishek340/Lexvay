@@ -34,8 +34,8 @@ class WithdrawalApplier {
                 run.report().withdrawn(kind.get(), id);
                 switch (kind.get()) {
                     case PATHWAY_GROUP -> retire(tombstone, run.manifest().exportId());
-                    case COURSE -> run.withdrew(new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, tombstone.entityId(), id));
-                    case DOCUMENT -> run.withdrew(new WithdrawnRecord(WithdrawnRecord.Kind.DOCUMENT, tombstone.entityId(), id));
+                    case COURSE -> run.withdrew(new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, id));
+                    case DOCUMENT -> run.withdrew(new WithdrawnRecord(WithdrawnRecord.Kind.DOCUMENT, id));
                     case PROGRAM -> { }
                 }
             }

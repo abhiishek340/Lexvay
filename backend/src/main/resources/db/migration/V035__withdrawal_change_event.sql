@@ -13,3 +13,8 @@ ALTER TABLE change_event ADD COLUMN withdrawn_ids text[] CHECK (cardinality(with
 ALTER TABLE change_event ADD CONSTRAINT change_event_withdrawal_matches_kind CHECK ((kind = 'WITHDRAWAL') = (export_id IS NOT NULL));
 ALTER TABLE change_event ADD CONSTRAINT change_event_withdrawal_is_whole CHECK (
   (export_id IS NULL) = (academic_sync_id IS NULL) AND (export_id IS NULL) = (withdrawn_ids IS NULL));
+
+-- A withdrawal withdraws every version of the institution's record, not only the row its tombstone names (AC-2d). Reads now
+-- ask "was this withdrawn?" through external_ref (V034's external_ref_entity_idx, by the record's own id) and the tombstone's
+-- unique key (source, kind, external id), so the index on the tombstone's entity serves no read any more.
+DROP INDEX academic_tombstone_entity_idx;

@@ -9,6 +9,7 @@ import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
+import com.lexvay.program.Withdrawal;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -121,14 +122,20 @@ public class ChangeService {
      * Finds the signed determinations whose accepted evidence cites a withdrawn record and reopens them, in one statement. A
      * determination is the signed rule version of one jurisdiction of an assessment, so its mappings are those of that assessment,
      * jurisdiction and rule version; the latest review event of each says whether it was accepted. A mapping cites a withdrawn
-     * document, or a document of a course version of a withdrawn course (the tombstone of a course names the course). The reopening
-     * is the {@code UPDATE ... RETURNING} the other reopenings here make, and the outer select reports which withdrawn records each
+     * document, or a document of a course version of a withdrawn course. The tombstones are this sync's (its source, and the kinds
+     * and ids it wrote); each names one row of the institution's record, and {@link Withdrawal#SAME_RECORD} reaches every row of
+     * it, so a determination that cites an older version of a document is reopened too (D-692). The reopening is the
+     * {@code UPDATE ... RETURNING} the other reopenings here make, and the outer select reports which withdrawn records each
      * reopened determination cited, from the rows it saw before the update.
      */
     private static final String REOPEN_CITING_WITHDRAWN = """
             WITH withdrawn AS (
-                SELECT w.kind, w.entity_id, w.external_id
-                FROM unnest(CAST(:kinds AS text[]), CAST(:entities AS uuid[]), CAST(:externalIds AS text[])) AS w(kind, entity_id, external_id)
+                SELECT wt.kind, wt.external_id, wr.entity_id
+                FROM unnest(CAST(:kinds AS text[]), CAST(:externalIds AS text[])) AS w(kind, external_id)
+                JOIN academic_sync sy ON sy.id = :syncId
+                JOIN academic_tombstone wt ON wt.source_id = sy.source_id AND wt.kind = w.kind AND wt.external_id = w.external_id
+                JOIN external_ref wr""" + " ON " + Withdrawal.SAME_RECORD + """
+
             ), withdrawn_documents AS (
                 SELECT w.external_id, doc.id AS document_id FROM withdrawn w JOIN document doc ON doc.id = w.entity_id WHERE w.kind = 'DOCUMENT'
                 UNION ALL
@@ -165,8 +172,8 @@ public class ChangeService {
             return;
         }
         Map<UUID, List<Citation>> byProgram = jdbc.sql(REOPEN_CITING_WITHDRAWN)
+                .param("syncId", syncId)
                 .param("kinds", withdrawn.stream().map(w -> w.kind().name()).toArray(String[]::new))
-                .param("entities", withdrawn.stream().map(w -> w.entityId().toString()).toArray(String[]::new))
                 .param("externalIds", withdrawn.stream().map(WithdrawnRecord::externalId).toArray(String[]::new))
                 .query((rs, i) -> new Citation(rs.getObject("determination_id", UUID.class), rs.getObject("program_id", UUID.class),
                         rs.getString("external_id")))

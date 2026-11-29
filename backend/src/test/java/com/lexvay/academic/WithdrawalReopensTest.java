@@ -105,6 +105,8 @@ class WithdrawalReopensTest extends AbstractExportedProgramTest {
     @Test
     void aWithdrawnCourseWhoseDocumentIsCitedReopensTheDeterminationToo() {
         UUID program = signedProgram();
+        inTenant(() -> jdbc.sql("INSERT INTO course_version (tenant_id, course_id, catalog_year, required) VALUES (:tenant, :course, '2027-28', true)")
+                .param("tenant", t.tenantId()).param("course", idOf("course", "code", "COUN 650")).update());
 
         withdraw("C2");
 
@@ -112,6 +114,44 @@ class WithdrawalReopensTest extends AbstractExportedProgramTest {
         assertThat(withdrawalEvents()).hasSize(1);
         assertThat(withdrawalEvents().get(0).get("withdrawnRecords").asString()).isEqualTo("COUN 650");
         assertThat(withdrawnIds(UUID.fromString(withdrawalEvents().get(0).get("id").asString()))).containsExactly("C2");
+    }
+
+    /** The institution gives COUN 650's syllabus a second version, which says nothing relevant; the first version stays beside it. */
+    private void bringInANewerVersionOfTheSyllabusOfCoun650() {
+        export.clear().exportId("export-v2").generatedAt("2026-12-01T01:00:00Z").mode("DELTA")
+                .document("D2", 2, "docs/coun650-v2.txt", "SYLLABUS", "course", "C2", "Fictional revised syllabus for COUN 650 about scheduling only.").write();
+        assertThat(sync(sourceId).get("status").asString()).isEqualTo("COMPLETED");
+        assertThat(count("external_ref", "external_id = 'D2'")).as("two rows of the one record").isEqualTo(2);
+    }
+
+    @Test
+    void aWithdrawalWithdrawsEveryVersionSoADeterminationCitingAnOlderOneIsReopened() {
+        UUID program = signedProgram();
+        bringInANewerVersionOfTheSyllabusOfCoun650();
+
+        withdraw("D2");
+
+        assertThat(count("academic_tombstone", "external_id = 'D2'")).as("the tombstone names the newest row only").isEqualTo(1);
+        assertThat(statusOfDeterminations(program)).isEqualTo("REOPENED");
+        assertThat(withdrawalEvents()).hasSize(1);
+        assertThat(withdrawnIds(UUID.fromString(withdrawalEvents().get(0).get("id").asString()))).containsExactly("D2");
+    }
+
+    @Test
+    void anOlderVersionOfAWithdrawnDocumentIsNotSearchedForANewAssessment() {
+        UUID program = exportedProgram();
+        addState(program);
+        assertThat(assess(program, "UT-1").get("finding").asString()).isEqualTo("EVIDENCE_FOUND");
+        bringInANewerVersionOfTheSyllabusOfCoun650();
+
+        withdraw("D2");
+        JsonNode mapping = assess(program, "UT-1");
+
+        assertThat(mapping.get("finding").asString()).isEqualTo("EVIDENCE_MISSING");
+        assertThat(mapping.get("rationale").asString()).isEqualTo("No candidate passages found in the program's documents");
+        JsonNode documents = fx.read(mvc.get().uri("/api/v1/programs/" + program + "/documents").with(user(t.admin())).exchange());
+        assertThat(documents).extracting(d -> d.get("filename").asString() + ":" + !d.get("withdrawn").isNull())
+                .contains("coun650.txt:true", "coun650-v2.txt:true", "coun605.txt:false");
     }
 
     @Test
@@ -236,11 +276,11 @@ class WithdrawalReopensTest extends AbstractExportedProgramTest {
     void aSyncThatWithdrawsNothingACourseOrDocumentCitesMakesNoStatementAndOneWithNoSignedDeterminationMakesOne() {
         exportedProgram();
         CountingDataSource counter = (CountingDataSource) dataSource;
-        UUID syncId = UUID.randomUUID();
+        UUID syncId = inTenant(() -> jdbc.sql("SELECT id FROM academic_sync").query(UUID.class).single());
         List<WithdrawnRecord> withdrawn = List.of(
-                new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, idOf("course", "code", "COUN 650"), "C2"),
-                new WithdrawnRecord(WithdrawnRecord.Kind.DOCUMENT, idOf("document", "filename", "coun605.txt"), "D1"),
-                new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, idOf("course", "code", "COUN 645"), "C4"));
+                new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, "C2"),
+                new WithdrawnRecord(WithdrawnRecord.Kind.DOCUMENT, "D1"),
+                new WithdrawnRecord(WithdrawnRecord.Kind.COURSE, "C4"));
         long oneStatement = inTenant(() -> {
             long start = counter.statements();
             jdbc.sql("SELECT 1").query(Long.class).single();
