@@ -108,6 +108,10 @@ class UtahSourceReplayTest extends AbstractRuleSourceTest {
                 proposed.get(2).get("queued").asBoolean())).containsExactly(false, true, true);
         assertThat(List.of(proposed.get(0).get("suggestedStatus").asString(), proposed.get(1).get("suggestedStatus").asString(),
                 proposed.get(2).get("suggestedStatus").asString())).containsExactly("PROPOSED", "PROPOSED", "FINAL_NOT_EFFECTIVE");
+        for (int i = 0; i < 2; i++) {
+            assertThat(proposed.get(i).get("dates")).as("the proposal and its change state no effective date, only the day it may take effect")
+                    .extracting(date -> date.get("kind").asString()).doesNotContain("EFFECTIVE").contains("ANTICIPATED_EFFECTIVE");
+        }
         assertThat(proposed.get(2).get("versionKey").asString()).isEqualTo("99999");
         assertThat(proposed.get(2).get("dates")).hasSize(1);
         assertThat(proposed.get(2).get("dates").get(0).get("kind").asString()).isEqualTo("EFFECTIVE");
@@ -150,6 +154,41 @@ class UtahSourceReplayTest extends AbstractRuleSourceTest {
         assertThat(after.get("effectiveFrom").asString()).isEqualTo("2099-07-01");
         assertThat(after.get("datesBasis").asString()).contains("effective on: 07/01/2099").contains(FILING);
         assertThat(auditActions(draftId)).contains("RULE_STATUS_RECORDED");
+    }
+
+    @Test
+    void theDayAProposedRuleMayBecomeEffectiveIsShownAsAnticipatedAndIsRefusedAsItsEffectiveDate() {
+        UUID sourceId = utahSource(FILING, "R156-60e");
+        UUID draftId = (UUID) step(filingReplay(), sourceId).get("rule_version_id");
+        JsonNode proposed = view(draftId).get("datesProposed").get(0);
+
+        assertThat(proposed.get("dates")).extracting(date -> date.get("kind").asString()).containsExactly("PUBLISHED", "ANTICIPATED_EFFECTIVE");
+        JsonNode anticipated = proposed.get("dates").get(1);
+        assertThat(anticipated.get("label").asString()).isEqualTo("Agency's anticipated date (not an effective date)");
+        assertThat(anticipated.get("datesBasis").isNull()).as("nothing pre-fills a basis from it").isTrue();
+        assertThat(anticipated.get("quote").asString()).contains("may become effective on: 07/01/2099");
+        assertThat(proposed.get("dates").get(0).get("datesBasis").isNull()).as("a publication date keeps its basis").isFalse();
+
+        var refused = mvc.post().uri("/api/v1/rule-versions/" + draftId + "/status").with(user(t.reviewer())).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("legalStatus", "FINAL_NOT_EFFECTIVE",
+                        "effectiveFrom", anticipated.get("date").asString(), "datesBasis", anticipated.get("quote").asString()))).exchange();
+
+        assertThat(refused).hasStatus(409);
+        assertThat(refused).bodyText().contains("not the effective date");
+        assertThat(view(draftId).get("legalStatus").asString()).as("nothing was recorded").isEqualTo("UNKNOWN");
+        assertThat(auditActions(draftId)).doesNotContain("RULE_STATUS_RECORDED");
+
+        var proposedOnly = mvc.post().uri("/api/v1/rule-versions/" + draftId + "/status").with(user(t.reviewer())).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("legalStatus", "PROPOSED",
+                        "publishedAt", "2000-01-01", "datesBasis", proposed.get("dates").get(0).get("datesBasis").asString()))).exchange();
+
+        assertThat(proposedOnly).hasStatus(200);
+        JsonNode after = view(draftId);
+        assertThat(after.get("legalStatus").asString()).isEqualTo("PROPOSED");
+        assertThat(after.get("effectiveFrom").isNull()).isTrue();
+        assertThat(after.get("attention").asString()).as("derived from the publication date, 120 days on, never stored")
+                .isEqualTo("Check for a notice of effective date or lapse (R15-4-5a)");
+        assertThat(view(draftId).get("attention").asString()).isNotEmpty();
     }
 
     @Test

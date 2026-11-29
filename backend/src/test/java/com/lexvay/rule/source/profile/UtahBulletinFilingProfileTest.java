@@ -34,12 +34,13 @@ class UtahBulletinFilingProfileTest {
     }
 
     @Test
-    void aProposedRuleSuggestsProposedAndItsPublicationDateIsAHintButTheDayItMayBecomeEffectiveIsNot() {
+    void aProposedRuleSuggestsProposedAndItsPublicationDateIsAHintAndTheDayItMayBecomeEffectiveIsOnlyAnticipated() {
         Profiled profiled = UtahFixtures.profile(profile, FILING, "bulletin-proposed.html", JUNE_2099);
 
         assertThat(profiled.suggestedStatus()).isEqualTo(LegalStatus.PROPOSED);
         assertThat(profiled.hints()).extracting(DateHint::kind, DateHint::date, DateHint::quote).containsExactly(
-                tuple(HintKind.PUBLISHED, LocalDate.of(2099, 6, 1), "Publication Date: 06/01/2099"));
+                tuple(HintKind.PUBLISHED, LocalDate.of(2099, 6, 1), "Publication Date: 06/01/2099"),
+                tuple(HintKind.ANTICIPATED_EFFECTIVE, EFFECTIVE_DAY, "may become effective on: 07/01/2099"));
         assertThat(profiled.identifiers()).containsExactly("DAR File No. 99999", "R156-60e");
         assertThat(profiled.versionKey()).isEqualTo("99999");
     }
@@ -103,10 +104,18 @@ class UtahBulletinFilingProfileTest {
     }
 
     @Test
-    void theDayTheFormSaysItMayBecomeEffectiveAndTheDateOfAStandardTheRuleIncorporatesAreNotHints() {
+    void theDayTheFormSaysItMayBecomeEffectiveIsTheOnlyHintAndItIsAnticipatedNeverEffective() {
         Profiled profiled = UtahFixtures.profile(profile, FORM, "bulletin-agency-form.html", JUNE_2099);
 
-        assertThat(profiled.hints()).as("a proposal states no legal date: the day it may take effect is the agency's expectation").isEmpty();
+        assertThat(profiled.hints()).as("no EFFECTIVE hint: not that day, and not the date of a standard the rule text incorporates")
+                .singleElement().satisfies(hint -> {
+                    assertThat(hint.kind()).isEqualTo(HintKind.ANTICIPATED_EFFECTIVE);
+                    assertThat(hint.date()).isEqualTo(LocalDate.of(2100, 1, 7));
+                    assertThat(hint.quote()).startsWith("This rule change MAY become effective on: 01/07/2100")
+                            .contains("it is not the effective date");
+                    assertThat(hint.kind().isLegalDate()).isFalse();
+                    assertThat(hint.kind().label()).isEqualTo("Agency's anticipated date (not an effective date)");
+                });
     }
 
     @Test
@@ -127,7 +136,8 @@ class UtahBulletinFilingProfileTest {
         assertThat(profiled.identifiers()).as("the next agency's filing is not cited").doesNotContain("Filing ID 99996", "R999-9");
         assertThat(profiled.versionKey()).isEqualTo("99997");
         assertThat(profiled.suggestedStatus()).isEqualTo(LegalStatus.PROPOSED);
-        assertThat(profiled.hints()).as("a proposed rule's dates are never effective dates: the day it may take effect is only expected").isEmpty();
+        assertThat(profiled.hints()).as("a proposed rule's dates are never effective dates: the day it may take effect is only expected")
+                .extracting(DateHint::kind).containsExactly(HintKind.ANTICIPATED_EFFECTIVE);
     }
 
     @Test

@@ -2840,6 +2840,10 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- SEC-5 (D-798): RLS keys on `lexvay.tenant_id`, which the service sets itself, so a compromised service can still act as
+  any tenant within the app role's privileges. Close it with a database-verified tenant claim: for example, a signed
+  per-request token checked by a SECURITY DEFINER function before `current_tenant()` returns, or per-tenant database
+  credentials. The orchestrator decides the design. Schedule as SEC-16 (P1).
 - LAW-1/2 (#88): the API now gives a proposed version `datesProposed[].label` ("Agency's anticipated date (not an
   effective date)") and a derived `attention` line ("Check for a notice of effective date or lapse (R15-4-5a)"), and
   audits `RULE_SOURCE_VERSION_FOLLOWED`. Show them on the rule version detail and the Sources history, with an audit

@@ -271,7 +271,7 @@ public class SeedLoader {
             throw new UncheckedIOException("Missing seed PDF " + pdf + " (run make seed-pdfs)", e);
         }
         return as(as, () -> documents.upload(programId, new BytesMultipartFile(pdf.getFileName().toString(), "application/pdf", bytes), kind,
-                courseVersionId).documentId());
+                courseVersionId, true).documentId());
     }
 
     /**

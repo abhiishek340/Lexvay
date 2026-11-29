@@ -81,7 +81,7 @@ public abstract class AbstractSearchTest extends AbstractDatabaseTest {
         byte[] bytes = Files.readAllBytes(Path.of("..", "seed", "pdf", file));
         var request = multipart("/api/v1/programs/" + programId + "/documents")
                 .file(new MockMultipartFile("file", file, "application/pdf", bytes))
-                .param("kind", kind)
+                .param("kind", kind).param("attested", "true")
                 .with(user(tenant.contributor())).with(csrf());
         if (courseVersionId != null) {
             request.param("courseVersionId", courseVersionId.toString());

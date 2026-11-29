@@ -2,6 +2,7 @@ package com.lexvay.eval;
 
 import com.lexvay.llm.LlmPurpose;
 import com.lexvay.pathway.PathwayCoverage;
+import com.lexvay.privacy.DocumentPrivacy;
 import com.lexvay.pathway.Tri;
 import java.util.List;
 import java.util.UUID;
@@ -50,7 +51,7 @@ class EvalRepository {
                 .list();
     }
 
-    /** Every page of every program document, in file-name and page order. Rule text belongs to no program and is left out. */
+    /** Every page of every program document the privacy screen does not hold (PRIV-1), in file-name and page order. Rule text belongs to no program and is left out. */
     List<PageText> pages() {
         return jdbc.sql("""
                 SELECT d.id, d.filename, d.sha256, c.id AS course_id, c.code AS course_code, dp.page_number, dp.text
@@ -58,9 +59,9 @@ class EvalRepository {
                 JOIN document_page dp ON dp.document_id = d.id
                 LEFT JOIN course_version cv ON cv.id = d.course_version_id
                 LEFT JOIN course c ON c.id = cv.course_id
-                WHERE d.kind <> 'RULE_TEXT'
+                WHERE d.kind <> 'RULE_TEXT' AND %s
                 ORDER BY d.filename, dp.page_number
-                """)
+                """.formatted(DocumentPrivacy.released("d")))
                 .query((rs, i) -> new PageText(rs.getObject("id", UUID.class), rs.getString("filename"), rs.getString("sha256"),
                         rs.getObject("course_id", UUID.class), rs.getString("course_code"), rs.getInt("page_number"), rs.getString("text")))
                 .list();

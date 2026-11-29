@@ -60,7 +60,7 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     void throttledRunner() {
         var admission = new HostAdmission(hosts, fetcher, THIRTY_SECONDS);
         var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
-                profiles, fetcher, admission, THIRTY_SECONDS, auditService);
+                profiles, fetcher, admission, THIRTY_SECONDS, auditService, jobs);
         throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
     }
 

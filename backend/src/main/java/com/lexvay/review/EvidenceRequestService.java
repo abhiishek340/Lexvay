@@ -11,6 +11,7 @@ import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.determination.DeterminationRepository;
+import com.lexvay.privacy.PrivacyService;
 import com.lexvay.program.ProgramService;
 import java.util.List;
 import java.util.Map;
@@ -35,11 +36,12 @@ public class EvidenceRequestService {
     private final ProgramCitationService citations;
     private final ProgramService programs;
     private final AuditService audit;
+    private final PrivacyService privacy;
 
     public EvidenceRequestService(MappingRepository mappings, AssessmentRepository assessments, ReviewRepository reviews,
                                   EvidenceResponseRepository responses, EvidenceRequestRepository requests,
                                   DeterminationRepository determinations, ProgramCitationService citations,
-                                  ProgramService programs, AuditService audit) {
+                                  ProgramService programs, AuditService audit, PrivacyService privacy) {
         this.mappings = mappings;
         this.assessments = assessments;
         this.reviews = reviews;
@@ -49,6 +51,7 @@ public class EvidenceRequestService {
         this.citations = citations;
         this.programs = programs;
         this.audit = audit;
+        this.privacy = privacy;
     }
 
     @Transactional
@@ -67,6 +70,7 @@ public class EvidenceRequestService {
         UUID programId = assessments.findById(mapping.assessmentId()).orElseThrow().programId();
         LexvayUser actor = CurrentUser.require();
         String comment = request.comment() == null || request.comment().isBlank() ? null : request.comment().strip();
+        privacy.requireNoStudentData(comment, "comment");
         ProgramCitationService.Citation citation = citations.cite(programId, request.documentId(), request.pageNumber(),
                 request.quote(), actor.id());
 
