@@ -4,6 +4,7 @@ import com.lexvay.audit.AuditService;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.llm.LlmCallRecorder;
@@ -16,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -59,12 +61,12 @@ public class ExtractRequirementsHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID ruleVersionId = UUID.fromString(String.valueOf(payload.get("ruleVersionId")));
         RuleVersion version = repository.findById(ruleVersionId)
                 .orElseThrow(() -> new PermanentJobFailure("Rule version " + ruleVersionId + " not found"));
         if (repository.countRequirements(ruleVersionId) > 0) {
-            return; // a retried job after a partial failure: the list already exists
+            return Optional.empty(); // a retried job after a partial failure: the list already exists
         }
         String ruleText = ruleVersions.ruleText(version);
         String userPrompt = userPrompt(version, ruleText);
@@ -94,6 +96,7 @@ public class ExtractRequirementsHandler implements JobHandler {
         audit.recordAs(null, "REQUIREMENTS_EXTRACTED", "rule_version", ruleVersionId, Map.of(
                 "jobId", job.id().toString(), "model", llm.modelId(), "promptVersion", PROMPT_VERSION,
                 "requirementCount", drafts.size()));
+        return Optional.empty();
     }
 
     static String userPrompt(RuleVersion version, String ruleText) {

@@ -4,6 +4,7 @@ import com.lexvay.audit.AuditService;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.observability.LexvayMetrics;
@@ -16,6 +17,7 @@ import com.lexvay.rule.RuleVersion;
 import com.lexvay.rule.RuleVersionRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -63,12 +65,12 @@ public class RunAssessmentHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID assessmentId = UUID.fromString(String.valueOf(payload.get("assessmentId")));
         Assessment assessment = assessments.findById(assessmentId)
                 .orElseThrow(() -> new PermanentJobFailure("Assessment " + assessmentId + " not found"));
         if (assessment.status() == AssessmentStatus.FINISHED) {
-            return;
+            return Optional.empty();
         }
         Program program = programs.findById(assessment.programId())
                 .orElseThrow(() -> new PermanentJobFailure("Program " + assessment.programId() + " not found"));
@@ -115,5 +117,6 @@ public class RunAssessmentHandler implements JobHandler {
             newTransaction.executeWithoutResult(s -> assessments.markFailed(assessmentId));
             throw e;
         }
+        return Optional.empty();
     }
 }
