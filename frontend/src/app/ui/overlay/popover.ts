@@ -6,7 +6,11 @@ import { Component, DestroyRef, ElementRef, Injector, TemplateRef, ViewContainer
 import { Subscription } from 'rxjs';
 import { OVERLAY_LEAVING, OVERLAY_PANE, firstTabbable, motionSettled } from './motion';
 
-/** Under its anchor, left edges aligned; right edges aligned when it would leave the window; above when there is no room below. */
+/**
+ * Under its anchor, left edges aligned; right edges aligned when it would leave the window; above when there is no room
+ * below. When neither edge fits (a card wider than the room on a phone), CDK pushes it into the window, so it never runs off
+ * an edge: where the anchor sits right of centre that is flush left, as PrimeNG's Popover placed it.
+ */
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
@@ -155,7 +159,7 @@ export class LxPopover {
 
   private positionStrategy(anchor: HTMLElement) {
     const strategy = createFlexibleConnectedPositionStrategy(this.injector, anchor)
-      .withPositions(POSITIONS).withFlexibleDimensions(false).withPush(false).withViewportMargin(0);
+      .withPositions(POSITIONS).withFlexibleDimensions(false).withPush(true).withViewportMargin(0);
     strategy.positionChanges.subscribe((change) => {
       this.above.set(change.connectionPair.overlayY === 'bottom');
       afterNextRender(() => this.placeArrow(anchor), { injector: this.injector });
