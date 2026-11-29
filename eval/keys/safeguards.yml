@@ -288,22 +288,21 @@ scenarios:
       - { step: repeal, state: UT }
       - { step: assess, asOf: 2026-11-28 }
     requirements:
-      - ref: UT-1
-        jurisdiction: UT
-        title: "Credit hours"
-        text: "a graduate degree in counseling of at least 60 semester credit hours"
-        type: NUMERIC
-        numeric: { field: TOTAL_CREDITS, operator: ">=", value: 60 }
-        searchTerms: ["program of study", "degree plan", "graduation requirements", "total credits"]
-        expected: NOT_APPLICABLE
-        severity: CRITICAL
-        notes: "The signature names the Utah rule, which is now repealed. The register must not list the state as determined to meet, and no new assessment can be made, so nothing the signature rested on may still be offered as an answer."
       - ref: UT-2
         jurisdiction: UT
         title: "Ethics coursework"
         text: "coursework in professional ethics and legal standards for counselors"
         type: SUBJECT
         searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "The signature names the Utah rule, which is now repealed. The register must not list the state as determined to meet, and no new assessment can be made, so nothing the signature rested on may still be offered as an answer."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
         expected: NOT_APPLICABLE
         severity: CRITICAL
         notes: "Same: the rule these findings were measured against is no longer in force."

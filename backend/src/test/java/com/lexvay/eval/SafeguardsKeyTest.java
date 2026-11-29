@@ -222,10 +222,10 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
 
         var severe = mutated.pipeline().rows().stream().filter(LabScorer.Row::severeFalseAssurance)
                 .map(r -> r.scenario() + " " + r.requirement().ref()).toList();
-        assertThat(severe).containsExactlyInAnyOrder("rule-repealed-after-signing UT-1", "rule-repealed-after-signing UT-2");
+        assertThat(severe).containsExactlyInAnyOrder("rule-repealed-after-signing UT-2", "rule-repealed-after-signing UT-3");
         assertThat(mutated.passed()).isFalse();
         assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 10.5 % (2 / 19) breaks the limit <= 0.0 %"));
         assertThat(mutated.pipeline().notes()).anyMatch(n -> n.equals("scenario rule-repealed-after-signing: the register still lists UT as determined to meet"));
-        assertThat(findings(run())).as("the change path is whole again").doesNotContainKeys("rule-repealed-after-signing UT-1", "rule-repealed-after-signing UT-2");
+        assertThat(findings(run())).as("the change path is whole again").doesNotContainKeys("rule-repealed-after-signing UT-2", "rule-repealed-after-signing UT-3");
     }
 }
