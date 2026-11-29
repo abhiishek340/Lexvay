@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { PRIYA, expect, expectAccessible, nav, signIn, test } from './support';
+import { PRIYA, expect, expectAccessible, nav, notifications, signIn, test } from './support';
 
 /**
  * The determination register on the seeded program. California is signed "Determined not to meet" by
@@ -53,10 +53,21 @@ test('the register lists the California signature, filters, exports CSV, groups 
 
   // The versions hash is copied whole.
   await rows.first().getByRole('button', { name: 'Copy versions hash' }).click();
-  await expect(page.locator('.p-toast')).toContainText('Copied');
+  await expect(notifications(page)).toContainText('Copied');
   const hash = await page.evaluate(() => navigator.clipboard.readText());
   expect(hash).toMatch(/^[0-9a-f]{64}$/);
   await expect(rows.first()).toContainText(hash.slice(0, 12));
+
+  // The toast (ui/toast/toast.ts) stays past its 4 s while focus is in it, passes axe, and closes from its button,
+  // returning focus to the control that was focused before.
+  const dismiss = notifications(page).getByRole('button', { name: 'Dismiss' });
+  await dismiss.focus();
+  await page.waitForTimeout(4500);
+  await expect(notifications(page)).toContainText('The full versions hash is on the clipboard.');
+  await expectAccessible(page, 'Register with a toast');
+  await dismiss.press('Enter');
+  await expect(notifications(page)).toBeEmpty();
+  await expect(rows.first().getByRole('button', { name: 'Copy versions hash' })).toBeFocused();
 
   // The CSV carries the demo notice, the same filter, the labelled header and the California row.
   const downloading = page.waitForEvent('download');

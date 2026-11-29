@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { JORDAN, PRIYA, apiPost, allowConsoleErrors, expect, expectAccessible, goTo, nav, openRequirement, programIdFromUrl, signIn, stateTab, switchUser, test } from './support';
+import { JORDAN, PRIYA, apiPost, allowConsoleErrors, expect, expectAccessible, goTo, nav, notifications, openRequirement, programIdFromUrl, signIn, stateTab, switchUser, test } from './support';
 
 const NOTE = 'Please send the passage that covers clinical supervision for this requirement.';
 
@@ -129,7 +129,7 @@ test('a reviewer asks for evidence, a contributor answers with a verified passag
 
   // The real passage goes through: toast, the drawer closes, the row moves to Answered.
   await drawer.getByRole('button', { name: 'Submit evidence' }).click();
-  await expect(page.locator('.p-toast')).toContainText('Evidence sent to review');
+  await expect(notifications(page)).toContainText('Evidence sent to review');
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: 'Evidence requests' })).toBeFocused();
   await expect(page.getByTestId('requests-empty')).toContainText('No open evidence requests.');

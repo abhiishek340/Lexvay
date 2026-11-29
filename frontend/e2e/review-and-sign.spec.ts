@@ -1,4 +1,4 @@
-import { DANA, PRIYA, SCREENSHOTS, allowConsoleErrors, changeRows, expect, expectAccessible, goTo, nav, shoot, signIn, stateTab, test } from './support';
+import { DANA, PRIYA, SCREENSHOTS, allowConsoleErrors, changeRows, expect, expectAccessible, goTo, nav, notifications, shoot, signIn, stateTab, test } from './support';
 
 test('Dana Whitfield reviews every California requirement, signs, and sees the audit entries', async ({ page }) => {
   await signIn(page, DANA);
@@ -218,7 +218,7 @@ test('keyboard shortcuts move through the list and record a decision', async ({ 
   await expect(heading).toHaveAttribute('data-ref', first ?? '');
   await page.keyboard.press('j');
   await expect(heading).toHaveAttribute('data-ref', second ?? '');
-  await expect(page.locator('.p-toast')).toContainText(`Accepted: ${first}`);
+  await expect(notifications(page)).toContainText(`Accepted: ${first}`);
 
   // G opens the note in place with the cursor in it, and letters typed there are text, not shortcuts.
   const note = page.getByLabel('Note', { exact: true });
@@ -281,6 +281,6 @@ test('the Changes log lists the seeded changes and re-runs matching from the cou
   await expect(course.getByTestId('rerun-progress')).toBeVisible();
   await expect(course).toContainText('Handled', { timeout: 60_000 });
   await expect(page.getByTestId('message')).toContainText('COUN 625, new catalog year handled');
-  await expect(page.locator('.p-toast')).toContainText('Re-run finished');
+  await expect(notifications(page)).toContainText('Re-run finished');
   await expect(course.getByRole('button', { name: 'Re-run matching' })).toHaveCount(0);
 });

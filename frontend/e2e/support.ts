@@ -165,6 +165,11 @@ export function changeRows(page: Page) {
   return page.getByRole('main').getByRole('listitem');
 }
 
+/** The toast stack's polite live region (ui/toast/toast.ts), which holds every success and info toast on screen. */
+export function notifications(page: Page): Locator {
+  return page.getByRole('status', { name: 'Notifications' });
+}
+
 /** A state pill in Review's header (a tab named by the state's full name). */
 export function stateTab(page: Page, code: string) {
   return page.getByRole('tab', { name: STATE[code], exact: true });

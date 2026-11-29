@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Page } from '@playwright/test';
-import { ADMIN, DANA, changeRows, expect, expectAccessible, goTo, nav, signIn, stateTab, test } from './support';
+import { ADMIN, DANA, changeRows, expect, expectAccessible, goTo, nav, notifications, signIn, stateTab, test } from './support';
 
 /**
  * The record screens of UI2-3: the audit trail's filter chips and CSV export, and the evidence report's PDF. Runs after
@@ -101,7 +101,7 @@ test('the signed report carries the seal and downloads its PDF, then its evidenc
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^lexvay-evidence-report-[0-9a-f-]{36}\.pdf$/);
   expect(readFileSync(await file.path()).subarray(0, 5).toString('latin1')).toBe('%PDF-');
-  await expect(page.locator('.p-toast')).toContainText('PDF ready');
+  await expect(notifications(page)).toContainText('PDF ready');
 
   // The package: built by a job, then downloaded straight from the server as one ZIP named for the program, state and day.
   await expect(packageButton).toBeEnabled();
@@ -110,7 +110,7 @@ test('the signed report carries the seal and downloads its PDF, then its evidenc
   const zip = await zipping;
   expect(zip.suggestedFilename()).toMatch(/^lexvay-[a-z0-9-]+-ca-\d{4}-\d{2}-\d{2}\.zip$/);
   expect(readFileSync(await zip.path()).subarray(0, 2).toString('latin1')).toBe('PK');
-  await expect(page.locator('.p-toast')).toContainText('Package ready');
+  await expect(notifications(page)).toContainText('Package ready');
   await expect(packageButton).toBeEnabled();
 
   // A signer who comes back later finds the report ready: the stored PDF and the package, with nothing generated again.
