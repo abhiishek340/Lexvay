@@ -34,7 +34,7 @@ import { Toast, Toasts } from './toasts';
   `,
   styles: `
     .lx-toasts {
-      position: fixed; right: 20px; bottom: 20px; z-index: 1200; width: 22rem; max-width: calc(100vw - 40px);
+      position: fixed; right: 20px; bottom: 20px; z-index: 2000; width: 300px; max-width: calc(100vw - 40px);
       pointer-events: none;
     }
     /* Both regions stay rendered while empty: a live region must be in the accessibility tree before its message. */
