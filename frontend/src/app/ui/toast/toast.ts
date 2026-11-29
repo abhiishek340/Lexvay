@@ -58,8 +58,6 @@ import { Toast, Toasts } from './toasts';
     .lx-toast-close:hover { background: var(--lx-sunken); color: var(--lx-ink); }
     @keyframes lx-toast-in { from { opacity: 0; transform: translateY(4px); } }
     @keyframes lx-toast-out { to { opacity: 0; } }
-    /* Under 640 px the shell's tab bar (56 px) runs along the bottom: the stack sits 16 px above it. */
-    @media (max-width: 639px) { .lx-toasts { right: 16px; bottom: 72px; max-width: calc(100vw - 32px); } }
     @media print { :host { display: none; } }
   `,
 })
