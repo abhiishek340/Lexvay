@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.util.unit.DataSize;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -155,7 +156,7 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
 
     @Test
     void withoutADropRootTheScenarioIsBlockedAndSaysWhichSettingIsMissing() {
-        ScenarioBuilder noRoot = new ScenarioBuilder(null, new AcademicProperties("", Duration.ofSeconds(1)), null, null, null, null, null, null,
+        ScenarioBuilder noRoot = new ScenarioBuilder(null, new AcademicProperties("", Duration.ofSeconds(1), DataSize.ofMegabytes(1)), null, null, null, null, null, null,
                 null, null, null, null, null, null, null);
 
         assertThatThrownBy(() -> noRoot.build(null, null, SEED, safeguards().key().scenarios().get(0))).isInstanceOf(IllegalStateException.class)
