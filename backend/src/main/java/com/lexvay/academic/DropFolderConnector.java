@@ -1,5 +1,6 @@
 package com.lexvay.academic;
 
+import com.lexvay.common.TenantContext;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -12,7 +13,8 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads an export from a folder under {@code lexvay.academic.drop-root}. Nothing outside the root is reachable: paths are
+ * Reads an export from a folder under {@code lexvay.academic.drop-root}, in the folder of the source's own organisation
+ * ({@code <root>/<tenant id>/<drop path>}). Nothing outside it is reachable: paths are
  * relative and normalized ({@link ExportPaths}), no symbolic link is followed on the way from the root to a file, and a file
  * with a second name (a hard link) is not read, so a link an institution (or anyone with write access to the folder) leaves
  * behind cannot lead out of it. The server runs on Linux or macOS, where the link count is known.
@@ -42,8 +44,23 @@ class DropFolderConnector implements ExportConnector {
         } catch (IOException e) {
             throw new IllegalStateException("The drop root cannot be read", e);
         }
-        Path directory = below(root, ExportPaths.segments(source.connection().dropPath()), true);
+        Path directory = below(tenantFolder(root), ExportPaths.segments(source.connection().dropPath()), true);
         return new Session(directory);
+    }
+
+    /**
+     * The folder of the organisation the sync runs for, {@code <root>/<tenant id>}, which the server names and the caller never
+     * does: a source reaches the folders under its own organisation's and no other (SEC-14), so one organisation cannot read,
+     * or tell by a refusal that it exists, a folder of another.
+     */
+    private static Path tenantFolder(Path root) {
+        String tenant = TenantContext.require().toString();
+        try {
+            return below(root, List.of(tenant), true);
+        } catch (ExportRejected e) {
+            throw new ExportRejected("This organisation has no folder " + tenant + " under the drop root, or it is a link; drop folders live in "
+                    + "it (docs/OPERATIONS.md, \"Move drop folders under their organisation\")", e);
+        }
     }
 
     /**
