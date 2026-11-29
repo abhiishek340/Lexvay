@@ -41,7 +41,8 @@ public class SourceObservationHintRepository {
 
         ProposedDate proposed() {
             String basis = "\"" + quote + "\" (" + sourceUrl + ")";
-            return new ProposedDate(kind, date, quote, startOffset, endOffset, basis.length() <= MAX_BASIS_CHARS ? basis : quote);
+            return new ProposedDate(kind, date, kind.label(), quote, startOffset, endOffset,
+                    !kind.isLegalDate() ? null : basis.length() <= MAX_BASIS_CHARS ? basis : quote);
         }
     }
 

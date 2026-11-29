@@ -5,7 +5,7 @@ import { PROGRAM_DOCUMENTS, documentGroups, hasEarlierDocuments } from './docume
 function doc(id: string, over: Partial<ProgramDocument>): ProgramDocument {
   return {
     id, filename: id + '.pdf', kind: 'SYLLABUS', courseVersionId: null, courseCode: null, courseTitle: null, catalogYear: null,
-    courseRequired: null, pageCount: 2, current: true, createdAt: '2026-11-01T00:00:00Z', withdrawn: null, origin: null, ...over,
+    courseRequired: null, pageCount: 2, current: true, createdAt: '2026-11-01T00:00:00Z', withdrawn: null, origin: null, privacy: null, ...over,
   };
 }
 
@@ -30,6 +30,13 @@ describe('documentGroups: the document picker', () => {
     const handbook = documentGroups(documents, false)[0].items[1];
     expect(handbook.disabled).toBe(true);
     expect(handbook.label).toBe('handbook.pdf, handbook, No text available yet');
+  });
+
+  it('never offers a document the privacy screen holds, since it cannot be cited (PRIV-1)', () => {
+    const held = { ...documents[0], id: 'held', privacy: { kind: 'SCREEN_FLAGGED' as const, reasons: ['SSN_SHAPE'] } };
+    const released = { ...documents[0], id: 'released', privacy: { kind: 'CONFIRMED_CLEAN' as const, reasons: ['SSN_SHAPE'] } };
+    const ids = documentGroups([held, released], true).flatMap((g) => g.items.map((i) => i.id));
+    expect(ids).toEqual(['released']);
   });
 
   it('adds earlier catalog years on request, labelled with their year', () => {

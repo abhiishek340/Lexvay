@@ -26,7 +26,7 @@ function course(code: string, versions: [string, string | null][]): Course {
   return { id: 'c-' + code, programId: 'p1', code, title: code, versions: versions.map(([id, supersedesId]) => ({ id, courseId: 'c-' + code, programId: 'p1', catalogYear: '2026-27', required: true, credits: null, creditUnit: 'SEMESTER', supersedesId })), withdrawn: null, origin: null };
 }
 function doc(id: string, courseVersionId: string | null, pageCount = 2): ProgramDocument {
-  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '', withdrawn: null, origin: null };
+  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '', withdrawn: null, origin: null, privacy: null };
 }
 function fact(key: ProgramFact['key'], id: string, current: boolean): ProgramFact {
   return { id, programId: 'p1', key, value: 60, evidenceSpanId: 's', documentId: 'd', filename: 'plan.pdf', pageNumber: 1, quote: '60 credits', createdAt: '', createdBy: 'u', current };
@@ -177,6 +177,15 @@ describe('programReadiness', () => {
     expect(programReadiness(program, courses, [...documents, stillReading], facts, rules, requirements, TODAY).checks[2].ok).toBe(true);
     expect(notWithdrawn([...courses, withdrawnCourse]).map((c) => c.code)).toEqual(['COUN 605', 'COUN 625']);
     expect(firstOpenStep([withdrawnCourse], [], r)).toBe('COURSES');
+  });
+
+  it('leaves out a document the privacy screen holds, and counts it again once an administrator confirms it (PRIV-1)', () => {
+    const held = (kind: 'SCREEN_FLAGGED' | 'CONFIRMED_CLEAN'): SetupDocument =>
+      ({ document: { ...doc('s605', 'v605'), privacy: { kind, reasons: ['ROSTER_HEADING'] } }, state: 'READY' });
+    const rest = [ready(doc('plan', null)), ready(doc('s625', 'v625b'))];
+    expect(programReadiness(program, courses, [held('SCREEN_FLAGGED'), ...rest], facts, rules, requirements, TODAY).checks[1])
+      .toMatchObject({ ok: false, items: ['COUN 605'] });
+    expect(programReadiness(program, courses, [held('CONFIRMED_CLEAN'), ...rest], facts, rules, requirements, TODAY).checks[1].ok).toBe(true);
   });
 });
 

@@ -1,0 +1,5 @@
+Fictional. Prototype data. COUN 650 Section A, professional ethics and legal standards practicum.
+Student   Grade   Hours completed
+Jennifer Alvarez   A   120
+Samuel Okafor   A-   118
+Hannah Kim   B+   101

@@ -64,6 +64,7 @@ td:has(> .lx-row-note) { padding-top: 8px; }
 }
 .lx-doc-open:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .lx-doc-open:disabled { color: var(--p-lx-ink); cursor: default; }
+.lx-privacy-actions { gap: 16px; }
 .lx-doc-state { color: var(--p-lx-ink-2); white-space: nowrap; }
 .lx-doc-state[data-state='FAILED'] { color: var(--p-lx-missing); }
 

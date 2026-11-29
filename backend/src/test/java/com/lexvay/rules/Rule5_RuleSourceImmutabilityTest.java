@@ -52,7 +52,7 @@ class Rule5_RuleSourceImmutabilityTest extends AbstractDatabaseTest {
     void whatIsMonitoredCannotBeChanged(String assignment) {
         assertThatThrownBy(() -> update("UPDATE rule_source SET " + assignment + " WHERE id = :id"))
                 .hasMessageContaining("only active, last_checked_at, last_content_hash, next_check_at, consecutive_failures, last_etag, last_modified, "
-                        + "authority_class, allowed_hosts, allowed_path_prefixes, expected_identifiers, access_status, access_note, owner_user_id, baseline_profile may change");
+                        + "authority_class, allowed_hosts, allowed_path_prefixes, expected_identifiers, access_status, access_note, owner_user_id, baseline_profile, operative_marker, min_operative_chars may change");
     }
 
     @Test

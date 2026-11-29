@@ -2840,6 +2840,21 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- SEC-5 (D-798): RLS keys on `lexvay.tenant_id`, which the service sets itself, so a compromised service can still act as
+  any tenant within the app role's privileges. Close it with a database-verified tenant claim: for example, a signed
+  per-request token checked by a SECURITY DEFINER function before `current_tenant()` returns, or per-tenant database
+  credentials. The orchestrator decides the design. Schedule as SEC-16 (P1).
+- LAW-1/2 (#88): the API now gives a proposed version `datesProposed[].label` ("Agency's anticipated date (not an
+  effective date)") and a derived `attention` line ("Check for a notice of effective date or lapse (R15-4-5a)"), and
+  audits `RULE_SOURCE_VERSION_FOLLOWED`. Show them on the rule version detail and the Sources history, with an audit
+  sentence, in v3 and with no PrimeNG. Schedule as UX-12 after LIB-2.
+- LAW-1/2 (#88): federal requirements (34 CFR Part 668) are attached to the Utah pathway only because a source belongs to
+  a state. The orchestrator decides they become a federal overlay jurisdiction (`US`) applying to every state's
+  assessment of a program. Fold this into LAW-8 (the disclosure register). eCFR stays RESTRICTED, because it answers
+  automated access with an access check.
+- SEC-14 (item 5): PDF stream expansion is bounded for Flate streams by counting inflation; a stream whose first filter is
+  not Flate (ASCII-85, LZW, run length) is not bounded. Move PDF and DOCX parsing into a separate worker process with a
+  hard memory limit and a timeout, so a parser bomb ends that process, never the service. Schedule as SEC-15 (P1).
 - AC-3b (D-729): per-course credits for the University of Utah CMHC program sit only in "Year 1 Fall"-style sequence
   tables. The orchestrator decides that a suggested sequence is **not** a graduation requirement, because reading it as
   one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,

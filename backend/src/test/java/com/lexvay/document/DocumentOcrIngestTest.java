@@ -58,7 +58,7 @@ class DocumentOcrIngestTest extends AbstractDatabaseTest {
     private UUID upload(String filename, byte[] pdf) throws Exception {
         var result = mvc.perform(multipart("/api/v1/programs/" + programId + "/documents")
                 .file(new MockMultipartFile("file", filename, "application/pdf", pdf))
-                .param("kind", "SYLLABUS").with(user(t.contributor())).with(csrf()));
+                .param("kind", "SYLLABUS").param("attested", "true").with(user(t.contributor())).with(csrf()));
         assertThat(result).hasStatus(202);
         runner.runPending();
         return UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("documentId").asString());

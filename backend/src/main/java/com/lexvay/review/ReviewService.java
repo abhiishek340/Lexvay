@@ -8,6 +8,7 @@ import com.lexvay.common.ConflictException;
 import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.determination.DeterminationRepository;
+import com.lexvay.privacy.PrivacyService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,13 +23,15 @@ public class ReviewService {
     private final ReviewRepository reviews;
     private final DeterminationRepository determinations;
     private final AuditService audit;
+    private final PrivacyService privacy;
 
     public ReviewService(MappingRepository mappings, ReviewRepository reviews, DeterminationRepository determinations,
-                         AuditService audit) {
+                         AuditService audit, PrivacyService privacy) {
         this.mappings = mappings;
         this.reviews = reviews;
         this.determinations = determinations;
         this.audit = audit;
+        this.privacy = privacy;
     }
 
     /** The decisions and reopenings recorded on one mapping, oldest first. */
@@ -47,6 +50,7 @@ public class ReviewService {
             throw new IllegalArgumentException("REOPENED is recorded by the system when a rule or course version changes");
         }
         String note = request.note() == null ? null : request.note().trim();
+        privacy.requireNoStudentData(note, "note");
         if (request.kind() == ReviewKind.GAP_CONFIRMED && (note == null || note.isEmpty())) {
             throw new IllegalArgumentException("Confirming a gap requires a note explaining why");
         }
