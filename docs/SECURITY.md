@@ -51,14 +51,20 @@ a source is an administrator's action (`POST /academic-sources`, audited); the e
     another folder is not applied to this source (`anExportForAnotherSourceIsRefused`).
   - A name that collides after Unicode normalisation or case folding on a case-insensitive volume names the same file; the
     SHA-256 of each entry still has to match the bytes, so a collision cannot substitute content.
-- **Residual:**
-  - A directory swapped for a link between the check of a path and the open of the file by someone who can write to the folder
-    is a race this code does not close. The writer of the folder is the institution, whose export the sync applies anyway, so the
-    only thing the race adds is reading a file outside the root that the service can read. Operations: give the drop root its own
-    volume and mount it without exec, and give the service account no access beyond it (docs/OPERATIONS.md).
-  - Tenants share one drop root. An administrator of tenant A can register a source on the folder of tenant B. The manifest
-    there names B's source id, so nothing is applied, but the refusal names that id and a path that does not exist differs from
-    one that does. Low (an identifier and a guess of a folder name). Deferred: **SEC-5** proposes one folder per tenant.
+- **Per organisation (SEC-14):** the drop root is shared by every organisation, so each has a folder of its own in it,
+  `<root>/<tenant id>/`, which the server names from the tenant the sync runs for and the caller never gives. A source's `dropPath`
+  is relative to that folder, so one organisation cannot read the folder of another, learn by a refusal that it exists, or learn
+  the id of a source of another (`aSourceCannotReachTheFolderOfAnotherOrganisation...`). An organisation whose folder is missing
+  or is a link reads nothing, and the refusal names only its own id. Moving an installation that has folders is in
+  docs/OPERATIONS.md ("Move drop folders under their organisation").
+- **Directory swapped for a link while a file is read (SEC-14):** Java cannot open a file relative to an open directory, which
+  would close this. The path is looked at again after the read: it must still be its own real path (no link on it now) and the
+  file must still have the device and inode it had (`aDirectorySwappedForALinkAfterTheCheckIsSeenAfterTheRead`,
+  `aFileReplacedByAnotherAfterTheCheckIsSeenAfterTheRead`). A swap that is undone before that look (out, open, back) is not seen.
+- **Residual (accepted, Low):** that out-and-back swap needs write access to the folder, which only the institution has, and an
+  export that the sync applies anyway; all it adds is reading a file outside the folder that the service can read, and only if
+  its SHA-256 equals the one in the manifest, which the writer of the file chooses. Operations: give the drop root its own
+  volume, mounted without exec, and give the service account no access beyond it.
 
 ### 1.2 SFTP
 
@@ -75,13 +81,16 @@ a source is an administrator's action (`POST /academic-sources`, audited); the e
   - Only `lstat` and reads are sent; no command is run, no shell, no write. Remote paths are checked like drop paths, and every
     segment is `lstat`ed, a link is refused.
   - File sizes are bounded as for a drop folder, by the `lstat` size and again by the read.
-- **Residual (deferred to SEC-5):**
-  - The address of the host is not checked against internal addresses. An administrator could point a source at a service on
-    the server's network; the answer tells whether something SSH-like is there. It needs the pinned key of an SSH server to
-    get further, and it is an administrator's action. Left open because some institutions are reached on a private network; a
-    per-deployment allow-list is a product decision.
-  - No job has a deadline. A pinned server that is slow but not idle keeps the one job thread busy. The same is true of any
-    job; SEC-5 adds a deadline to the job runner.
+- **Deadline (SEC-14):** a read looks at the job's deadline between 32 KiB pieces, so a pinned server that sends a byte every few
+  seconds cannot outlast it; the job runner stops every job at its type's deadline (section 6).
+- **Residual (accepted by the owner, D-811):** the address of the host is not checked against internal addresses. A campus SFTP
+  server is often on a private network, so private addresses stay allowed, but only for a host that an ADMIN registered with a
+  pinned key. An administrator of an organisation could therefore point a source at an address on the server's network. What
+  that reveals is whether something answers at that address and port: the connection is refused, times out, or an SSH server
+  presents a host key that is not the pinned one (then nothing is sent, and the message names the key it offered). The key
+  exchange cannot be completed with anything but the pinned key, so no credential is offered and no file is read. Operations:
+  restrict egress of the service at the network to the hosts the pilot uses (docs/OPERATIONS.md, "Set up an SFTP account").
+  Rule sources are different: their hosts must resolve to public addresses (section 2).
 
 ### 1.3 The manifest
 
@@ -133,13 +142,17 @@ A rule source is a URL that Lexvay fetches on a schedule or when asked. An admin
 - **Import endpoint:** administrator only, audited (`RULE_SOURCES_IMPORTED`), 256 KiB, at most 50 sources, every source checked with
   the rules of the API, always UNREVIEWED so nothing is fetched until a person has read the terms, no host resolved and no check
   queued at import, no `ownerUserId` and no field the caller should not set (the entry has a fixed list of fields).
-- **Residual (deferred to SEC-5):**
-  - **DNS rebinding.** The host is resolved by the guard and again by the HTTP client when it connects. The JVM caches a
-    successful lookup (30 seconds by default), which narrows the window to the moment a cache entry expires between the two; it
-    does not close it. Closing it needs a client that connects to the address the guard checked while keeping the host name for
-    TLS and `Host`; the JDK client cannot, so it means a client with its own resolver, which is a new dependency.
-  - With a forward proxy configured for the JVM, the proxy resolves the name; do not configure one for the service.
-  - Prefixes are prefixes: `/rules` also allows `/rules-private`. Write `/rules/` (the registry file does).
+- **DNS rebinding (SEC-14):** the host is resolved and checked, and the connection goes to the addresses that were checked. While a
+  request is in flight its host is pinned to them (`PinnedHosts`), and a resolver the JVM loads at start
+  (`PinnedResolverProvider`, `META-INF/services/java.net.spi.InetAddressResolverProvider`) answers the pinned host with them, so a
+  name that resolves differently a moment later is not looked up again for this request. The client still connects to the host
+  name, so TLS verifies the certificate against it and sends it as SNI and `Host`. Every hop pins its own host
+  (`theConnectionGoesToTheCheckedAddressWhateverTheNameResolvesToLater`, `PinnedHostsTest`). The resolver is global to the JVM and
+  needs the application's classes on the system class path, as in the image (extracted layers, `java -jar app.jar`); it changes
+  nothing for a name that is not pinned. No dependency was added.
+- **Residual (Low):** a request that is cancelled after its timeout releases its pin while the client may still be connecting; the
+  response is discarded. With a forward proxy configured for the JVM, the proxy resolves the name; do not configure one for the
+  service. Prefixes are prefixes: `/rules` also allows `/rules-private`. Write `/rules/` (the registry file does).
 
 ## 3. Catalog readings (AC-3)
 
@@ -161,7 +174,7 @@ stored page (rule 2); a person accepts or rejects each (`POST /proposals/{id}/de
 
 | Parser | Input from | Controls |
 |---|---|---|
-| PDFBox 3.0.8, text and rendering | uploads, exports, fetched files | page count 500 (at upload, again at extraction); OCR pages 200; a page is rendered at 300 dpi or lower, the picture at most 25 million pixels; **a scanned page that declares an image of more than 100 million pixels, on the page or in a form, is not rendered** (SEC-4, `TextExtractorOcrTest`). No JavaScript, no external reference, no form is run or fetched. |
+| PDFBox 3.0.8, text and rendering | uploads, exports, fetched files | page count 500 (at upload, again at extraction); OCR pages 200; a page is rendered at 300 dpi or lower, the picture at most 25 million pixels; **a scanned page that declares an image of more than 100 million pixels, on the page or in a form, is not rendered** (SEC-4, `TextExtractorOcrTest`). **Streams (SEC-14):** `lexvay.pdf.max-memory` (256 MB) bounds what PDFBox holds while it reads a PDF, a quarter in memory and the rest in temporary files, and no Flate stream that is not an image may expand to more than a quarter of it, or all of them to more than the whole, counted by inflating each into nothing before PDFBox sees the file (`ContentLimitsTest`). No JavaScript, no external reference, no form is run or fetched. |
 | POI 6 (`XWPFDocument`) | uploads, exports, fetched files | inflates to at most 50 MB and 100 times its size, counted while inflating (`ContentLimitsTest`); POI's XML readers do not resolve external entities or DTDs |
 | jsoup 1.24 (`HtmlText`) | exports, fetched pages | markup is removed, scripts and styles dropped; no script runs, nothing is fetched, entities are decoded once, nesting is bounded by the parser; the result is plain text served as `text/plain` |
 | Jackson 3 JSON | requests, manifests, registry files | request bodies 2 MB (SEC-4); manifest 10 MB, registry 256 KiB; nesting and string length limits of the reader |
@@ -169,9 +182,14 @@ stored page (rule 2); a person accepts or rejects each (`POST /proposals/{id}/de
 | YAML | only seed and evaluation files that an operator provides | not reachable from any endpoint |
 | ZIP | read only for DOCX (above); written for the evidence package | the package names its entries with `/`, `\` and control characters replaced, so a document name cannot walk out when it is extracted (`PackageEntries`) |
 
-**Residual (deferred to SEC-5):** a PDF whose compressed streams inflate far beyond their size is inflated into memory by PDFBox
-while it extracts text. The page and file size limits do not bound it, and PDFBox 3.0.8 has no limit on the size of a decoded
-stream. A fix needs a bounded decode in front of PDFBox or a parser in a separate process with a memory limit.
+**What the PDF limit does and does not do (SEC-14, D-812).** PDFBox's own memory setting (`MemoryUsageSetting`, mixed mode) bounds
+the copies it makes, and it does not bound how far a stream expands: an object stream of 1.2 MB that expands to 1.2 GB ended in an
+out-of-memory error on a 512 MB heap with that setting in force (measured, and it passes with the setting at 1 MB total for a
+40 MB stream), because PDFBox decodes object streams, cross-reference streams and fonts into memory whole. The setting is applied as
+directed, and the decoded size is bounded by the check before it. **Residual (Medium):** a stream whose first filter is not Flate
+(ASCII-85 or hexadecimal first, LZW, run length) is not inflated by the check, so a bomb behind one of those is not stopped; the
+fix for that is a parser in a separate process with a memory limit, or a PDFBox release with a decode limit. An out-of-memory
+error ends the JVM (`-XX:+ExitOnOutOfMemoryError`).
 
 ## 5. Output
 
@@ -180,3 +198,13 @@ Quoted catalog and rule text is escaped wherever it is shown: Angular's interpol
 or `ResourceUrl`, no `DomSanitizer`, no `eval` and no `document.write`. Links to a source (`href` of `rv.sourceUrl`, `s.url`) go
 through Angular's URL sanitiser, which turns `javascript:` into `unsafe:`, and open with `rel="noopener noreferrer"`. A file name
 may not contain a control character or a character that reorders text (SEC-4), so a name cannot be shown as another.
+
+## 6. Jobs
+
+One thread claims and runs the jobs of every organisation. Every job has a deadline by type (`lexvay.jobs.deadline`, docs/OPERATIONS.md,
+"Job deadlines"; 5 to 60 minutes). The runner runs the handler on a worker thread under the job's tenant and waits that long. A job
+still running is interrupted and fails for good, once, with the reason on the job, `JOB_FAILED` in the audit trail and `onFailed`
+called; the thread is free at once. A handler that ignores the interrupt cannot commit late: the deadline is checked inside its
+transaction before it ends (`whatAHandlerThatIgnoresTheInterruptDoesAfterTheDeadlineIsNotCommitted`). The SFTP read looks at the
+deadline between pieces. **Residual (Low):** a handler stuck in a call that cannot be interrupted (a JDBC statement, a native
+call) keeps its worker thread and its database connection until the call returns; deadlines that fire are visible as failed jobs.
