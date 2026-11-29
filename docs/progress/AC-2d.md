@@ -38,10 +38,12 @@ one sync, the re-run for a document and for a course, the statement count, anoth
 
 ## Test results
 
-After rebasing on main (AC-2c merged): `make backend-test`: 2063 tests, 0 failures, BUILD SUCCESS (exit 0). `make frontend-test`: 59 files,
-491 tests passed (exit 0). `LEXVAY_E2E_SLOT=8 make e2e`: 72 passed (exit 0). Two earlier end-to-end runs each stopped at one test that this
-item does not touch: `people.spec.ts:110` (a PrimeNG menu item "not stable", after the machine slept for over an hour mid-test) and
-`sources.spec.ts:188` (axe `scrollable-region-focusable` on the open select list of the record-status dialog); each passed on the next run.
+After merging main (EV-3, UX-3 and JOB-1 in): `make backend-test`: 2102 tests, 0 failures, BUILD SUCCESS (exit 0). `make eval-lab`: RESULT pass
+(exit 0); the safeguards key, now with the scenario `withdrawn-older-version`, scores severe false assurance 0 / 17 (0.0 %, Wilson
+[0.0 %, 18.4 %]). `LEXVAY_E2E_SLOT=8 make e2e`: 73 passed (exit 0). `make frontend-test` passed (491 tests) before the last merge. The index-usage
+(`IndexUsageTest`) and endpoint-latency perf tests passed after the all-versions change (exit 0). Earlier end-to-end runs stopped once each at
+`people.spec.ts:110` (the machine slept for over an hour mid-test) and `sources.spec.ts:188` (axe, open select list), unrelated to this item
+and green on the next run.
 
 ## Deferred
 
