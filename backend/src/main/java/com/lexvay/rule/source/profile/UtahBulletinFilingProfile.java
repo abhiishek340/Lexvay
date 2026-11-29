@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * A State Bulletin filing on {@code rules.utah.gov}, or the agency's form of a filing or an excerpt of the Bulletin: a
- * PDF under {@code /wp-content/uploads/} of {@code commerce.utah.gov} or {@code dopl.utah.gov}. The version label is the
+ * PDF under {@code /wp-content/uploads/} of {@code commerce.utah.gov} or {@code dopl.utah.gov} whose name carries a rule
+ * number ({@code proposed-rule-r156-60e-....pdf}); the same folders hold application forms, which are read as before. The version label is the
  * filing number. The kind of notice, read from a line that is only its name, suggests a status for a person to confirm:
  * a proposed rule, a change in a proposed rule and the agency's "Notice of Substantive Change" form suggest PROPOSED; a
  * notice of effective date suggests FINAL_NOT_EFFECTIVE, or IN_FORCE when the date it states is not after the day of
@@ -34,6 +35,7 @@ public class UtahBulletinFilingProfile extends UtahPageProfile {
     /** The heading of the rule text a form proposes: "R156.  Commerce, Professional Licensing." */
     private static final Pattern RULE_TEXT = Pattern.compile("^R\\d{1,3}\\.\\s");
     private static final Pattern NOTICE_LABEL = Pattern.compile("(?i)^(?:notice type|type of notice|type of filing|filing type)\\s*:\\s*");
+    private static final Pattern UPLOADED_FILING = Pattern.compile("^/wp-content/uploads/.*\\br\\d{1,3}-\\d+[a-z]?[^/]*\\.pdf$");
     private static final Pattern FILE_NUMBER_IN_ADDRESS = Pattern.compile("/(\\d{1,10})\\.html?$");
 
     @Override
@@ -45,7 +47,7 @@ public class UtahBulletinFilingProfile extends UtahPageProfile {
     public boolean handles(URI url) {
         String host = host(url);
         return host.equals("rules.utah.gov") && path(url).startsWith("/publicat/bulletin/")
-                || (host.equals("commerce.utah.gov") || host.equals("dopl.utah.gov")) && path(url).startsWith("/wp-content/uploads/");
+                || (host.equals("commerce.utah.gov") || host.equals("dopl.utah.gov")) && UPLOADED_FILING.matcher(path(url)).matches();
     }
 
     @Override

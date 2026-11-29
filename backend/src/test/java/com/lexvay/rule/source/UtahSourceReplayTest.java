@@ -199,7 +199,7 @@ class UtahSourceReplayTest extends AbstractRuleSourceTest {
 
         assertThat(right).containsEntry("outcome", "CHANGED");
         assertThat((String) right.get("detail")).contains("Source version label: 2098-12-31.")
-                .contains("Identifiers: R156-60e, R156-60e-101, R156-60e-302, 58-1-106, 58-60-205.");
+                .contains("Identifiers: R156-60e, R156-60e-101.1, R156-60e-302.4, 58-1-106, 58-60-205.");
     }
 
     @Test
@@ -258,7 +258,7 @@ class UtahSourceReplayTest extends AbstractRuleSourceTest {
         assertThat(rebaselined).containsEntry("outcome", "UNCHANGED").containsEntry("detail", "re-baselined (RG-3)");
         assertThat(operativeHash).isNotEqualTo(legacyHash).isEqualTo(rebaselined.get("content_hash"));
         assertThat(inTenant(() -> jdbc.sql("SELECT baseline_profile FROM rule_source WHERE id = :id").param("id", sourceId)
-                .query(String.class).single())).isEqualTo("utah-code-section-1");
+                .query(String.class).single())).isEqualTo("utah-code-section-2");
         assertThat(count("rule_version")).as("no draft for the difference").isEqualTo(versions);
         assertThat(count("document")).isEqualTo(documents);
         assertThat(next).as("it happens once").containsEntry("outcome", "UNCHANGED").containsEntry("detail", null);

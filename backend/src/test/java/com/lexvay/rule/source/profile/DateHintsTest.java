@@ -44,6 +44,7 @@ class DateHintsTest {
             "Effective 13/45/2099",
             "Effective 2/30/2099",
             "Effective someday 7/1/2099",
+            "10. This rule change MAY become effective on: 01/07/2100",
             "The rule is in effect 7/1/2099",
             "Last updated: 2099-01-01 08:00:00",
             "Page generated: 7/1/2099",

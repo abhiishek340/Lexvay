@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Picks the profile of an address: the first that handles its host and path, in the fixed order below, and the generic
+ * Picks the profile of an address: the first that handles its host and path, in the fixed order of the constructor, and the generic
  * profile when none does. There is no per-source setting; the address decides (D-577).
  */
 @Component
@@ -14,8 +14,8 @@ public class SourceProfiles {
     private final List<SourceProfile> inOrder;
 
     public SourceProfiles(UtahCodeSectionProfile code, UtahAdminRuleProfile adminRule, UtahBulletinFilingProfile bulletin,
-                          GenericPageProfile generic) {
-        this.inOrder = List.of(code, adminRule, bulletin, generic);
+                          UtahDoplPageProfile doplPage, GenericPageProfile generic) {
+        this.inOrder = List.of(code, adminRule, bulletin, doplPage, generic);
     }
 
     public SourceProfile select(URI url) {
