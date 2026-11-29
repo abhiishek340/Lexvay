@@ -2840,6 +2840,9 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- SEC-14 (item 5): PDF stream expansion is bounded for Flate streams by counting inflation; a stream whose first filter is
+  not Flate (ASCII-85, LZW, run length) is not bounded. Move PDF and DOCX parsing into a separate worker process with a
+  hard memory limit and a timeout, so a parser bomb ends that process, never the service. Schedule as SEC-15 (P1).
 - AC-3b (D-729): per-course credits for the University of Utah CMHC program sit only in "Year 1 Fall"-style sequence
   tables. The orchestrator decides that a suggested sequence is **not** a graduation requirement, because reading it as
   one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
