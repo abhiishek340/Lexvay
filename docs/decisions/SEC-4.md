@@ -21,7 +21,8 @@ takes 60 ms. The test refuses a 60 000 character name within 3 seconds.
 
 **D-710 — A path prefix and the address policy judge what the server will do, not what the URL says.** `FetchScope.path` took the
 raw path, resolved dot segments, then decoded: `/rules/%2e%2e/admin` is allowed by the prefix `/rules/` because the dots are not
-dots until decoded, and servers decode them before they resolve the path. It now decodes first (and reads a backslash as a slash),
+dots until decoded, and servers decode them before they resolve the path. It now decodes first (and reads a backslash as a slash and a run of slashes as one, because servers merge them before they
+resolve dot segments: a site was seen to redirect to `commerce.utah.gov//wp-content`, and `/dopl//../admin` is `/admin`),
 then resolves dot segments by hand: `new URI(null, null, path, null)` was tried and rejected, because a path that starts with
 `//` is read as an authority. `SsrfGuard` also refuses `192.0.0.0/24` (the IETF block, where an old cloud metadata address lives),
 `198.18.0.0/15`, `240.0.0.0/4` (including the broadcast address), and the IPv6 forms that carry an IPv4 address a gateway connects

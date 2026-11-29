@@ -23,7 +23,10 @@ class FetchScopeTest {
             "https://rules.example.test/rules/x/../a.pdf, /rules/a.pdf",
             "https://rules.example.test/rules/x/.., /rules/",
             "https://rules.example.test/rules/x/., /rules/x/",
-            "https://rules.example.test/rules//a.pdf, /rules//a.pdf",
+            "https://rules.example.test/rules//a.pdf, /rules/a.pdf",
+            "https://rules.example.test//rules///a.pdf, /rules/a.pdf",
+            "https://rules.example.test/rules//../admin, /admin",
+            "https://rules.example.test/rules///, /rules/",
             "https://rules.example.test, /",
             "https://rules.example.test/../../x, /x",
             "https://rules.example.test/rules/%2e%2e/admin, /admin",
@@ -44,7 +47,9 @@ class FetchScopeTest {
             "https://rules.example.test/rules/..%2fadmin",
             "https://rules.example.test/rules/%2e%2e%2fadmin",
             "https://rules.example.test/rules/..%5cadmin",
-            "https://rules.example.test/rules/../admin"})
+            "https://rules.example.test/rules/../admin",
+            "https://rules.example.test/rules//../admin",
+            "https://rules.example.test/rules/%2f/%2e%2e/admin"})
     void aPathWalkedOutOfThePrefixIsRefusedHoweverTheDotsAreWritten(String url) {
         assertThatThrownBy(() -> RULES.requireWithin(URI.create(url)))
                 .isInstanceOf(FetchRejected.class).hasMessageContaining("/admin").hasMessageContaining("allowed paths");

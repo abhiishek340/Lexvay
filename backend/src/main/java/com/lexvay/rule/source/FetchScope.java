@@ -35,8 +35,9 @@ public record FetchScope(List<String> allowedHosts, List<String> allowedPathPref
 
     /**
      * The path as the server will see it, with {@code ./} and {@code ../} resolved so that a prefix cannot be walked out
-     * of. The path is percent-decoded first, and a backslash counts as a slash: servers decode {@code %2e%2e} and
-     * {@code %2f} before they resolve dot segments (SEC-4), so {@code /rules/%2e%2e/admin} is {@code /admin}.
+     * of. The path is percent-decoded first, a backslash counts as a slash and a run of slashes is one: servers decode
+     * {@code %2e%2e} and {@code %2f} and merge slashes before they resolve dot segments (SEC-4), so {@code /rules/%2e%2e/admin}
+     * and {@code /rules//../admin} are {@code /admin}, and {@code //rules/a} is {@code /rules/a}.
      */
     static String path(URI url) {
         String decoded = url.getPath() == null ? "" : url.getPath().replace('\\', '/');
@@ -54,6 +55,11 @@ public record FetchScope(List<String> allowedHosts, List<String> allowedPathPref
                     if (!kept.isEmpty()) {
                         kept.removeLast();
                     }
+                    if (last) {
+                        kept.add("");
+                    }
+                }
+                case "" -> {
                     if (last) {
                         kept.add("");
                     }

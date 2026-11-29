@@ -118,8 +118,9 @@ A rule source is a URL that Lexvay fetches on a schedule or when asked. An admin
     gateway would connect to (NAT64 `64:ff9b::/96` and `64:ff9b:1::/48`, 6to4 `2002::/16`; `SsrfGuardTest`).
   - Redirects are followed by hand, at most three, and each hop is checked again against the address policy and the source's
     `allowed_hosts` and path prefixes (`everyHopAndTheFinalAddressMustMatchAnAllowedPath`).
-  - **A path prefix is compared to the path as the server reads it:** percent-decoded, backslashes as slashes, dot segments
-    resolved. `/rules/%2e%2e/admin` is `/admin` (SEC-4; `FetchScopeTest`).
+  - **A path prefix is compared to the path as the server reads it:** percent-decoded, backslashes as slashes, runs of slashes merged, dot segments
+    resolved. `/rules/%2e%2e/admin` and `/rules//../admin` are `/admin`, and `//wp-content/a` is `/wp-content/a` (SEC-4; `FetchScopeTest`,
+    and `JdkHttpFetcherTest` for a chain that changes host and then uses a double slash).
   - The body is capped at 20 MB while it is read, and the whole answer at 30 seconds; connecting at 10. No `Accept-Encoding` is
     sent and the client does not decompress, so there is no compression bomb.
   - robots.txt is read and obeyed, per host, at most daily; **only its first 512 KiB are kept and read, and a rule is matched as a

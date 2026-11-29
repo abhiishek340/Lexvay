@@ -252,4 +252,50 @@ class JdkHttpFetcherTest {
         assertThatThrownBy(() -> fetcher().fetch(get("/start", scope, Validators.NONE)))
                 .as("the first address is a hop too").isInstanceOf(FetchRejected.class).hasMessageContaining("/start");
     }
+
+    /**
+     * The chain a board's site was seen to answer with (SEC-4): the first address redirects to another host, which redirects to
+     * a path that begins with a double slash. Both names are this machine; the point is that each hop is judged on its own.
+     */
+    @Test
+    void aRedirectChainThatChangesHostAndThenUsesADoubleSlashIsCheckedAtEveryHop() {
+        String other = "http://localhost:" + server.getAddress().getPort();
+        redirect("/start", other + "/dopl");
+        redirect("/dopl", other + "//wp-content/files/a.pdf");
+        serve("/", 200, "text/plain", "inside".getBytes(StandardCharsets.UTF_8));
+        var scope = new FetchScope(List.of("127.0.0.1", "localhost"), List.of("/start", "/dopl", "/wp-content/"));
+
+        var fetched = fetcher().fetch(get("/start", scope, Validators.NONE));
+
+        assertThat(fetched.status()).isEqualTo(200);
+        assertThat(checked).extracting(URI::getHost).containsExactly("127.0.0.1", "localhost", "localhost");
+        assertThat(checked).extracting(URI::getPath).containsExactly("/start", "/dopl", "//wp-content/files/a.pdf");
+    }
+
+    @Test
+    void theHostThatTheChainChangesToMustBeAllowedToo() {
+        String other = "http://localhost:" + server.getAddress().getPort();
+        redirect("/start", other + "/dopl");
+        serve("/dopl", 200, "text/plain", "x".getBytes(StandardCharsets.UTF_8));
+        var scope = new FetchScope(List.of("127.0.0.1"), List.of());
+
+        assertThatThrownBy(() -> fetcher().fetch(get("/start", scope, Validators.NONE)))
+                .isInstanceOf(FetchRejected.class).hasMessageContaining("localhost").hasMessageContaining("allowed hosts");
+    }
+
+    @Test
+    void aDoubleSlashDoesNotLetAHopOutOfItsPrefix() {
+        String other = "http://localhost:" + server.getAddress().getPort();
+        var hosts = List.of("127.0.0.1", "localhost");
+        serve("/", 200, "text/plain", "outside".getBytes(StandardCharsets.UTF_8));
+        redirect("/start", other + "/dopl/a");
+        redirect("/dopl/a", other + "//dopl//../admin");
+        redirect("/second", other + "//admin");
+
+        assertThatThrownBy(() -> fetcher().fetch(get("/start", new FetchScope(hosts, List.of("/start", "/dopl/")), Validators.NONE)))
+                .as("a server that merges the slashes reads /admin").isInstanceOf(FetchRejected.class)
+                .hasMessageContaining("/admin").hasMessageContaining("allowed paths");
+        assertThatThrownBy(() -> fetcher().fetch(get("/second", new FetchScope(hosts, List.of("/second", "/dopl/")), Validators.NONE)))
+                .isInstanceOf(FetchRejected.class).hasMessageContaining("allowed paths");
+    }
 }
