@@ -1,6 +1,5 @@
 import { formatDate } from '@angular/common';
-import { ReadingCounts } from '../../core/catalog-api';
-import { ManifestEntry, ManifestKind, Proposal, ProposalKind, ProposedMember, Quantity, Role } from '../../core/models';
+import { JobResult, ManifestEntry, ManifestKind, Proposal, ProposalKind, ProposedMember, ProposeFactsResult, Quantity, Role } from '../../core/models';
 import { isHeld } from '../../core/privacy';
 import { MarkShape } from '../../ui/mark-shape';
 import { MarkTone } from '../../ui/status-mark';
@@ -113,8 +112,13 @@ export function reasonProblem(reason: string): string | null {
   return trimmed.length > REASON_MAX ? `The reason has at most ${REASON_MAX} characters.` : null;
 }
 
+/** The counts a finished reading's job reports; null when the job carries none, whatever the reason. */
+export function readingCounts(job: { readonly result: JobResult | null }): ProposeFactsResult | null {
+  return job.result?.type === 'PROPOSE_ACADEMIC_FACTS' ? job.result : null;
+}
+
 /** "9 facts proposed", "1 fact proposed, 2 dropped because their text could not be found"; counts unknown say only that it finished. */
-export function readingText(counts: ReadingCounts | null): string {
+export function readingText(counts: ProposeFactsResult | null): string {
   if (!counts) { return 'Read. What it found is listed below.'; }
   const proposed = counts.proposed === 0 ? 'No new facts proposed' : `${counts.proposed} ${counts.proposed === 1 ? 'fact' : 'facts'} proposed`;
   if (counts.dropped === 0) { return proposed; }

@@ -83,12 +83,24 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   await page.getByRole('button', { name: 'Upload 1 file' }).click();
   await expect(queue.locator(`li[data-file="${FILE}"]`).getByTestId('upload-state')).toContainText('Ready (1 page)', { timeout: 30_000 });
 
-  // Read catalog: one poller follows the job; the row then says what the reading stored.
+  // Read catalog: one poller follows the job; the row then says what the reading stored, from the job's own result (JOB-1).
+  const auditRequests: string[] = [];
+  const jobResults: { proposed: number; dropped: number }[] = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/api/v1/audit') { auditRequests.push(r.url()); } });
+  page.on('response', async (r) => {
+    if (!/^\/api\/v1\/jobs\/[^/]+$/.test(new URL(r.url()).pathname)) { return; }
+    const body = await r.json().catch(() => null);
+    if (body?.result?.type === 'PROPOSE_ACADEMIC_FACTS') { jobResults.push(body.result); }
+  });
   await step(page, /^5\. Catalog/).click();
   const row = page.locator(`li[data-document="${FILE}"]`);
   await expect(row).toContainText('Degree plan · 1 page');
   await row.getByRole('button', { name: `Read catalog: ${FILE}` }).click();
   await expect(row.getByTestId('reading-result')).toHaveText(/^\d+ facts proposed$/, { timeout: 30_000 });
+  await expect.poll(() => jobResults.length).toBe(1);
+  await expect(row.getByTestId('reading-result')).toHaveText(`${jobResults[0].proposed} facts proposed`);
+  expect(jobResults[0].dropped).toBe(0);
+  expect(auditRequests, 'the step reads the job result, not the audit log').toEqual([]);
   await expect(page.getByTestId('message')).toContainText('Catalog read.');
   await expect(step(page, /^5\. Catalog, \d+ to decide/)).toBeVisible();
 
@@ -120,7 +132,8 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   allowConsoleErrors(page, /status of 409.*\/api\/v1\/proposals\/[^/]+\/decision/);
   const ethics = proposal(page, 'COUN 602 · Ethics and Professional Identity · 3 credits');
   await ethics.getByRole('button', { name: /^Accept: / }).click();
-  await expect(ethics.getByTestId('proposal-error')).toHaveText(/^COUN 602 is already in the program with 4 credits; this page says 3\. Nothing was changed/);
+  await expect(ethics.getByTestId('proposal-error')).toHaveText('COUN 602 is already in the program with 4 credits; this page says 3. Nothing was changed. '
+    + 'A person can add a new version of the course.');
   await expect(ethics.getByTestId('proposal-state')).toHaveText('Proposed');
   await expectAccessible(page, 'Catalog, a refused acceptance');
   await capture(page, 'catalog-proposals');

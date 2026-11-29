@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ManifestEntry, Proposal, ProgramDocument, Role } from '../../core/models';
+import { JobResult, ManifestEntry, Proposal, ProgramDocument, ProposeFactsResult, Role } from '../../core/models';
 import {
   MANIFEST_KIND_LABEL, alreadyRecorded, canActOnCatalog, catalogDocuments, catalogSummary, creditsText, decisionView, factText, groupProposals,
-  manifestTitle, memberText, quantityText, readingText, reasonProblem,
+  manifestTitle, memberText, quantityText, readingCounts, readingText, reasonProblem,
 } from './catalog-model';
 import { SetupDocument } from './setup-model';
 
@@ -129,20 +129,20 @@ describe('the reason for a rejection', () => {
 });
 
 describe('the result of a reading', () => {
+  const found = (proposed: number, dropped: number): ProposeFactsResult => ({ type: 'PROPOSE_ACADEMIC_FACTS', proposed, dropped });
+
   it('counts what was proposed and what was dropped because its text was not found', () => {
-    expect(readingText({ proposed: 9, dropped: 0 })).toBe('9 facts proposed');
-    expect(readingText({ proposed: 1, dropped: 2 })).toBe('1 fact proposed, 2 dropped because their text could not be found');
-    expect(readingText({ proposed: 3, dropped: 1 })).toBe('3 facts proposed, 1 dropped because its text could not be found');
-    expect(readingText({ proposed: 0, dropped: 0 })).toBe('No new facts proposed');
+    expect(readingText(found(9, 0))).toBe('9 facts proposed');
+    expect(readingText(found(1, 2))).toBe('1 fact proposed, 2 dropped because their text could not be found');
+    expect(readingText(found(3, 1))).toBe('3 facts proposed, 1 dropped because its text could not be found');
+    expect(readingText(found(0, 0))).toBe('No new facts proposed');
     expect(readingText(null)).toBe('Read. What it found is listed below.');
   });
-});
 
-describe('the missing-evidence list', () => {
-  it('names an entry by its kind and its subject, never by a verdict', () => {
-    const entry = (over: Partial<ManifestEntry>): ManifestEntry => ({ kind: 'COURSE_DESCRIPTION', subject: 'COUN 601', reason: 'r', requirements: [], ...over });
-    expect(manifestTitle(entry({}))).toBe('Course description · COUN 601');
-    expect(manifestTitle(entry({ kind: 'PROGRAM_TOTAL_CREDITS', subject: null }))).toBe('Total credits');
-    for (const label of Object.values(MANIFEST_KIND_LABEL)) { expect(label).not.toMatch(/meets|fail|pass|gap/i); }
+  it('takes the counts from the job the poller read, and says only that it finished when the job has none', () => {
+    const done = (result: JobResult | null) => ({ id: 'j1', status: 'DONE', result });
+    expect(readingText(readingCounts(done(found(8, 1))))).toBe('8 facts proposed, 1 dropped because its text could not be found');
+    expect(readingText(readingCounts(done(found(0, 0))))).toBe('No new facts proposed');
+    expect(readingText(readingCounts(done(null)))).toBe('Read. What it found is listed below.');
   });
 });

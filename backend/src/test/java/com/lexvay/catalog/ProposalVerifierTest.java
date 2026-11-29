@@ -17,7 +17,8 @@ class ProposalVerifierTest {
 
     @Test
     void everyCandidateOfEveryFixtureIsFoundInItsPageAtTheOffsetsItIsGiven() {
-        for (String fixture : List.of("program-page.html", "course-pages.html", "degree-plan.txt")) {
+        for (String fixture : List.of("program-page.html", "course-pages.html", "degree-plan.txt", "department-requirements.html", "handbook-text-layer.txt",
+                "catalog-course-page.html")) {
             List<DocumentPage> pages = CatalogFixtures.pages(fixture);
             List<Candidate> candidates = profile.profile(pages);
 

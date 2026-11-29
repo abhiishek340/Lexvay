@@ -4,11 +4,13 @@ import com.lexvay.audit.AuditService;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.privacy.PrivacyService;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +44,7 @@ public class IngestDocumentHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID documentId = UUID.fromString(String.valueOf(payload.get("documentId")));
         Document document = documents.findById(documentId)
                 .orElseThrow(() -> new PermanentJobFailure("Document " + documentId + " not found"));
@@ -64,5 +66,6 @@ public class IngestDocumentHandler implements JobHandler {
                 "jobId", job.id().toString(), "pages", pages.size(), "pagesInserted", inserted,
                 "ocrPages", pages.stream().filter(page -> page.textSource() == TextSource.OCR).count(),
                 "ocrPagesReused", ocrCheckpoints.reused()));
+        return Optional.empty();
     }
 }

@@ -39,7 +39,7 @@ runs, sandbox, authorized real data or production.
 | AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | V032 | merged (#71) |
 | AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | V031 | merged (#70) |
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | V033 | merged (#73) |
-| AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | approved (D-720), in progress |
+| AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | merged (#82) |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | merged (#59) |
 | EV-3 | Safeguards answer key: withdrawals, unsatisfiable pathways, no rule in force, proposed-only status, credit ranges; zero severe false assurance as a hard gate | EV-2, AC-2b, AC-3 | Sonnet 5.5 | — | merged (#80) |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
@@ -2845,10 +2845,6 @@ P1 and P2 follow, as listed in the panel file.
   one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
   title and credits, or a range or slash form kept as stated) that a person may accept as a course with credits, never
   as a requirement. Also read slash codes ("EDPS 6360/61") and slash credits ("2/1") as stated. Schedule as PROG-7.
-- UX-3 (D-695): the Catalog step reads a reading's counts from its `ACADEMIC_FACTS_PROPOSED` audit entry because
-  `GET /jobs/{id}` returns no result. Give the job view a typed, per-job-type `result` (the proposal handler's counts
-  first) and switch the screen to it; the audit entry stays the record. Also end the 409 conflict sentence from
-  `ProposalApplier` with a full stop. Schedule as JOB-1.
 - AC-2b with AC-1b (found when both merged): withdrawing a pathway group reopens a signed determination (a pathway
   change), but withdrawing a course or a document it cites does not. A withdrawn record that a signed determination's
   evidence cites should reopen it like a course version change, with a change event of kind `WITHDRAWAL` naming the

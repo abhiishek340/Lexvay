@@ -84,7 +84,7 @@ class ProposalApplier {
                 return List.of(new Applied(EntityKind.PROGRAM_FACT, current.get().id(), Effect.MATCHED));
             }
             throw new ConflictException("The program already records " + name + " as " + plain(current.get().value())
-                    + "; this page says " + plain(value) + ". Nothing was changed. A person can record the new value as a new fact");
+                    + "; this page says " + plain(value) + ". Nothing was changed. A person can record the new value as a new fact.");
         }
         ProgramFact created = facts.create(proposal.programId(), new CreateProgramFactRequest(key, value, proposal.documentId(),
                 proposal.pageNumber(), proposal.quote()));
@@ -144,7 +144,7 @@ class ProposalApplier {
         }
         for (PathwayView.Group group : pathways.read(program.id(), program.catalogYear()).groups()) {
             if (group.members().stream().map(PathwayView.Member::courseId).collect(Collectors.toSet()).equals(ids)) {
-                throw new ConflictException("The graduation group \"" + group.label() + "\" already holds exactly these courses. Nothing was changed");
+                throw new ConflictException("The graduation group \"" + group.label() + "\" already holds exactly these courses. Nothing was changed.");
             }
         }
     }
@@ -155,7 +155,7 @@ class ProposalApplier {
         boolean same = recorded != null && (stated.isRange() ? stated.admits(recorded) : stated.isExactly(recorded));
         if (!same) {
             throw new ConflictException(course.code() + " is already in the program with " + (recorded == null ? "credits not recorded"
-                    : plain(recorded) + " credits") + "; this page says " + stated + ". Nothing was changed. A person can add a new version of the course");
+                    : plain(recorded) + " credits") + "; this page says " + stated + ". Nothing was changed. A person can add a new version of the course.");
         }
     }
 
