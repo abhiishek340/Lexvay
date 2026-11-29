@@ -35,8 +35,7 @@ New: `PinnedHostsTest`; cases in `JdkHttpFetcherTest`, `SsrfGuardTest`, `JobRunn
 ## Results
 
 Run on this machine, 2026-11-28 and 29:
-- `make backend-test`: exit 0, Tests run: 2238, Failures: 0, Errors: 0, Skipped: 0.
-- `make backend-test`: run before the last merge of main (which brought AC-2d's withdrawal change events, V036, and the theme work); after it `Safeguards*`, `JobRunnerTest`, `AcademicSyncTest`, `DropFolderConnectorTest`, `ExportProvenanceTest` and `Withdrawal*` were run again and pass.
+- `make backend-test`, after the last merge of main: exit 0, Tests run: 2252, Failures: 0, Errors: 0, Skipped: 0.
 - `make frontend-test` after the last merge: exit 0, 61 files, 522 tests passed.
 - `LEXVAY_E2E_SLOT=6 make e2e` after the last merge: exit 0, 74 passed, 8 skipped.
 - The tests that touch the resolver, the file system and the HTTP server (`PinnedHostsTest`, `JdkHttpFetcherTest`,
