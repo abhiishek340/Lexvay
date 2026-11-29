@@ -2840,6 +2840,11 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- AC-3b (D-729): per-course credits for the University of Utah CMHC program sit only in "Year 1 Fall"-style sequence
+  tables. The orchestrator decides that a suggested sequence is **not** a graduation requirement, because reading it as
+  one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
+  title and credits, or a range or slash form kept as stated) that a person may accept as a course with credits, never
+  as a requirement. Also read slash codes ("EDPS 6360/61") and slash credits ("2/1") as stated. Schedule as PROG-7.
 - UX-3 (D-695): the Catalog step reads a reading's counts from its `ACADEMIC_FACTS_PROPOSED` audit entry because
   `GET /jobs/{id}` returns no result. Give the job view a typed, per-job-type `result` (the proposal handler's counts
   first) and switch the screen to it; the audit entry stays the record. Also end the 409 conflict sentence from
