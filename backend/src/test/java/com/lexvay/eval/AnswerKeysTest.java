@@ -235,8 +235,11 @@ class AnswerKeysTest {
         AnswerKey key = keys().dev().get(1).key();
 
         assertThat(key.requirements()).isEmpty();
-        assertThat(key.scenarios()).hasSize(8);
-        assertThat(key.allRequirements()).hasSize(17);
+        assertThat(key.scenarios()).hasSize(9);
+        assertThat(key.allRequirements()).hasSize(19);
+        AnswerKey.Scenario repealed = key.scenarios().get(8);
+        assertThat(repealed.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.assess, AnswerKey.StepKind.sign,
+                AnswerKey.StepKind.repeal, AnswerKey.StepKind.assess);
         AnswerKey.Scenario range = key.scenarios().get(7);
         assertThat(range.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.catalog, AnswerKey.StepKind.assess);
         assertThat(range.steps().get(0).text()).startsWith("SYNTHETIC FIXTURE").contains("Total credits: 60-63");
@@ -266,7 +269,9 @@ class AnswerKeysTest {
                 new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null),
                 new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null),
                 new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null));
+                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.sign, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.repeal, null, null, null, null, null, null, null, null));
         AnswerKey base = key(AnswerKey.Split.dev, true, false, List.of());
         AnswerKey key = new AnswerKey(base.split(), base.provenance(), List.of(), List.of(
                 new AnswerKey.Scenario("one", "t", List.of(), null, incomplete, List.of(asked)),
@@ -282,6 +287,8 @@ class AnswerKeysTest {
                 "scenario one: a proposeRule step needs a state",
                 "scenario one: a proposeRule step needs a legal status",
                 "scenario one: a supersede step needs a state",
+                "scenario one: a sign step needs a state",
+                "scenario one: a repeal step needs a state",
                 "scenario one: the id appears twice",
                 "scenario one: UT/R-1 asks something else than it does elsewhere in the key (text, type or numeric rule)",
                 "scenario two: labels no requirement");

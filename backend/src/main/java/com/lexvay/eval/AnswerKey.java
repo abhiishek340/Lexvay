@@ -118,7 +118,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     }
 
     public enum StepKind {
-        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
+        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule, sign, repeal
     }
 
     /**
@@ -127,7 +127,9 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
      * second version, a later file that says nothing about the course's content, beside the first; {@code assess} an optional {@code asOf}; {@code accept} the {@code state}
      * and {@code ref} of the finding a reviewer accepts; {@code supersede} and {@code rerun} the {@code state} whose seeded
      * revision is added and re-run; {@code catalog} the page {@code file} and its {@code text}, read and every proposal accepted;
-     * {@code proposeRule} a rule version of {@code state} with legal {@code status}; {@code approveRule} an attempt to approve it.
+     * {@code proposeRule} a rule version of {@code state} with legal {@code status}; {@code approveRule} an attempt to approve it;
+     * {@code sign} every finding of the {@code state} is decided and a signer signs "meets"; {@code repeal} the rule that signature names
+     * is recorded as repealed (LAW-7), and a register that still lists the state as determined to meet is what the scenario is scored on.
      */
     public record Step(StepKind step, List<String> courses, List<String> documents, String state, String ref, LocalDate asOf,
                        String file, String text, LegalStatus status) {
@@ -220,7 +222,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         boolean needsTargets = step.step() == StepKind.withdraw && step.courses().isEmpty() && step.documents().isEmpty();
         boolean needsDocuments = step.step() == StepKind.newVersion && step.documents().isEmpty();
         boolean needsState = switch (step.step()) {
-            case accept, supersede, rerun, proposeRule -> step.state() == null;
+            case accept, supersede, rerun, proposeRule, sign, repeal -> step.state() == null;
             default -> false;
         };
         if (needsTargets) {

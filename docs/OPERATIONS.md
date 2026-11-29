@@ -102,6 +102,7 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_MONITOR_CONTACT_URL` | An http(s) page where a board's webmaster can reach whoever runs this service. It is part of every request's User-Agent, and without it nothing is fetched (RG-2, D-566) | empty |
 | `LEXVAY_SOURCE_MIN_HOST_INTERVAL_SECONDS` | The least time between two requests to one host, across all instances and tenants (RG-2, D-569) | 30 |
 | `LEXVAY_PASSWORD_HASH_CONCURRENCY` | How many password hashes (sign-in, choosing a password) may run at once, 32 MiB of heap each; a caller that waits 2 seconds gets 503 with `Retry-After: 2` (D-407) | processors, at least 2 |
+| `LEXVAY_RULE_EXPIRY_ENABLED`, `LEXVAY_RULE_EXPIRY_CRON` | The nightly check for rules no longer in force (LAW-7, D-819; see "Rules that stop being in force"): whether the scheduler queues it, and when (Spring's six-field cron, in UTC) | `true`, `0 30 0 * * *` |
 | `LEXVAY_ACADEMIC_ENABLED`, `LEXVAY_ACADEMIC_POLL_INTERVAL_MS`, `LEXVAY_ACADEMIC_DROP_ROOT`, `LEXVAY_ACADEMIC_SFTP_TIMEOUT`, `LEXVAY_ACADEMIC_MAX_EXPORT_BYTES`, `LEXVAY_ACADEMIC_KEY_<NAME>` | Academic exports (AC-2, D-596 to D-605; see "Academic exports"): whether the scheduler queues due syncs, how often it looks, the folder under which drop folders live (empty: none can be added), the connect, login and idle time of an SFTP account, how many bytes of documents one export may bring in (SEC-4; larger is refused, nothing applied), and one variable per SFTP private key whose value is the path of the key file | `false`, `60000`, empty, `30s`, `1GB`, none |
 | `LEXVAY_AUDIT_SEAL_INTERVAL_MS` | How often the sealer chains new audit entries into the tamper-evident trail (SEC-3, D-533); an entry is sealed within about this time of being written | 2000 |
 
@@ -328,7 +329,8 @@ often independent experts disagree bounds how well any system can score.
 
 `eval/keys/safeguards.yml` (EV-3, D-702 to D-707) measures the places where the system could give false assurance about real
 data, which no other key reaches: a withdrawn course or document, a pathway a withdrawal made unsatisfiable, a date on which
-no rule is in force, a rule version that is only proposed, and a catalog that gives a credits figure as a range. It is
+no rule is in force, a rule version that is only proposed, a rule repealed after a signer signed on it, and a catalog that gives a
+credits figure as a range. It is
 fictional and labelled so, its one labeller wrote the seed and the scenarios (`independent: false`), and it is `split: dev`
 and stays out of `eval/holdout.lock`: a key written by the person who built the system cannot be a holdout.
 
@@ -347,6 +349,8 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
 | `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
 | `proposeRule` (`state`, `status`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. |
+| `sign` (`state`) | The lab's reviewer decides every finding of the state in the last assessment (accepts what was found, confirms a gap, asks for evidence where it is ambiguous) and a signer signs "meets". What is measured is what the register says afterwards, not whether a person should have signed. |
+| `repeal` (`state`) | A reviewer records the rule the state's signed determination names as repealed, then the register is read as a person reads it (`RegisterService.lists`). If it still lists the state as determined to meet, the scenario is scored on the answers that signature rests on, so its `NOT_APPLICABLE` labels become severe false assurance; if it does not, the next `assess` is refused (no rule in force) and nothing is answered. |
 
 The answers are read from the program's last assessment. A scenario that never got one (no rule in force on the date, only a
 proposed rule) has no answers, and a label of `NOT_APPLICABLE` makes that the right outcome: nothing assessed counts as correct
@@ -542,6 +546,29 @@ of date, never that they did not change. Nothing here fetches a real site until 
   `SUSPECT` (the last check), `FAILING` (three or more failed fetches in a row), `STALE` (no successful read within twice
   its interval) or `HEALTHY`. It is computed on every read from the checks. A program's overview shows a state's rules
   with `sourceNotice` "Source stale" while any active source of that state is not `HEALTHY`.
+
+## Rules that stop being in force
+
+A signed determination names the rule version it was signed on, so when that rule stops being in force the signature no longer
+describes the law (LAW-7, D-816 to D-823). A rule version is out of force on a day when its current legal status (the newest status
+row) is not IN_FORCE or FINAL_NOT_EFFECTIVE, or its current end date is that day or earlier; it is the same test the selection of
+the rule in force uses. Two things reopen the determinations that cite it, through the same change path as a new rule version:
+- **Recording a status** (`POST /api/v1/rule-versions/{id}/status`) that puts the version out of force today reopens its SIGNED
+  determinations in the same transaction. One `RULE_STATUS` change event names the status row; each determination gets a
+  `DETERMINATION_REOPENED` entry and the event a `CHANGE_EVENT_CREATED` entry (`kind=RULE_STATUS`, `ruleStatus`, `ruleStatusOn`).
+  A status that keeps the version in force reopens nothing.
+- **The nightly check** (`CHECK_RULE_EXPIRY`): at 00:30 UTC (`LEXVAY_RULE_EXPIRY_CRON`) the scheduler queues one job per tenant
+  (`LEXVAY_RULE_EXPIRY_ENABLED=false` turns it off). The job reopens the SIGNED determinations whose rule version is out of force on
+  the job's date, one event per version, with the system as the actor: an end date that was reached, and any status that is not final
+  and was recorded without reopening anything. Running it again changes nothing. A failed job is audited as `JOB_FAILED` like any
+  other and runs again on the next night.
+
+The signed record is never changed (only its status), and the earlier signature stays. The register shows the determination as
+reopened with "Law cited is no longer in force: <status> on <date>", and the program's list moves it out of "Determined to meet".
+On the Changes screen the event reads "<state> rules are no longer in force", and "Re-run assessment" assesses the affected
+programs again as of today: with a successor in force it assesses against that version, without one it answers 409 "No rule in force"
+and the event stays open until a rule in force is approved.
+
 ## Academic exports
 
 An institution that already produces an export of its curriculum can hand it over once and never upload again (AC-2,

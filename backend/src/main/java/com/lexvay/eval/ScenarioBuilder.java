@@ -16,6 +16,13 @@ import com.lexvay.change.ChangeKind;
 import com.lexvay.change.ChangeService;
 import com.lexvay.change.ChangeStatus;
 import com.lexvay.common.ConflictException;
+import com.lexvay.determination.Determination;
+import com.lexvay.determination.DeterminationService;
+import com.lexvay.determination.DeterminationStatus;
+import com.lexvay.determination.Outcome;
+import com.lexvay.determination.SignRequest;
+import com.lexvay.determination.register.DeterminationLists;
+import com.lexvay.determination.register.RegisterService;
 import com.lexvay.document.DocumentKind;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.FileType;
@@ -26,6 +33,8 @@ import com.lexvay.review.ReviewKind;
 import com.lexvay.review.ReviewRequest;
 import com.lexvay.review.ReviewService;
 import com.lexvay.rule.CreateRuleVersionRequest;
+import com.lexvay.rule.LegalStatus;
+import com.lexvay.rule.RecordRuleStatusRequest;
 import com.lexvay.rule.RuleVersionService;
 import com.lexvay.seed.SeedLoader;
 import com.lexvay.seed.SeedManifest;
@@ -37,6 +46,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -64,6 +74,12 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 class ScenarioBuilder {
 
+    /** What the lab's reviewer writes where a decision needs a reason: the lab simulates the person, it does not judge the finding. */
+    private static final String LAB_REVIEW_NOTE = "Lab reviewer: decided so that the determination of the scenario can be signed.";
+
+    /** The source of the dates of the status a scenario records; a status needs one (D-552). */
+    private static final String LAB_STATUS_BASIS = "Fictional lab notice: the rule is repealed (scenario step).";
+
     /** What a proposal says of itself; it also makes the text another document than the seeded rule's, which a tenant stores once. */
     private static final String PROPOSAL_NOTICE = "\nThis text is a proposal of the (fictional) board. It has not been adopted and is not in force.\n";
 
@@ -79,6 +95,8 @@ class ScenarioBuilder {
     private final ReviewService reviews;
     private final RuleVersionService ruleVersions;
     private final ChangeService changes;
+    private final DeterminationService determinations;
+    private final RegisterService register;
     private final ProposalService proposals;
     private final SeedLoader seeds;
     private final AppUserRepository users;
@@ -89,7 +107,7 @@ class ScenarioBuilder {
 
     ScenarioBuilder(AcademicSourceService sources, AcademicProperties properties, ProgramService programs, DocumentService documents,
                     AssessmentService assessments, ReviewService reviews, RuleVersionService ruleVersions, ChangeService changes,
-                    ProposalService proposals, SeedLoader seeds, AppUserRepository users, JobRunner jobs, TransactionTemplate transaction, ObjectMapper json,
+                    DeterminationService determinations, RegisterService register, ProposalService proposals, SeedLoader seeds, AppUserRepository users, JobRunner jobs, TransactionTemplate transaction, ObjectMapper json,
                     Clock clock) {
         this.sources = sources;
         this.properties = properties;
@@ -99,6 +117,8 @@ class ScenarioBuilder {
         this.reviews = reviews;
         this.ruleVersions = ruleVersions;
         this.changes = changes;
+        this.determinations = determinations;
+        this.register = register;
         this.proposals = proposals;
         this.seeds = seeds;
         this.users = users;
@@ -133,6 +153,9 @@ class ScenarioBuilder {
         private UUID assessmentId;
         private UUID changeEventId;
         private UUID proposedRuleId;
+        /** The assessment a signed determination rests on, and, once the register still lists one as signed after its rule ended, that determination's. */
+        private UUID signedAssessmentId;
+        private UUID standingAssessmentId;
 
         Run(EvalService.Assessed assessed, SeedManifest.Tenant seed, Path seedDir, AnswerKey.Scenario scenario) {
             this.assessed = assessed;
@@ -151,7 +174,9 @@ class ScenarioBuilder {
                 for (AnswerKey.Step step : scenario.steps()) {
                     apply(step);
                 }
-                return new Built(programId, assessmentId, List.copyOf(notes));
+                // A register that still says a determination stands after its rule ended stands on the assessment it was signed from: those
+                // are the answers the system then gives, whatever the assessments refused since (D-822).
+                return new Built(programId, standingAssessmentId != null ? standingAssessmentId : assessmentId, List.copyOf(notes));
             } finally {
                 if (export != null) {
                     export.close();
@@ -201,6 +226,8 @@ class ScenarioBuilder {
                 case catalog -> catalog(step);
                 case proposeRule -> proposeRule(step);
                 case approveRule -> approveRule();
+                case sign -> sign(step);
+                case repeal -> repeal(step);
             }
         }
 
@@ -323,6 +350,49 @@ class ScenarioBuilder {
                 notes.add("the requirements of the recorded rule version were approved");
             } catch (ConflictException refused) {
                 notes.add("approving the requirements of the recorded rule version was refused: " + refused.getMessage());
+            }
+        }
+
+        /**
+         * The lab's reviewer decides every finding of the state in the last assessment (accepts what was found, confirms a gap, asks for
+         * evidence where it is ambiguous) and a signer signs "meets". The decisions are not what is measured; what the register says
+         * about the signature afterwards is.
+         */
+        private void sign(AnswerKey.Step step) {
+            UUID signed = requireAssessment("sign");
+            for (Mapping mapping : assessments.mappings(signed, step.state()).mappings()) {
+                ReviewRequest decision = switch (mapping.finding()) {
+                    case EVIDENCE_FOUND -> new ReviewRequest(ReviewKind.ACCEPTED, null);
+                    case EVIDENCE_MISSING -> new ReviewRequest(ReviewKind.GAP_CONFIRMED, LAB_REVIEW_NOTE);
+                    case AMBIGUOUS -> new ReviewRequest(ReviewKind.EVIDENCE_REQUESTED, LAB_REVIEW_NOTE);
+                };
+                as(Role.REVIEWER, () -> reviews.review(mapping.id(), decision));
+            }
+            as(Role.SIGNER, () -> determinations.sign(programId, new SignRequest(step.state(), Outcome.MEETS)));
+            signedAssessmentId = signed;
+            notes.add("a signer signed " + step.state() + " as determined to meet");
+        }
+
+        /**
+         * A reviewer records that the rule the state's signed determination names is repealed, then the register is read as a person
+         * reads it. If it still lists the state as determined to meet, the answers the scenario is scored on are those the signature
+         * rests on.
+         */
+        private void repeal(AnswerKey.Step step) {
+            Determination signed = determinations.list(programId).stream()
+                    .filter(d -> d.jurisdiction().equals(step.state()) && d.status() == DeterminationStatus.SIGNED).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Scenario " + scenario.id() + ": a repeal step needs a signed determination of " + step.state()));
+            LocalDate effectiveFrom = ruleVersions.require(signed.ruleVersionId()).legal().effectiveFrom();
+            as(Role.REVIEWER, () -> ruleVersions.recordStatus(signed.ruleVersionId(),
+                    new RecordRuleStatusRequest(LegalStatus.REPEALED, effectiveFrom, null, null, null, LAB_STATUS_BASIS)));
+            notes.add("a reviewer recorded the rules of " + step.state() + " as repealed");
+            DeterminationLists lists = register.lists(programId);
+            boolean stands = lists.determinedToMeet().stream().anyMatch(entry -> entry.jurisdictionCode().equals(step.state()));
+            if (stands) {
+                standingAssessmentId = signedAssessmentId;
+                notes.add("the register still lists " + step.state() + " as determined to meet");
+            } else {
+                notes.add("the register no longer lists " + step.state() + " as determined to meet");
             }
         }
 
