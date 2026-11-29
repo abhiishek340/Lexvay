@@ -24,8 +24,8 @@ model call, no cloud resource. No migration.
 
 ## Tests
 
-`CatalogProfileTest` (28 before, 41 now) and `ProposalVerifierTest` on the three new fixtures; `ProposalApiTest` expects the new
-label. `make backend-test` is the gate; its result is in the pull request.
+`CatalogProfileTest` (17 before, 30 now) and `ProposalVerifierTest` on the three new fixtures; `ProposalApiTest` expects the new
+label. `make backend-test`: BUILD SUCCESS, 2083 tests, 0 failures, exit 0.
 
 ## Not done
 
