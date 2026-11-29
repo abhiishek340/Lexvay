@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.lexvay.assessment.AbstractAssessmentTest;
 import com.lexvay.assessment.AssessmentFixtures;
 import com.lexvay.audit.AuditRepository;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobStatus;
@@ -33,6 +34,8 @@ abstract class AbstractRuleSourceTest extends AbstractAssessmentTest {
 
     @Autowired protected FakeHttpFetcher fetcher;
     @Autowired protected JdbcClient jdbc;
+    /** What the SECURITY DEFINER functions can read and write: the job queue across tenants and the host rows (SEC-5). */
+    @Autowired protected DatabaseAccess access;
     @Autowired protected JobRepository jobs;
     @Autowired protected AuditRepository audit;
     @Autowired protected TransactionTemplate transaction;
@@ -46,10 +49,7 @@ abstract class AbstractRuleSourceTest extends AbstractAssessmentTest {
 
     /** Empties what is remembered about hosts: when each was last asked and its cached robots.txt. */
     protected void forgetHostRows() {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("DELETE FROM source_host_fetch").update();
-        });
+        access.owner().sql("TRUNCATE source_host_fetch").update();
     }
 
     /** A URL no other test uses, because the fetcher is shared. */

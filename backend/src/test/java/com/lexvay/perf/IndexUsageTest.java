@@ -3,6 +3,7 @@ package com.lexvay.perf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.academic.AcademicSourceRepository;
 import com.lexvay.assessment.MappingRepository;
@@ -102,6 +103,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
     @Autowired ObjectMapper json;
     @Autowired AppUserRepository users;
     @Autowired JdbcClient jdbc;
+    @Autowired DatabaseAccess access;
     @Autowired TransactionTemplate transaction;
 
     @Test
@@ -159,16 +161,15 @@ class IndexUsageTest extends AbstractDatabaseTest {
                 }
             }
         }
-        List<String> scheduler = workerPlan("EXPLAIN " + RuleSourceRepository.ENQUEUE.formatted(RuleSourceRepository.DUE)
-                .replace(":createdBy", "NULL"));
+        List<String> scheduler = schedulerPlan("worker_enqueue_due_rule_sources");
         boolean schedulerUsesIndex = scheduler.stream().anyMatch(line -> line.contains("job_claim_idx"));
-        report.add("| `job_claim_idx` | is a check queued for every due source (scheduler, worker flag, all tenants; V001 index) | yes | "
+        report.add("| `job_claim_idx` | is a check queued for every due source (scheduler function, all tenants; V001 index) | yes | "
                 + scans(scheduler) + " | " + (schedulerUsesIndex ? "yes" : "no") + " | |");
         if (!schedulerUsesIndex) {
             keptButIgnored.add("job_claim_idx (scheduler)");
         }
         boolean dueUsesIndex = scheduler.stream().anyMatch(line -> line.contains("rule_source_due_idx"));
-        report.add("| `rule_source_due_idx` | which active rule sources are due (scheduler, worker flag, all tenants; V016) | yes | "
+        report.add("| `rule_source_due_idx` | which active rule sources are due (scheduler function, all tenants; V016) | yes | "
                 + scans(scheduler) + " | " + (dueUsesIndex ? "yes" : "no") + " | |");
         if (!dueUsesIndex) {
             keptButIgnored.add("rule_source_due_idx (scheduler)");
@@ -176,10 +177,9 @@ class IndexUsageTest extends AbstractDatabaseTest {
         if (scheduler.stream().anyMatch(JOB_SEQUENTIAL_SCAN)) {
             jobSequentialScans.add("scheduler");
         }
-        List<String> academicScheduler = workerPlan("EXPLAIN " + AcademicSourceRepository.ENQUEUE.formatted(AcademicSourceRepository.DUE)
-                .replace(":createdBy", "NULL"));
+        List<String> academicScheduler = schedulerPlan("worker_enqueue_due_academic_sources");
         boolean academicDueUsesIndex = academicScheduler.stream().anyMatch(line -> line.contains("academic_source_due_idx"));
-        report.add("| `academic_source_due_idx` | which active academic sources are due (scheduler, worker flag, all tenants; V029) | yes | "
+        report.add("| `academic_source_due_idx` | which active academic sources are due (scheduler function, all tenants; V029) | yes | "
                 + scans(academicScheduler) + " | " + (academicDueUsesIndex ? "yes" : "no") + " | |");
         if (!academicDueUsesIndex) {
             keptButIgnored.add("academic_source_due_idx (scheduler)");
@@ -325,12 +325,13 @@ class IndexUsageTest extends AbstractDatabaseTest {
         return statements;
     }
 
-    /** What the scheduler runs: across tenants, under the transaction-local worker flag and no tenant. */
-    private List<String> workerPlan(String explain) {
-        return transaction.execute(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            return jdbc.sql(explain).query(String.class).list();
-        });
+    /**
+     * The plan of what a scheduler's SECURITY DEFINER function runs, across tenants: the function's own statement, explained
+     * as the role that owns the function and with no tenant (SEC-5).
+     */
+    private List<String> schedulerPlan(String function) {
+        String statement = jdbc.sql("SELECT prosrc FROM pg_proc WHERE proname = :function").param("function", function).query(String.class).single();
+        return access.definer().sql("EXPLAIN " + statement).query(String.class).list();
     }
 
     /** Shared buffers (hit and read) the statement touched: the first {@code Buffers} line of the plan is the top node, children included. */

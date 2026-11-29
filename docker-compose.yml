@@ -22,6 +22,26 @@ services:
       timeout: 3s
       retries: 20
 
+  # The one-shot step that applies the migrations as the schema owner, then exits (SEC-5). It is the only service that holds
+  # the owner's password; the app below validates the schema as the application role.
+  migrate:
+    profiles: ["app"]
+    image: ${LEXVAY_IMAGE:-lexvay:local}
+    command: ["migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LEXVAY_DB_URL: jdbc:postgresql://db:5432/${LEXVAY_DB_NAME:-lexvay}
+      LEXVAY_DB_OWNER_USER: ${LEXVAY_DB_OWNER_USER:-lexvay_owner}
+      LEXVAY_DB_OWNER_PASSWORD: ${LEXVAY_DB_OWNER_PASSWORD:-lexvay-owner-dev}
+      LEXVAY_DB_APP_USER: ${LEXVAY_DB_APP_USER:-lexvay_app}
+    healthcheck:
+      disable: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
   # The production image: API and single-page app on :8080, metrics on :8090. `docker compose --profile app up`.
   app:
     profiles: ["app"]
@@ -33,10 +53,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       LEXVAY_DB_URL: jdbc:postgresql://db:5432/${LEXVAY_DB_NAME:-lexvay}
-      LEXVAY_DB_OWNER_USER: ${LEXVAY_DB_OWNER_USER:-lexvay_owner}
-      LEXVAY_DB_OWNER_PASSWORD: ${LEXVAY_DB_OWNER_PASSWORD:-lexvay-owner-dev}
       LEXVAY_DB_APP_USER: ${LEXVAY_DB_APP_USER:-lexvay_app}
       LEXVAY_DB_APP_PASSWORD: ${LEXVAY_DB_APP_PASSWORD:-lexvay-app-dev}
       LEXVAY_LLM_PROVIDER: ${LEXVAY_LLM_PROVIDER:-fake}

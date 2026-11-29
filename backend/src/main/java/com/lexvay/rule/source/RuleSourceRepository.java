@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class RuleSourceRepository {
@@ -46,12 +45,6 @@ public class RuleSourceRepository {
               AND NOT EXISTS (SELECT 1 FROM job j WHERE j.type = 'CHECK_RULE_SOURCE' AND j.status IN ('QUEUED', 'RUNNING')
                               AND j.entity_id = rs.id)
             RETURNING id""";
-
-    /**
-     * The predicate of {@link #ENQUEUE} for the scheduler: active sources whose next check has come and whose access a
-     * person has permitted (RG-2). Public like it.
-     */
-    public static final String DUE = "rs.active AND rs.access_status = 'PERMITTED' AND rs.next_check_at <= now()";
 
     /** The wait after a first failed check; it doubles with each further one until it reaches the source's interval (D-381). */
     static final int RETRY_BASE_MINUTES = 15;
@@ -297,12 +290,10 @@ public class RuleSourceRepository {
     }
 
     /**
-     * Queues a check for every permitted, active source that is due, in every tenant, under the transaction-local
-     * worker flag (D-013, V011). Returns how many jobs were queued.
+     * Queues a check for every permitted, active source that is due, in every tenant, through
+     * {@code worker_enqueue_due_rule_sources} (SEC-5, D-795). Returns how many jobs were queued.
      */
-    @Transactional
     public int enqueueDue() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql(ENQUEUE.formatted(DUE)).param("createdBy", null).query(UUID.class).list().size();
+        return jdbc.sql("SELECT worker_enqueue_due_rule_sources()").query(Integer.class).single();
     }
 }

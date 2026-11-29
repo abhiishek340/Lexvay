@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class AppUserRepository {
@@ -74,17 +73,16 @@ public class AppUserRepository {
     }
 
     /**
-     * Login happens before the tenant is known. The lookup flag is transaction-local and is honoured
-     * only by the SELECT policy on app_user (D-034), so this is the one query that may cross tenants.
-     * A deactivated user is not found: the caller cannot tell it from an unknown email.
+     * Login happens before the tenant is known, so this is the one query of the service that reads across tenants for a
+     * person. It calls {@code auth_find_login} (SEC-5, D-794), a SECURITY DEFINER function that returns the one account with
+     * this email and only the columns sign-in needs. A deactivated user is not found: the caller cannot tell it from an
+     * unknown email.
      */
-    @Transactional
     public Optional<LexvayUser> findForLogin(String email) {
         if (email.indexOf('\u0000') >= 0) {
             return Optional.empty(); // PostgreSQL text cannot hold NUL, so no account has such an email
         }
-        jdbc.sql("SELECT set_config('lexvay.auth_lookup', 'on', true)").query().singleRow();
-        return jdbc.sql("SELECT " + COLUMNS + " FROM app_user WHERE email = :email AND active")
+        return jdbc.sql("SELECT " + COLUMNS + " FROM auth_find_login(:email)")
                 .param("email", email.toLowerCase())
                 .query(USER)
                 .optional();

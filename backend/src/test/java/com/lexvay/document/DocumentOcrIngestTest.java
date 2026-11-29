@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.lexvay.audit.AuditRepository;
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.SchemaFixtures;
 import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
@@ -41,6 +42,7 @@ class DocumentOcrIngestTest extends AbstractDatabaseTest {
     @Autowired DocumentRepository documents;
     @Autowired SchemaFixtures schema;
     @Autowired JdbcClient jdbc;
+    @Autowired DatabaseAccess access;
 
     TestTenants.TenantWithUsers t;
     UUID programId;
@@ -146,7 +148,7 @@ class DocumentOcrIngestTest extends AbstractDatabaseTest {
         assertThatThrownBy(() -> insertPage(insert, chain, 4, "TEXT_LAYER", 90.0)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertPage(insert, chain, 5, "OCR", 100.5)).isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> insertPage(insert, chain, 6, "HANDWRITING", null)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> TenantContext.runAs(tenantId, () -> jdbc.sql(
+        assertThatThrownBy(() -> TenantContext.runAs(tenantId, () -> access.owner().sql(
                 "UPDATE document_page SET ocr_confidence = 99, text_source = 'OCR' WHERE id = :id").param("id", chain.pageId()).update()))
                 .hasMessageContaining("Lexvay");
         String defaulted = TenantContext.runAs(tenantId, () -> jdbc.sql("SELECT text_source FROM document_page WHERE id = :id")

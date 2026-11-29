@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
@@ -56,30 +55,17 @@ public class JobRepository {
     }
 
     /**
-     * Claims the oldest queued job whose time has come (or one left RUNNING for over ten minutes) across all tenants.
-     * The worker flag is transaction-local and honoured only by the job table's policies (D-013).
+     * Claims the oldest queued job whose time has come (or one left RUNNING for over ten minutes) across all tenants,
+     * through {@code worker_claim_job} (SEC-5, D-795): a SECURITY DEFINER function, the one way the service reads or
+     * updates another tenant's job.
      */
-    @Transactional
     public Optional<Job> claim() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql("""
-                UPDATE job SET status = 'RUNNING', locked_at = now(), attempts = attempts + 1
-                WHERE id = (
-                    SELECT id FROM job
-                    WHERE (status = 'QUEUED' AND run_after <= now())
-                       OR (status = 'RUNNING' AND locked_at < now() - interval '10 minutes')
-                    ORDER BY created_at
-                    LIMIT 1
-                    FOR UPDATE SKIP LOCKED)
-                RETURNING """ + " " + COLUMNS)
-                .query(ROW).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM worker_claim_job()").query(ROW).optional();
     }
 
     /** Jobs waiting to be claimed, across all tenants, from the claim index. For the queue depth gauge. */
-    @Transactional(readOnly = true)
     public long queuedCount() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql("SELECT count(*) FROM job WHERE status = 'QUEUED'").query(Long.class).single();
+        return jdbc.sql("SELECT worker_queued_job_count()").query(Long.class).single();
     }
 
     /** The following run under the job's tenant context. */

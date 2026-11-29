@@ -127,6 +127,13 @@ stack_start_database() {
   $COMPOSE up -d --wait
 }
 
+# Applies the migrations as the schema owner with the built jar, as a deployment's migration step does (SEC-5): the service
+# and the seed only validate. Needs JAR (stack_package_backend) and the database (stack_start_database).
+stack_migrate_database() {
+  echo "$STACK_NAME: migrating the database"
+  java -jar "$JAR" migrate
+}
+
 # Builds the backend and sets JAR to the runnable jar.
 stack_package_backend() {
   echo "$STACK_NAME: packaging backend"

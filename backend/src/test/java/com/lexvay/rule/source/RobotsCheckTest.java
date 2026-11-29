@@ -35,19 +35,13 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
     }
 
     private long robotsCachedCount() {
-        return transaction.execute(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            return jdbc.sql("SELECT count(*) FROM source_host_fetch WHERE host = :host AND robots_fetched_at IS NOT NULL")
-                    .param("host", HOST).query(Long.class).single();
-        });
+        return access.definer().sql("SELECT count(*) FROM source_host_fetch WHERE host = :host AND robots_fetched_at IS NOT NULL")
+                .param("host", HOST).query(Long.class).single();
     }
 
     private Map<String, Object> robotsRow() {
-        return transaction.execute(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            return jdbc.sql("SELECT robots_status, robots_body, robots_fetched_at FROM source_host_fetch WHERE host = :host")
-                    .param("host", HOST).query().singleRow();
-        });
+        return access.definer().sql("SELECT robots_status, robots_body, robots_fetched_at FROM source_host_fetch WHERE host = :host")
+                .param("host", HOST).query().singleRow();
     }
 
     @Test
@@ -172,10 +166,7 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
         assertThat(robotsRow()).containsEntry("robots_status", 200);
 
         // Twenty-five hours later it is read again.
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE source_host_fetch SET robots_fetched_at = now() - interval '25 hours' WHERE host = :host").param("host", HOST).update();
-        });
+        access.definer().sql("UPDATE source_host_fetch SET robots_fetched_at = now() - interval '25 hours' WHERE host = :host").param("host", HOST).update();
         checkNow(inThisTenant);
         assertThat(robotsRequests()).isEqualTo(2);
         checkNow(inThisTenant);
@@ -207,10 +198,7 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
         assertThat(latestCheck(id)).containsEntry("outcome", "BLOCKED_BY_ROBOTS");
 
         fetcher.robots(url, 200, "User-agent: *\nDisallow: /elsewhere/\n");
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE source_host_fetch SET robots_fetched_at = now() - interval '25 hours' WHERE host = :host").param("host", HOST).update();
-        });
+        access.definer().sql("UPDATE source_host_fetch SET robots_fetched_at = now() - interval '25 hours' WHERE host = :host").param("host", HOST).update();
         checkNow(id);
 
         assertThat(latestCheck(id)).containsEntry("outcome", "CHANGED");
@@ -252,11 +240,8 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
 
         runner.runOne();
 
-        long seconds = transaction.execute(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            return jdbc.sql("SELECT extract(epoch FROM hold_until - now())::bigint FROM source_host_fetch WHERE host = :host")
-                    .param("host", HOST).query(Long.class).single();
-        });
+        long seconds = access.definer().sql("SELECT extract(epoch FROM hold_until - now())::bigint FROM source_host_fetch WHERE host = :host")
+                .param("host", HOST).query(Long.class).single();
         assertThat(latestCheck(id)).containsEntry("http_status", 503);
         assertThat(seconds).isBetween(Duration.ofDays(7).toSeconds() - 60, Duration.ofDays(7).toSeconds());
     }
@@ -268,10 +253,7 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
 
     /** Lets the waiting job run now: the host's hold is lifted and the job's time has come. */
     private void releaseHost(UUID jobId) {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE source_host_fetch SET hold_until = NULL, last_fetch_at = NULL WHERE host = :host").param("host", HOST).update();
-            jdbc.sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
-        });
+        access.definer().sql("UPDATE source_host_fetch SET hold_until = NULL, last_fetch_at = NULL WHERE host = :host").param("host", HOST).update();
+        access.definer().sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
     }
 }

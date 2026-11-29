@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.assessment.AbstractAssessmentTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import java.util.List;
 import java.util.UUID;
@@ -15,7 +16,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** Product rule 5 for graduation paths: a group is never edited or deleted; a correction retires it and adds another. */
 class Rule5_PathwayImmutabilityTest extends AbstractAssessmentTest {
 
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     UUID groupId;
     UUID courseId;

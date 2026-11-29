@@ -3,6 +3,7 @@ package com.lexvay.rules;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.lexvay.audit.AuditSealRepository;
 import com.lexvay.audit.AuditSealer;
 import com.lexvay.audit.AuditService;
 import com.lexvay.audit.AuditVerificationService;
@@ -29,6 +30,7 @@ class Rule7_AuditSealIsolationTest extends AbstractDatabaseTest {
     @Autowired AuditSealer sealer;
     @Autowired AuditVerificationService verification;
     @Autowired JdbcClient jdbc;
+    @Autowired AuditSealRepository repository;
     @Autowired TransactionTemplate transaction;
 
     UUID a;
@@ -91,14 +93,14 @@ class Rule7_AuditSealIsolationTest extends AbstractDatabaseTest {
     }
 
     @Test
-    void theWorkerFlagListsTheQueueAcrossTenantsButOpensNothingElse() {
+    void theQueueFunctionListsTenantsAcrossTenantsAndTheSessionFlagOpensNothing() {
+        assertThat(repository.tenantsWithQueue()).contains(a, b);
         transaction.executeWithoutResult(status -> {
             jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            assertThat(count("SELECT count(DISTINCT tenant_id) FROM audit_unsealed WHERE tenant_id IN ('" + a + "', '" + b + "')"))
-                    .isEqualTo(2);
+            assertThat(count("SELECT count(*) FROM audit_unsealed")).as("the queue stays closed").isZero();
             assertThat(count("SELECT count(*) FROM audit_seal")).as("seals stay closed").isZero();
             assertThat(count("SELECT count(*) FROM audit_log")).as("the log stays closed").isZero();
-            assertThat(jdbc.sql("DELETE FROM audit_unsealed").update()).as("the flag does not allow deleting").isZero();
+            assertThat(jdbc.sql("DELETE FROM audit_unsealed").update()).as("and cannot be emptied").isZero();
         });
     }
 }
