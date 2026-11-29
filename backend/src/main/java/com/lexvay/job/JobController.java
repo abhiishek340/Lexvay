@@ -12,9 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/jobs")
 public class JobController {
 
-    public record JobView(UUID id, JobType type, JobStatus status, int attempts, String error, OffsetDateTime createdAt) {
+    public record JobView(UUID id, JobType type, JobStatus status, int attempts, String error, JobResult result,
+                          OffsetDateTime createdAt) {
         static JobView of(Job job) {
-            return new JobView(job.id(), job.type(), job.status(), job.attempts(), job.error(), job.createdAt());
+            return new JobView(job.id(), job.type(), job.status(), job.attempts(), job.error(), job.result(),
+                    job.createdAt());
         }
     }
 

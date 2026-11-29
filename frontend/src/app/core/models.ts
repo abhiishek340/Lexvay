@@ -141,6 +141,12 @@ export interface ReportCheckMatch {
   reopenedAt: string | null; versionsHash: string;
 }
 export interface ReportCheck { match: boolean; sha256: string; matchDetails: ReportCheckMatch | null; }
+/** What one reading of a catalog document stored, as its job reports it (JOB-1): proposals stored, and quotes not found on the page. */
+export interface ProposeFactsResult { type: 'PROPOSE_ACADEMIC_FACTS'; proposed: number; dropped: number; }
+/** A job's typed result: one member per job type that has one, told apart by `type`. */
+export type JobResult = ProposeFactsResult;
+/** GET /jobs/{id}. The result is null until the job is done, for a type without one, and for a failed job. */
+export interface JobView { id: string; type: string; status: string; attempts: number; error: string | null; result: JobResult | null; createdAt: string; }
 export interface AuditEntry { id: string; userId: string | null; action: string; entityType: string; entityId: string | null; detail: Record<string, unknown>; createdAt: string; }
 /**
  * GET /audit/verify (SEC-3): a walk over the tenant's seals. `pending` entries are written but not sealed yet; when

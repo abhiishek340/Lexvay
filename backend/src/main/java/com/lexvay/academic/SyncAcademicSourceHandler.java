@@ -6,12 +6,14 @@ import com.lexvay.common.TenantContext;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
 import com.lexvay.job.JobRepository;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -61,7 +63,7 @@ public class SyncAcademicSourceHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         AcademicSource source = sources.findById(job.entityId())
                 .orElseThrow(() -> new PermanentJobFailure("Academic source " + job.entityId() + " not found"));
         try (ExportSession export = connectors.get(source.kind()).open(source)) {
@@ -69,7 +71,7 @@ public class SyncAcademicSourceHandler implements JobHandler {
             requireOwnManifest(source, manifest);
             if (source.checkpoint() != null && source.checkpoint().exportId().equals(manifest.exportId())) {
                 sources.recordSuccess(source.id(), null);
-                return;
+                return Optional.empty();
             }
             requireNotOlderThanCheckpoint(source, manifest);
             UUID syncId = UUID.randomUUID();
@@ -87,6 +89,7 @@ public class SyncAcademicSourceHandler implements JobHandler {
             detail.put("counts", report.counts());
             audit.recordAs(null, "ACADEMIC_SYNC_COMPLETED", "academic_source", source.id(), detail);
         }
+        return Optional.empty();
     }
 
     @Override

@@ -1,10 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
-import { AuditEntry, EvidenceManifest, Proposal, ProposalDecisionBody } from './models';
-
-/** What one reading of a catalog document stored, from its audit entry: proposals stored and quotes not found on the page. */
-export interface ReadingCounts { readonly proposed: number; readonly dropped: number }
+import { Observable } from 'rxjs';
+import { EvidenceManifest, Proposal, ProposalDecisionBody } from './models';
 
 /**
  * The catalog proposal endpoints (AC-3), beside ApiService rather than in it, as ProgramStatesApi is: only setup's Catalog
@@ -31,19 +28,5 @@ export class CatalogApi {
 
   manifest(programId: string): Observable<EvidenceManifest> {
     return this.http.get<EvidenceManifest>(`${this.base}/programs/${programId}/evidence-manifest`);
-  }
-
-  /**
-   * The counts of a finished reading. The job's own view carries no result, so they are read from the reading's audit entry
-   * (ACADEMIC_FACTS_PROPOSED on the document, with the job's id; D-613), through the audit list every role may read. Null
-   * when the entry is not among the document's latest readings.
-   */
-  readingCounts(documentId: string, jobId: string): Observable<ReadingCounts | null> {
-    const filters = { action: 'ACADEMIC_FACTS_PROPOSED', entityType: 'document', entityId: documentId };
-    return this.http.get<AuditEntry[]>(`${this.base}/audit`, { params: { ...filters, limit: 20, offset: 0 } }).pipe(map((entries) => {
-      const detail = entries.find((e) => e.detail['jobId'] === jobId)?.detail;
-      return detail && typeof detail['proposed'] === 'number' && typeof detail['dropped'] === 'number'
-        ? { proposed: detail['proposed'], dropped: detail['dropped'] } : null;
-    }));
   }
 }

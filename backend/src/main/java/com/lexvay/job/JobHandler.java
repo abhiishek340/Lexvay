@@ -1,13 +1,15 @@
 package com.lexvay.job;
 
 import java.util.Map;
+import java.util.Optional;
 
 /** One implementation per {@link JobType}. Runs inside a transaction under the job's tenant. */
 public interface JobHandler {
 
     JobType type();
 
-    void handle(Job job, Map<String, Object> payload);
+    /** Does the job's work and returns what it found, for a job type that has a {@link JobResult}; stored when the job is done. */
+    Optional<JobResult> handle(Job job, Map<String, Object> payload);
 
     /**
      * Called once, in a transaction of its own under the job's tenant, after the job failed for good: a permanent
