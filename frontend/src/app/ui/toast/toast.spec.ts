@@ -1,9 +1,11 @@
+import { Dialog } from '@angular/cdk/dialog';
+import { ApplicationRef, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideIcons } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MotionPreferences } from '../../core/motion';
 import { SHELL_ICONS } from '../../theme/icons';
-import { ToastStack } from './toast';
+import { ToastStack, provideToastStack } from './toast';
 import { TOAST_FADE_MS, TOAST_LIFE_MS, Toasts } from './toasts';
 
 function render(reduced = false) {
@@ -18,7 +20,7 @@ function render(reduced = false) {
   const status = (): HTMLElement => root.querySelector('[role="status"]')!;
   const alert = (): HTMLElement => root.querySelector('[role="alert"]')!;
   const cards = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.lx-toast')];
-  const stack = (): HTMLElement => root.querySelector('[data-testid="toasts"]')!;
+  const stack = (): HTMLElement => root;
   return { fixture, root, toasts, settle, status, alert, cards, stack };
 }
 
@@ -151,5 +153,33 @@ describe('ToastStack', () => {
     vi.advanceTimersByTime(TOAST_LIFE_MS + TOAST_FADE_MS);
     settle();
     expect(cards()).toEqual([]);
+  });
+});
+
+@Component({ template: '<h2 id="edit-source-title">Edit source</h2><button type="button">Save</button>' })
+class EditSource {}
+
+describe('provideToastStack', () => {
+  afterEach(() => { document.body.innerHTML = ''; });
+
+  it('mounts the stack under <body>, so a modal dialog leaves its live regions audible', async () => {
+    const app = document.body.appendChild(document.createElement('main'));
+    TestBed.configureTestingModule({ providers: [provideIcons(SHELL_ICONS), provideToastStack()] });
+    const toasts = TestBed.inject(Toasts);
+    const stack = document.body.querySelector<HTMLElement>(':scope > lx-toast')!;
+    expect(stack.getAttribute('aria-live')).toBe('off');
+
+    // CDK Dialog hides every other child of <body> while a modal is open; the stack is the one it must leave alone.
+    TestBed.inject(Dialog).open(EditSource, { ariaModal: true, ariaLabelledBy: 'edit-source-title' });
+    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(app.getAttribute('aria-hidden')).toBe('true');
+    expect(stack.closest('[aria-hidden="true"]')).toBeNull();
+
+    toasts.add({ severity: 'success', summary: 'Source saved' });
+    toasts.add({ severity: 'error', summary: 'The source could not be checked' });
+    TestBed.tick();
+    expect(stack.querySelector('[role="status"]')!.textContent).toContain('Source saved');
+    expect(stack.querySelector('[role="alert"]')!.textContent).toContain('The source could not be checked');
   });
 });

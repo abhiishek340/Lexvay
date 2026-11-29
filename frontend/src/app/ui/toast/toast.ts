@@ -1,26 +1,38 @@
-import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, computed, effect, inject } from '@angular/core';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import {
+  ApplicationRef, Component, ElementRef, EnvironmentInjector, EnvironmentProviders, computed, createComponent, effect, inject, provideAppInitializer,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { Toast, Toasts } from './toasts';
 
 /**
  * The toast stack, bottom right (DESIGN.md "States and feedback", D-744 and D-745). Two live regions are always in the
- * page, rendered with the shell at start-up, so the first message is announced like any other: errors in
- * `role="alert"`, everything else in a polite `role="status"`. Each toast is an overlay with words only and a close
- * button; pointing at the stack or moving focus into it holds every toast's clock (Toasts.pause).
+ * page from start-up, so the first message is announced like any other: errors in `role="alert"`, everything else in a
+ * polite `role="status"`. Each toast is an overlay with words only and a close button; pointing at the stack or moving
+ * focus into it holds every toast's clock (Toasts.pause).
+ *
+ * The stack is a child of `<body>`, beside the app and CDK's overlay container, never inside the shell (provideToastStack).
+ * While a modal is open CDK Dialog hides every other child of `<body>` from assistive technology with `aria-hidden`,
+ * which would silence a toast said as a dialog saves and closes; it leaves alone a child that carries `aria-live`. The
+ * host's `aria-live="off"` says the stack itself is not live (its two regions are) and keeps it out of that sweep.
  */
 @Component({
   selector: 'lx-toast',
   imports: [NgIcon, NgTemplateOutlet],
+  host: {
+    'aria-live': 'off',
+    'data-testid': 'toasts',
+    '(pointerenter)': 'point(true)',
+    '(pointerleave)': 'point(false)',
+    '(focusin)': 'focusIn($event)',
+    '(focusout)': 'focusOut($event)',
+  },
   template: `
-    <div class="lx-toasts" data-testid="toasts" (pointerenter)="point(true)" (pointerleave)="point(false)"
-         (focusin)="focusIn($event)" (focusout)="focusOut($event)">
-      <div class="lx-toast-list" role="alert" aria-label="Errors" aria-atomic="false">
-        @for (t of errors(); track t.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: t }" /> }
-      </div>
-      <div class="lx-toast-list" role="status" aria-label="Notifications" aria-live="polite" aria-atomic="false">
-        @for (t of notices(); track t.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: t }" /> }
-      </div>
+    <div class="lx-toast-list" role="alert" aria-label="Errors" aria-live="assertive" aria-atomic="false">
+      @for (t of errors(); track t.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: t }" /> }
+    </div>
+    <div class="lx-toast-list" role="status" aria-label="Notifications" aria-live="polite" aria-atomic="false">
+      @for (t of notices(); track t.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: t }" /> }
     </div>
     <ng-template #card let-t>
       <div class="lx-toast" [class.lx-toast-leaving]="t.leaving" [attr.data-severity]="t.severity" [attr.data-toast]="t.id">
@@ -33,8 +45,8 @@ import { Toast, Toasts } from './toasts';
     </ng-template>
   `,
   styles: `
-    .lx-toasts {
-      position: fixed; right: 20px; bottom: 20px; z-index: 2000; width: 300px; max-width: calc(100vw - 40px);
+    :host {
+      display: block; position: fixed; right: 20px; bottom: 20px; z-index: 2000; width: 300px; max-width: calc(100vw - 40px);
       pointer-events: none;
     }
     /* Both regions stay rendered while empty: a live region must be in the accessibility tree before its message. */
@@ -122,4 +134,16 @@ export class ToastStack {
   private hold(): void {
     if (this.pointing || this.focused) { this.toasts.pause(); } else { this.toasts.resume(); }
   }
+}
+
+/**
+ * Mounts the one toast stack at start-up as a child of `<body>` (see ToastStack), attached to the application so it
+ * takes part in change detection like the root component.
+ */
+export function provideToastStack(): EnvironmentProviders {
+  return provideAppInitializer(() => {
+    const stack = createComponent(ToastStack, { environmentInjector: inject(EnvironmentInjector) });
+    inject(ApplicationRef).attachView(stack.hostView);
+    inject(DOCUMENT).body.append(stack.location.nativeElement);
+  });
 }

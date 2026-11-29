@@ -33,7 +33,8 @@ const QUOTED_ICON = /['"`](phosphor[A-Za-z]+)['"`]/g;
 interface Unit { name: string; entries: string[]; registered: Record<string, string>; shared?: true }
 
 const UNITS: Unit[] = [
-  { name: 'shell, sign-in and home', entries: ['shell/shell.ts', 'screens/login/login.ts', 'screens/home.ts'], registered: SHELL_ICONS },
+  // The toast stack is mounted beside the shell at start-up (app.config.ts), so it takes its icons from the same set.
+  { name: 'shell, toast stack, sign-in and home', entries: ['shell/shell.ts', 'ui/toast/toast.ts', 'screens/login/login.ts', 'screens/home.ts'], registered: SHELL_ICONS },
   // Screens and shared parts whose only icons are the shell's: what they reach must name no other.
   {
     name: 'overview, report, changes, people and account menu', registered: {},

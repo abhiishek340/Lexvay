@@ -12,7 +12,6 @@ import { CommandPalette } from '../ui/command-palette/command-palette';
 import { paletteShortcut } from '../ui/command-palette/shortcut';
 import { Mark } from '../ui/mark';
 import { initials } from '../ui/initials';
-import { ToastStack } from '../ui/toast/toast';
 import { AccountMenu } from './account-menu';
 import { MoreMenu } from './more-menu';
 import { ProgramSwitcher } from './program-switcher';
@@ -28,7 +27,7 @@ const RAIL_KEY = 'lexvay.rail.collapsed';
  */
 @Component({
   selector: 'lx-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, Tooltip, Mark, AccountMenu, CommandPalette, MoreMenu, ProgramSwitcher, ToastStack, WorkQueueMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, Tooltip, Mark, AccountMenu, CommandPalette, MoreMenu, ProgramSwitcher, WorkQueueMenu],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'onKey($event)' },

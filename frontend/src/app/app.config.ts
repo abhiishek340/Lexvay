@@ -11,6 +11,7 @@ import { ThemeService } from './core/theme.service';
 import { SHELL_ICONS } from './theme/icons';
 import { LexvayPreset } from './theme/lexvay-preset';
 import { PRIMEUI_LICENSE } from './theme/license';
+import { provideToastStack } from './ui/toast/toast';
 
 /** HttpClient's default XSRF support sends the XSRF-TOKEN cookie back as X-XSRF-TOKEN, matching the backend. */
 export const appConfig: ApplicationConfig = {
@@ -46,5 +47,7 @@ export const appConfig: ApplicationConfig = {
     provideIcons(SHELL_ICONS),
     // The theme attribute must be on <html> before the first screen renders.
     provideAppInitializer(() => { inject(ThemeService); }),
+    // The toast stack's live regions, beside the app under <body>, from the start (ui/toast/toast.ts).
+    provideToastStack(),
   ],
 };
