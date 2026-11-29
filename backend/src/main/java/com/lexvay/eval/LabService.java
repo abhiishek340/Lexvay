@@ -160,7 +160,7 @@ public class LabService {
     /** Builds a scenario in the tenant the seed loaded and scores its labels against what the pipeline then answers. */
     private KeyRun measureScenario(EvalService.Assessed seeded, AnswerKeys.Loaded loaded, SeedManifest.Tenant seed, Path seedDir,
                                    AnswerKey.Scenario scenario) {
-        ScenarioBuilder.Built built = scenarios.build(seeded, seed, seedDir, scenario);
+        ScenarioBuilder.Built built = scenarios.build(seeded, seed, seedDir, loaded.scenarioFixtures(), scenario);
         List<String> notes = built.notes().stream().map(n -> "scenario " + scenario.id() + ": " + n).toList();
         EvalService.Assessed answered = new EvalService.Assessed(seeded.mode(), seeded.spec(), built.assessmentId(), seeded.model());
         return measure(answered, loaded, scenario.id(), scenario.requirements(), built.programId(), notes, false);

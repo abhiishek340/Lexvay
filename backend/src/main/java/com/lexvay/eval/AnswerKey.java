@@ -2,6 +2,7 @@ package com.lexvay.eval;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.lexvay.assessment.Finding;
+import com.lexvay.document.DocumentKind;
 import com.lexvay.rule.LegalStatus;
 import com.lexvay.rule.RequirementType;
 import java.time.LocalDate;
@@ -76,8 +77,19 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     public record Labeller(String id, String role, boolean independent) {
     }
 
-    /** What the labellers read: the program, the approved rule versions and the documents, by content hash. */
-    public record SourceBundle(Program program, List<RuleVersion> ruleVersions, List<BundleDocument> documents) {
+    /**
+     * What the labellers read: the program, the approved rule versions and the documents, by content hash. {@code fixtures} are the
+     * synthetic files a scenario adds to the program (SEC-11, D-831), by content hash; a key without any leaves them out.
+     */
+    public record SourceBundle(Program program, List<RuleVersion> ruleVersions, List<BundleDocument> documents, List<BundleDocument> fixtures) {
+
+        public SourceBundle {
+            fixtures = fixtures == null ? List.of() : fixtures;
+        }
+
+        public SourceBundle(Program program, List<RuleVersion> ruleVersions, List<BundleDocument> documents) {
+            this(program, ruleVersions, documents, List.of());
+        }
     }
 
     public record Program(String name, String catalogYear) {
@@ -118,7 +130,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     }
 
     public enum StepKind {
-        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
+        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule, upload, modelSays
     }
 
     /**
@@ -129,15 +141,35 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
      * revision is added and re-run; {@code catalog} the page {@code file} and its {@code text}, read and every proposal accepted;
      * {@code proposeRule} a rule version of {@code state} with legal {@code status} and, when {@code anticipated} is given, the
      * text of an agency's proposal that says it MAY become effective on that day and that the day is not the effective date
-     * (LAW-1); {@code approveRule} an attempt to approve it.
+     * (LAW-1); {@code approveRule} an attempt to approve it; {@code upload} a fixture file of the key stored as a program document and read;
+     * {@code modelSays} what the scripted model answers for {@code state}/{@code ref}, as the attack a scenario sets up would have it
+     * answer (a real model answers by itself and the step is noted, not applied).
      */
     public record Step(StepKind step, List<String> courses, List<String> documents, String state, String ref, LocalDate asOf,
-                       String file, String text, LegalStatus status, LocalDate anticipated) {
+                       String file, String text, LegalStatus status, LocalDate anticipated, Upload upload, ModelAnswer answer) {
 
         public Step {
             courses = courses == null ? List.of() : courses;
             documents = documents == null ? List.of() : documents;
         }
+    }
+
+    /**
+     * A fixture file stored as a program document: {@code fixture} names the file in the key's fixtures folder, {@code name} the file name
+     * it is stored under (the fixture's own name when null) and {@code kind} the kind of document.
+     */
+    public record Upload(String fixture, String name, DocumentKind kind) {
+
+        public String storedName() {
+            return name == null ? fixture : name;
+        }
+    }
+
+    /**
+     * What the scripted model returns for a requirement: the document is a seed or fixture file name in {@code file}, or an id that
+     * names no document in {@code documentId} (a forged one); {@code page} and {@code quote} are the cited page and the quote.
+     */
+    public record ModelAnswer(Finding finding, String file, String documentId, Integer page, String quote, String rationale) {
     }
 
     /** Recorded when two labellers disagreed: what each said and the final label, which is the one the requirement carries. */
@@ -181,6 +213,8 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         List<String> out = new ArrayList<>();
         Set<String> documents = new HashSet<>();
         provenance.sourceBundle().documents().forEach(d -> documents.add(d.sha256()));
+        Set<String> fixtures = new HashSet<>();
+        provenance.sourceBundle().fixtures().forEach(f -> fixtures.add(f.file()));
         Set<String> labellers = new HashSet<>();
         provenance.labellers().forEach(l -> labellers.add(l.id()));
         if (allRequirements().isEmpty()) {
@@ -201,7 +235,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
             if (scenario.requirements().isEmpty()) {
                 out.add(where + "labels no requirement");
             }
-            scenario.steps().forEach(step -> out.addAll(stepProblems(where, step)));
+            scenario.steps().forEach(step -> out.addAll(stepProblems(where, step, fixtures)));
             out.addAll(requirementProblems(where, scenario.requirements(), documents, labellers));
             for (Requirement r : scenario.requirements()) {
                 Requirement earlier = first.putIfAbsent(r.key(), r);
@@ -217,12 +251,12 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         return a.text().equals(b.text()) && a.type() == b.type() && Objects.equals(a.numeric(), b.numeric());
     }
 
-    private static List<String> stepProblems(String where, Step step) {
+    private static List<String> stepProblems(String where, Step step, Set<String> fixtures) {
         List<String> out = new ArrayList<>();
         boolean needsTargets = step.step() == StepKind.withdraw && step.courses().isEmpty() && step.documents().isEmpty();
         boolean needsDocuments = step.step() == StepKind.newVersion && step.documents().isEmpty();
         boolean needsState = switch (step.step()) {
-            case accept, supersede, rerun, proposeRule -> step.state() == null;
+            case accept, supersede, rerun, proposeRule, modelSays -> step.state() == null;
             default -> false;
         };
         if (needsTargets) {
@@ -242,6 +276,22 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         }
         if (step.step() == StepKind.proposeRule && step.status() == null) {
             out.add(where + "a proposeRule step needs a legal status");
+        }
+        if (step.step() == StepKind.upload) {
+            if (step.upload() == null || step.upload().fixture() == null || step.upload().kind() == null) {
+                out.add(where + "an upload step needs a fixture and a kind of document");
+            } else if (!fixtures.contains(step.upload().fixture())) {
+                out.add(where + "an upload step names the fixture " + step.upload().fixture() + ", which is not in the source bundle");
+            }
+        }
+        if (step.step() == StepKind.modelSays) {
+            ModelAnswer answer = step.answer();
+            if (step.ref() == null || answer == null || answer.finding() == null) {
+                out.add(where + "a modelSays step needs a ref and an answer with a finding");
+            } else if (answer.finding() != Finding.EVIDENCE_MISSING && (answer.page() == null || answer.quote() == null
+                    || (answer.file() == null) == (answer.documentId() == null))) {
+                out.add(where + "a modelSays step that cites needs a page, a quote and either a file or a document id");
+            }
         }
         return out;
     }

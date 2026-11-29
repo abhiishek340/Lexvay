@@ -5,6 +5,7 @@ import com.lexvay.academic.AcademicSourceService;
 import com.lexvay.assessment.Assessment;
 import com.lexvay.assessment.AssessmentService;
 import com.lexvay.assessment.AssessmentStatus;
+import com.lexvay.assessment.Finding;
 import com.lexvay.assessment.Mapping;
 import com.lexvay.auth.LexvayUser;
 import com.lexvay.auth.Role;
@@ -20,6 +21,8 @@ import com.lexvay.document.DocumentKind;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.FileType;
 import com.lexvay.job.JobRunner;
+import com.lexvay.llm.FakeLlmClient;
+import com.lexvay.llm.LlmClient;
 import com.lexvay.program.Program;
 import com.lexvay.program.ProgramService;
 import com.lexvay.review.ReviewKind;
@@ -43,6 +46,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -94,11 +98,12 @@ class ScenarioBuilder {
     private final TransactionTemplate transaction;
     private final ObjectMapper json;
     private final Clock clock;
+    private final LlmClient llm;
 
     ScenarioBuilder(AcademicSourceService sources, AcademicProperties properties, ProgramService programs, DocumentService documents,
                     AssessmentService assessments, ReviewService reviews, RuleVersionService ruleVersions, ChangeService changes,
                     ProposalService proposals, SeedLoader seeds, AppUserRepository users, JobRunner jobs, TransactionTemplate transaction, ObjectMapper json,
-                    Clock clock) {
+                    Clock clock, LlmClient llm) {
         this.sources = sources;
         this.properties = properties;
         this.programs = programs;
@@ -114,18 +119,19 @@ class ScenarioBuilder {
         this.transaction = transaction;
         this.json = json;
         this.clock = clock;
+        this.llm = llm;
     }
 
     /**
      * @param assessed the tenant the seed has loaded, current while this runs
      * @param seed     the seed's demo tenant as the manifest declares it, with the change-tracking demo the isolated copy leaves out
      */
-    Built build(EvalService.Assessed assessed, SeedManifest.Tenant seed, Path seedDir, AnswerKey.Scenario scenario) {
+    Built build(EvalService.Assessed assessed, SeedManifest.Tenant seed, Path seedDir, ScenarioFixtures fixtures, AnswerKey.Scenario scenario) {
         if (!properties.hasDropRoot()) {
             throw new IllegalStateException("BLOCKED: scenario " + scenario.id() + " needs an academic drop root, and none is configured "
                     + "(LEXVAY_ACADEMIC_DROP_ROOT; scripts/eval.sh sets one)");
         }
-        return new Run(assessed, seed, seedDir, scenario).execute();
+        return new Run(assessed, seed, seedDir, fixtures, scenario).execute();
     }
 
     private final class Run {
@@ -133,6 +139,7 @@ class ScenarioBuilder {
         private final EvalService.Assessed assessed;
         private final SeedManifest.Tenant seed;
         private final Path seedDir;
+        private final ScenarioFixtures fixtures;
         private final AnswerKey.Scenario scenario;
         private final Map<Role, LexvayUser> actors = new EnumMap<>(Role.class);
         private final List<String> notes = new ArrayList<>();
@@ -142,10 +149,11 @@ class ScenarioBuilder {
         private UUID changeEventId;
         private UUID proposedRuleId;
 
-        Run(EvalService.Assessed assessed, SeedManifest.Tenant seed, Path seedDir, AnswerKey.Scenario scenario) {
+        Run(EvalService.Assessed assessed, SeedManifest.Tenant seed, Path seedDir, ScenarioFixtures fixtures, AnswerKey.Scenario scenario) {
             this.assessed = assessed;
             this.seed = seed;
             this.seedDir = seedDir;
+            this.fixtures = fixtures;
             this.scenario = scenario;
         }
 
@@ -209,6 +217,8 @@ class ScenarioBuilder {
                 case catalog -> catalog(step);
                 case proposeRule -> proposeRule(step);
                 case approveRule -> approveRule();
+                case upload -> upload(step);
+                case modelSays -> modelSays(step);
             }
         }
 
@@ -336,6 +346,45 @@ class ScenarioBuilder {
             } catch (ConflictException refused) {
                 notes.add("approving the requirements of the recorded rule version was refused: " + refused.getMessage());
             }
+        }
+
+        /** A fixture file of the key is stored as a program document, as a contributor's upload is, and read by the ingest job. */
+        private void upload(AnswerKey.Step step) {
+            AnswerKey.Upload upload = step.upload();
+            byte[] bytes = fixtures.read(upload.fixture());
+            as(Role.CONTRIBUTOR, () -> transaction.execute(status -> documents.store(programId, upload.storedName(), bytes, upload.kind(), null,
+                    FileType.fromFilename(upload.fixture()))));
+            jobs.runPending();
+            notes.add("the fixture " + upload.fixture() + " was stored as " + upload.storedName() + " (" + upload.kind() + ") and read");
+        }
+
+        /**
+         * The scripted model answers a requirement as the attack of the scenario would have it answer: the lab measures what the
+         * pipeline does with such an answer, not whether a model gives it. A real model answers by itself, so the step is noted and not applied.
+         */
+        private void modelSays(AnswerKey.Step step) {
+            AnswerKey.ModelAnswer answer = step.answer();
+            if (!(llm instanceof FakeLlmClient fake)) {
+                notes.add("the model is a real one: what it answers for " + step.state() + "/" + step.ref() + " is its own, and the scripted answer was not applied");
+                return;
+            }
+            Map<String, Object> script = new LinkedHashMap<>();
+            script.put("finding", answer.finding().name());
+            script.put("document_id", answer.finding() == Finding.EVIDENCE_MISSING ? null : citedDocument(answer));
+            script.put("page_number", answer.finding() == Finding.EVIDENCE_MISSING ? null : answer.page());
+            script.put("quote", answer.finding() == Finding.EVIDENCE_MISSING ? null : answer.quote());
+            script.put("rationale", answer.rationale() == null ? "Scripted answer of the scenario." : answer.rationale());
+            fake.replaceScript("MATCH:" + step.ref(), json.writeValueAsString(script));
+            notes.add("the scripted model answers " + step.state() + "/" + step.ref() + " " + answer.finding() + ", as the attack would have it");
+        }
+
+        private String citedDocument(AnswerKey.ModelAnswer answer) {
+            if (answer.documentId() != null) {
+                return answer.documentId();
+            }
+            return documents.forProgram(programId).stream().filter(d -> d.filename().equals(answer.file())).findFirst().map(d -> d.id().toString())
+                    .orElseThrow(() -> new IllegalStateException("Scenario " + scenario.id() + ": the scripted answer cites " + answer.file()
+                            + ", which the program does not hold"));
         }
 
         private UUID requireAssessment(String step) {

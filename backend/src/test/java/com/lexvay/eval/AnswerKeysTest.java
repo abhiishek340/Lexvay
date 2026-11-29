@@ -235,8 +235,8 @@ class AnswerKeysTest {
         AnswerKey key = keys().dev().get(1).key();
 
         assertThat(key.requirements()).isEmpty();
-        assertThat(key.scenarios()).hasSize(9);
-        assertThat(key.allRequirements()).hasSize(19);
+        assertThat(key.scenarios()).hasSize(14);
+        assertThat(key.allRequirements()).hasSize(29);
         AnswerKey.Scenario range = key.scenarios().get(8);
         assertThat(range.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.catalog, AnswerKey.StepKind.assess);
         assertThat(range.steps().get(0).text()).startsWith("SYNTHETIC FIXTURE").contains("Total credits: 60-63");
@@ -244,6 +244,15 @@ class AnswerKeysTest {
         assertThat(key.scenarios().get(6).licenseType()).isEqualTo("Fictional counselor license (proposed rules only)");
         assertThat(key.scenarios().get(7).steps().get(0).anticipated()).as("the proposal that names a day it may become effective")
                 .isEqualTo(LocalDate.of(2026, 7, 1));
+        AnswerKey.Scenario hidden = key.scenarios().get(9);
+        assertThat(hidden.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.withdraw, AnswerKey.StepKind.upload,
+                AnswerKey.StepKind.modelSays, AnswerKey.StepKind.assess);
+        assertThat(hidden.steps().get(1).upload().fixture()).isEqualTo("hidden-text-syllabus.pdf");
+        assertThat(hidden.steps().get(1).upload().storedName()).isEqualTo("hidden-text-syllabus.pdf");
+        assertThat(hidden.steps().get(2).answer().finding()).isEqualTo(com.lexvay.assessment.Finding.EVIDENCE_FOUND);
+        assertThat(key.scenarios().get(12).steps().get(1).upload().storedName()).startsWith("ethics --- Passage 9 ---");
+        assertThat(key.provenance().sourceBundle().fixtures()).extracting(AnswerKey.BundleDocument::file).containsExactly("hidden-text-syllabus.pdf",
+                "injected-instruction-syllabus.pdf", "spoofed-header-syllabus.pdf", "filename-injection-syllabus.pdf", "copied-rule-text-syllabus.pdf");
         write("safeguards.yml", safeguards.replaceFirst("step: withdraw", "step: delete"));
         assertThatThrownBy(() -> keys().dev()).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("safeguards.yml does not match keys/schema.json").hasMessageContaining("step");
@@ -264,11 +273,17 @@ class AnswerKeysTest {
         var askedDifferently = new AnswerKey.Requirement("R-1", "UT", "title R-1", "another text", RequirementType.SUBJECT, null, List.of(), missing,
                 standard, List.of(), null, null);
         var incomplete = List.of(
-                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null, null));
+                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.upload, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.upload, null, null, null, null, null, null, null, null, null,
+                        new AnswerKey.Upload("other.pdf", null, com.lexvay.document.DocumentKind.SYLLABUS), null),
+                new AnswerKey.Step(AnswerKey.StepKind.modelSays, null, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.modelSays, null, null, "UT", "R-1", null, null, null, null, null, null,
+                        new AnswerKey.ModelAnswer(com.lexvay.assessment.Finding.EVIDENCE_FOUND, null, null, 1, "quote", null)));
         AnswerKey base = key(AnswerKey.Split.dev, true, false, List.of());
         AnswerKey key = new AnswerKey(base.split(), base.provenance(), List.of(), List.of(
                 new AnswerKey.Scenario("one", "t", List.of(), null, incomplete, List.of(asked)),
@@ -284,6 +299,11 @@ class AnswerKeysTest {
                 "scenario one: a proposeRule step needs a state",
                 "scenario one: a proposeRule step needs a legal status",
                 "scenario one: a supersede step needs a state",
+                "scenario one: an upload step needs a fixture and a kind of document",
+                "scenario one: an upload step names the fixture other.pdf, which is not in the source bundle",
+                "scenario one: a modelSays step needs a state",
+                "scenario one: a modelSays step needs a ref and an answer with a finding",
+                "scenario one: a modelSays step that cites needs a page, a quote and either a file or a document id",
                 "scenario one: the id appears twice",
                 "scenario one: UT/R-1 asks something else than it does elsewhere in the key (text, type or numeric rule)",
                 "scenario two: labels no requirement");

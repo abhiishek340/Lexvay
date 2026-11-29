@@ -29,8 +29,19 @@ import tools.jackson.databind.ObjectMapper;
  */
 public final class AnswerKeys {
 
-    /** A key that was read and passed every check, with the id (its file name without {@code .yml}) and the hash of its file. */
-    public record Loaded(String id, String sha256, AnswerKey key) {
+    /**
+     * A key that was read and passed every check, with the id (its file name without {@code .yml}), the hash of its file and the
+     * folder of the fixture files its scenarios add (null when the key was not read from a folder).
+     */
+    public record Loaded(String id, String sha256, AnswerKey key, Path fixtures) {
+
+        public Loaded(String id, String sha256, AnswerKey key) {
+            this(id, sha256, key, null);
+        }
+
+        ScenarioFixtures scenarioFixtures() {
+            return new ScenarioFixtures(fixtures, key.provenance().sourceBundle().fixtures());
+        }
     }
 
     private static final String SCHEMA = "schema.json";
@@ -101,7 +112,7 @@ public final class AnswerKeys {
         if (!problems.isEmpty()) {
             throw new IllegalStateException("Answer key " + name + " is inconsistent: " + String.join("; ", problems));
         }
-        return new Loaded(name.substring(0, name.length() - ".yml".length()), fileHash(file), key);
+        return new Loaded(name.substring(0, name.length() - ".yml".length()), fileHash(file), key, keysDir.resolve("fixtures"));
     }
 
     private static AnswerKey.Split split(Path file) {
