@@ -147,6 +147,8 @@ class EndpointLatencyTest extends AbstractDatabaseTest {
                 new Scenario("GET /rule-versions/{id}/diff", "/api/v1/rule-versions/" + f.supersedingRuleVersionId + "/diff"),
                 new Scenario("GET /programs/{id}/coverage?jurisdiction=CA", program + "/coverage?jurisdiction=CA"),
                 new Scenario("GET /programs/{id}/pathway", program + "/pathway"),
+                new Scenario("GET /programs/{id}/proposals", program + "/proposals"),
+                new Scenario("GET /programs/{id}/evidence-manifest", program + "/evidence-manifest"),
                 new Scenario("GET /work-queue", "/api/v1/work-queue"),
                 new Scenario("GET /work-queue/count", "/api/v1/work-queue/count"),
                 new Scenario("GET /rule-sources", "/api/v1/rule-sources"),
