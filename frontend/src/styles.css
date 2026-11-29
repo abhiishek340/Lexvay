@@ -1,11 +1,17 @@
 /* Lexvay global styles (docs/DESIGN.md v3 "Ledger"). Colours and the overlay elevation are the Ledger tokens (--lx-*,
    app/theme/tokens.css); no colour is written here. PrimeNG sits in its own cascade layer so these rules refine it
-   without !important. */
-@layer primeng, lexvay;
+   without !important, and so do the Lexvay primitives (app/ui/*.css): a screen's own rules always win over both. */
+@layer primeng, lexvay, primitives;
 
 /* The Ledger tokens and the theme's color-scheme (D-733), then their PrimeNG-era names until LIB-12 (D-734). */
 @import './app/theme/tokens.css';
 @import './app/theme/primeng-aliases.css';
+
+/* The static primitives: buttons, text fields, radio buttons and skeleton bars (D-736 to D-738). */
+@import './app/ui/button.css' layer(primitives);
+@import './app/ui/input.css' layer(primitives);
+@import './app/ui/radio.css' layer(primitives);
+@import './app/ui/skeleton.css' layer(primitives);
 
 /* IBM Plex Mono for hashes and document offsets (latin and latin-ext, D-084). */
 @import '@fontsource/ibm-plex-mono/latin-400.css';
@@ -87,8 +93,9 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 /* Focus moves to the page title after navigation without drawing a ring; a keyboard user who tabs to it still sees one. */
 :focus:not(:focus-visible) { outline: none; }
 :focus-visible { outline: 2px solid var(--lx-accent); outline-offset: 2px; }
-/* Link buttons (<a pButton>) take their colours from the button, which sits in a cascade layer these rules would beat. */
-a:not(.p-button) { color: var(--lx-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* Link buttons (<a class="lx-btn">, and PrimeNG's) take their colours from the button, which sits in a cascade layer these
+   rules would beat. */
+a:not(.p-button, .lx-btn) { color: var(--lx-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 ::selection { background: var(--lx-accent-wash); color: var(--lx-ink); }
 * { scrollbar-width: thin; scrollbar-color: var(--lx-line-strong) transparent; }
 /* A key in running text (the shortcuts list, the command palette's footer); never inside a button. */
@@ -242,15 +249,14 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
 
 /* PrimeNG refinements that belong to the whole product, not one screen. */
 @layer lexvay {
-  /* Controls are 32 px (DESIGN.md "Buttons", "Inputs"); the single primary action of a screen is 36 px (size large). */
+  /* Controls are 32 px (DESIGN.md "Buttons", "Inputs"), like the primitives: the buttons PrimeNG draws inside its own
+     components (a dialog's close, a confirmation's answers, a file upload's choose) and its own fields. */
   .p-button { font-family: var(--lx-font-sans); min-height: 32px; line-height: 20px; white-space: nowrap; transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease), border-color var(--lx-t-fast) var(--lx-ease); }
-  .p-button-lg { min-height: 36px; }
   .p-button-label { font-weight: 500; }
-  a.p-button, a.p-button:hover { text-decoration: none; }
   .p-inputtext:not(textarea), .p-select, .p-multiselect, .p-autocomplete-input-multiple, .p-inputnumber-input { min-height: 32px; box-sizing: border-box; line-height: 20px; }
   .p-select-label, .p-multiselect-label { line-height: 20px; }
-  textarea.p-inputtext { line-height: 20px; }
   .p-dialog-title { font-family: var(--lx-font-sans); }
+  /* The message FileUpload draws for a refused file. */
   .p-message-text { line-height: 20px; }
   /* Tables: the header in meta type, numbers in tabular figures, the selected row's 2 px accent rule on its left. */
   .p-datatable-thead > tr > th { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; }

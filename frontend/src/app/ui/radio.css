@@ -1,0 +1,15 @@
+/* A radio button (D-738): a native <input type="radio">, so arrow keys move between the choices of its name and a
+   <label for> chooses it. 18 px, an ink-2 ring that reaches 3:1; chosen, it fills with ink around a 10 px paper dot, like
+   every checked control. The 2 px accent ring of every focusable element shows keyboard focus (styles.css).
+     <label for="outcome-a"><input type="radio" class="lx-radio" id="outcome-a" name="outcome" value="a" [(ngModel)]="outcome" /> A</label> */
+.lx-radio {
+  appearance: none; box-sizing: border-box; flex: none; width: 18px; height: 18px; margin: 0; vertical-align: bottom;
+  border: 1px solid var(--lx-ink-2); border-radius: 50%; background: var(--lx-surface); cursor: pointer;
+  transition: background-color var(--lx-t-fast), border-color var(--lx-t-fast), box-shadow var(--lx-t-fast);
+}
+.lx-radio:enabled:hover { border-color: var(--lx-ink); }
+.lx-radio:checked { border-color: var(--lx-ink); background: var(--lx-paper); box-shadow: inset 0 0 0 3px var(--lx-ink); }
+.lx-radio:checked:enabled:hover { border-color: var(--lx-ink-hover); box-shadow: inset 0 0 0 3px var(--lx-ink-hover); }
+.lx-radio[aria-invalid='true'] { border-color: var(--lx-missing); }
+.lx-radio:disabled { cursor: default; background: var(--lx-sunken); border-color: var(--lx-line-control); }
+.lx-radio:checked:disabled { background: var(--lx-ink-2); box-shadow: inset 0 0 0 3px var(--lx-sunken); }
