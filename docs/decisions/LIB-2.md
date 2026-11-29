@@ -97,9 +97,10 @@ under 1024 px) and the 12 px float is the pane's padding. Each workaround and wh
   pointer. Fourteen call sites: the rail, Demo data, the program switcher, the decision bar (three), the document viewer
   (three), Changes, Requests, Review, Coverage (two).
 - **`lx-popover`** (`label`, `focusOnOpen`; `toggle(anchor)`, `show(anchor)`, `hide()`, `contains(node)`, `isOpen`, `anchor`;
-  `shown`, `hidden`): a named `role="dialog"` with `aria-modal`, as PrimeNG's Popover was, under its anchor (right-aligned
-  when it would leave the window, above when there is no room below, and pushed into the window when neither edge fits,
-  which puts Coverage's card flush left on a 400 px window as PrimeNG did), with the 4 px arrow PrimeNG drew 18 px from the
+  `shown`, `hidden`): a named `role="dialog"` with `aria-modal`, as PrimeNG's Popover was, under its anchor (above when
+  there is no room below), left-aligned with it while that fits the window, else right-aligned and pushed to the window's
+  left edge when even that does not fit: PrimeNG's rule, which puts Coverage's card flush left on a 400 px window. The width
+  is known only once the panel is drawn, so the alignment is chosen after the first placement and applied again), with the 4 px arrow PrimeNG drew 18 px from the
   left and moved towards the anchor when the panel shifts. Focus management is new: opening moves focus to the first control (or
   the panel when it has none) and traps Tab while focus is inside; Escape closes and returns focus to the anchor when focus
   was inside. PrimeNG moved focus only to an `[autofocus]` element, which none of ours had. A click outside it (not on the

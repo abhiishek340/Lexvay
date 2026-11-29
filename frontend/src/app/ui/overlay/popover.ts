@@ -7,14 +7,15 @@ import { Subscription } from 'rxjs';
 import { OVERLAY_LEAVING, OVERLAY_PANE, firstTabbable, motionSettled } from './motion';
 
 /**
- * Under its anchor, left edges aligned; right edges aligned when it would leave the window; above when there is no room
- * below. When neither edge fits (a card wider than the room on a phone), CDK pushes it into the window, so it never runs off
- * an edge: where the anchor sits right of centre that is flush left, as PrimeNG's Popover placed it.
+ * Under its anchor (above when there is no room below), left edges aligned while the panel fits the window that way, else
+ * right edges aligned, pushed to the window's left edge when even that does not fit: PrimeNG's Popover placed it so.
  */
-const POSITIONS: ConnectedPosition[] = [
+const LEFT_ALIGNED: ConnectedPosition[] = [
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
-  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
   { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
+];
+const RIGHT_ALIGNED: ConnectedPosition[] = [
+  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
   { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' },
 ];
 
@@ -158,20 +159,30 @@ export class LxPopover {
   }
 
   private positionStrategy(anchor: HTMLElement) {
+    let aligned = LEFT_ALIGNED;
     const strategy = createFlexibleConnectedPositionStrategy(this.injector, anchor)
-      .withPositions(POSITIONS).withFlexibleDimensions(false).withPush(true).withViewportMargin(0);
+      .withPositions(aligned).withFlexibleDimensions(false).withPush(true).withViewportMargin(0);
     strategy.positionChanges.subscribe((change) => {
       this.above.set(change.connectionPair.overlayY === 'bottom');
-      afterNextRender(() => this.placeArrow(anchor), { injector: this.injector });
+      afterNextRender(() => {
+        const box = this.box()?.nativeElement;
+        if (!box || this.ref?.getConfig().positionStrategy !== strategy) { return; }
+        // The panel's width is known only once it is drawn: right-align it if left-aligned it would leave the window.
+        const fits = anchor.getBoundingClientRect().left + box.offsetWidth <= document.documentElement.clientWidth ? LEFT_ALIGNED : RIGHT_ALIGNED;
+        if (fits !== aligned) {
+          aligned = fits;
+          strategy.withPositions(aligned).apply();
+          return;
+        }
+        this.placeArrow(anchor, box);
+      }, { injector: this.injector });
     });
     this.ref?.updatePositionStrategy(strategy);
     return strategy;
   }
 
   /** Points the arrow at the anchor's left edge when the panel had to move left of it (PrimeNG's Popover did the same). */
-  private placeArrow(anchor: HTMLElement): void {
-    const box = this.box()?.nativeElement;
-    if (!box) { return; }
+  private placeArrow(anchor: HTMLElement, box: HTMLElement): void {
     const shift = anchor.getBoundingClientRect().left - box.getBoundingClientRect().left;
     this.arrow.set(shift > 0 ? shift - ARROW_INSET : 0);
   }
