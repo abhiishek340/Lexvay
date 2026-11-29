@@ -133,7 +133,7 @@ baseline hash is of.
 - The July 2025 address of the Bulletin excerpt, and two filing numbers, rest on file names and search results, not on a page
   that says so.
 - The panel's reading that `dopl.utah.gov` redirects to `commerce.utah.gov//wp-content` is confirmed (source 5); whether the
-  fetcher compares such a path to a prefix correctly after SEC-4's change to repeated slashes was not run on a live address.
+  fetcher compares such a path to a prefix correctly was not run on a live address (a SEC-4 change for repeated slashes was not yet on main).
 - The operative-text lengths, identifier counts and hint offsets were computed by running the committed profiles, in a throwaway
   program outside the application, on the documents the second run stored; the application's own checks of the same run
   agree on outcomes, version labels and the one stored hint.
