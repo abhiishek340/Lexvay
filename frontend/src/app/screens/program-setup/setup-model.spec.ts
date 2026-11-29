@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Course, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView, RuleVersionView } from '../../core/models';
 import {
-  SetupDocument, addableStates, assessedVersion, checkState, currentVersion, documentState, factHistory, firstOpenStep, groupRule, licenseTypes, memberCodes,
+  SetupDocument, addableStates, assessedVersion, checkState, currentVersion, documentState, factHistory, firstOpenStep, groupRule, licenseTypes,
   minimumCreditsLabel, notWithdrawn, numericFieldsUsed, programReadiness, quoteShowsValue,
 } from './setup-model';
 
 const TODAY = '2026-11-27';
-const program: Program = { id: 'p1', name: 'Demo M.A. School Counseling (fictional)', licenseType: 'CMHC', catalogYear: '2026-27', jurisdictions: ['AZ', 'CA'], createdAt: '', withdrawn: null };
+const program: Program = { id: 'p1', name: 'Demo M.A. School Counseling (fictional)', licenseType: 'CMHC', catalogYear: '2026-27', jurisdictions: ['AZ', 'CA'], createdAt: '', withdrawn: null, origin: null };
 
 function version(id: string, jurisdiction: string, over: Partial<RuleVersionView> = {}): RuleVersionView {
   return {
@@ -23,10 +23,10 @@ const internship = requirement('AZ-5', { type: 'SUPERVISED_HOURS', numericField:
 const practicum = requirement('CA-5', { type: 'SUPERVISED_HOURS', numericField: 'PRACTICUM_HOURS', numericOperator: '>=', numericValue: 100 });
 
 function course(code: string, versions: [string, string | null][]): Course {
-  return { id: 'c-' + code, programId: 'p1', code, title: code, versions: versions.map(([id, supersedesId]) => ({ id, courseId: 'c-' + code, programId: 'p1', catalogYear: '2026-27', required: true, credits: null, creditUnit: 'SEMESTER', supersedesId })), withdrawn: null };
+  return { id: 'c-' + code, programId: 'p1', code, title: code, versions: versions.map(([id, supersedesId]) => ({ id, courseId: 'c-' + code, programId: 'p1', catalogYear: '2026-27', required: true, credits: null, creditUnit: 'SEMESTER', supersedesId })), withdrawn: null, origin: null };
 }
 function doc(id: string, courseVersionId: string | null, pageCount = 2): ProgramDocument {
-  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '', withdrawn: null };
+  return { id, filename: id + '.pdf', kind: courseVersionId ? 'SYLLABUS' : 'DEGREE_PLAN', courseVersionId, courseCode: null, courseTitle: null, catalogYear: null, courseRequired: null, pageCount, current: true, createdAt: '', withdrawn: null, origin: null };
 }
 function fact(key: ProgramFact['key'], id: string, current: boolean): ProgramFact {
   return { id, programId: 'p1', key, value: 60, evidenceSpanId: 's', documentId: 'd', filename: 'plan.pdf', pageNumber: 1, quote: '60 credits', createdAt: '', createdBy: 'u', current };
@@ -207,7 +207,7 @@ describe('facts', () => {
 
 describe('graduation paths', () => {
   function group(over: Partial<PathwayGroup>): PathwayGroup {
-    const member = (code: string): PathwayGroup['members'][number] => ({ courseId: code, code, title: code, credits: 3, creditUnit: 'SEMESTER', onEveryPath: 'UNKNOWN', onSomePath: 'UNKNOWN' });
+    const member = (code: string): PathwayGroup['members'][number] => ({ courseId: code, code, title: code, credits: 3, creditUnit: 'SEMESTER', onEveryPath: 'UNKNOWN', onSomePath: 'UNKNOWN', withdrawn: null });
     return { id: 'g', label: 'Electives', kind: 'CHOOSE_COUNT', minCount: null, minCredits: null, citation: null, members: [member('COUN 650'), member('COUN 655'), member('COUN 645')], ...over };
   }
 
@@ -217,10 +217,6 @@ describe('graduation paths', () => {
     expect(groupRule(group({}))).toBe('Minimum not recorded');
     expect(groupRule(group({ kind: 'CHOOSE_CREDITS', minCredits: 6 }))).toBe('Choose 6 credits');
     expect(groupRule(group({ kind: 'CHOOSE_CREDITS' }))).toBe('Minimum not recorded');
-  });
-
-  it('lists the courses of a group by code', () => {
-    expect(memberCodes(group({}))).toBe('COUN 650, COUN 655, COUN 645');
   });
 
   it('names the fewest credits with their unit, and nothing while the server could not compute them', () => {

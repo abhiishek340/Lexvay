@@ -12,15 +12,16 @@ export function withdrawnText(withdrawal: Withdrawal): string {
 }
 
 /**
- * A record an academic export withdrew (AC-2b): the outline square of a state that is left out, in ink-2, and the words.
+ * A record an academic export withdrew (AC-2b): the outline square of a state that is left out, in ink-2, and the words
+ * (or, compact, the one word).
  * Neutral on purpose: a withdrawal is the institution's change, not a finding. The record stays where it is listed.
  *   <lx-withdrawn [withdrawal]="course.withdrawn" />
  */
 @Component({
   selector: 'lx-withdrawn',
   imports: [MarkShapeIcon],
-  template: `<lx-mark-shape class="lx-mark" shape="open-square" /><span>{{ text() }}</span>`,
-  host: { 'data-testid': 'withdrawn' },
+  template: `<lx-mark-shape class="lx-mark" shape="open-square" /><span>{{ compact() ? 'withdrawn' : text() }}</span>`,
+  host: { 'data-testid': 'withdrawn', '[attr.title]': 'compact() ? text() : null' },
   styles: `
     :host { display: inline-flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--p-lx-ink-2); }
     /* On the first line however the words wrap: 5 px down centres the 10 px mark on a 20 px line. */
@@ -29,6 +30,8 @@ export function withdrawnText(withdrawal: Withdrawal): string {
 })
 export class Withdrawn {
   readonly withdrawal = input.required<Withdrawal>();
+  /** Just the word "withdrawn", for beside a course code in a table; the full sentence is the title. */
+  readonly compact = input(false);
   readonly text = computed(() => withdrawnText(this.withdrawal()));
 }
 

@@ -1,34 +1,13 @@
-import { AcademicSourceKind, AcademicSourceView, AcademicSync, AcademicSyncCounts, Role } from '../../core/models';
+import { AcademicSourceHealth, AcademicSourceKind, AcademicSourceView, AcademicSync, AcademicSyncCounts, Role } from '../../core/models';
 import { span } from '../../ui/relative-time';
 import { MarkTone, Status } from '../../ui/status-mark';
-
-const MINUTE = 60_000;
-
-/**
- * How well an academic source keeps Lexvay's programs current, named as the backend would name it: AC-2 exposes the facts
- * and no health, so this is the only place it is computed until AC-2c moves `academicSourceHealth` to the server as
- * `AcademicSourceHealth.of` (D-672).
- */
-export type AcademicSourceHealth = 'NOT_SYNCED' | 'CURRENT' | 'STALE' | 'FAILING';
-
-/**
- * The rule (D-672, after FIX-11): a sync that failed for good, and every one after it until a sync succeeds, makes the
- * source FAILING. A source never read successfully is NOT_SYNCED; it is never CURRENT for having existed. One read
- * successfully within twice its schedule is CURRENT, otherwise STALE. Pausing changes nothing here: a paused source's
- * last export ages like any other, and the schedule column already says it is paused.
- */
-export function academicSourceHealth(source: Pick<AcademicSourceView, 'health' | 'scheduleMinutes'>, now: number): AcademicSourceHealth {
-  const { consecutiveFailures, lastSuccessAt } = source.health;
-  if (consecutiveFailures > 0) { return 'FAILING'; }
-  if (!lastSuccessAt) { return 'NOT_SYNCED'; }
-  return Date.parse(lastSuccessAt) + 2 * source.scheduleMinutes * MINUTE < now ? 'STALE' : 'CURRENT';
-}
 
 /**
  * The health as a mark and a word, in FIX-11's words and marks: current is found, failing is missing, and the two that
  * only say nothing has arrived lately take the rule sources' quiet dashed ring (an ink-3 mark beside an ink-2 word), so
- * "never read" and "stale" look the same on both sources screens and the word tells them apart. Health is about the
- * export arriving, never about the programs or the law.
+ * "never read" and "stale" look the same on both sources screens and the word tells them apart. The server computes the
+ * health (AcademicSourceHealth.java, D-672 moved by AC-2c); the screen only says it. Health is about the export
+ * arriving, never about the programs or the law.
  */
 const HEALTH: Record<AcademicSourceHealth, { readonly mark: Status; readonly tone: MarkTone; readonly word: string }> = {
   NOT_SYNCED: { mark: 'OUTDATED', tone: 'quiet', word: 'Not synced yet' },
@@ -40,8 +19,8 @@ const HEALTH: Record<AcademicSourceHealth, { readonly mark: Status; readonly ton
 export interface HealthView { readonly health: AcademicSourceHealth; readonly mark: Status; readonly tone: MarkTone; readonly label: string }
 
 /** "Failing, 2 in a row" says how many syncs in a row failed. */
-export function healthView(source: Pick<AcademicSourceView, 'health' | 'scheduleMinutes'>, now: number): HealthView {
-  const health = academicSourceHealth(source, now);
+export function healthView(source: Pick<AcademicSourceView, 'health'>): HealthView {
+  const health = source.health.status;
   const h = HEALTH[health];
   return { health, mark: h.mark, tone: h.tone, label: health === 'FAILING' ? `${h.word}, ${source.health.consecutiveFailures} in a row` : h.word };
 }

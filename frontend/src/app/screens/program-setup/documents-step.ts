@@ -9,6 +9,7 @@ import { humanize } from '../../core/labels';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { Sheet } from '../../shared/sheet/sheet';
+import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
 import { DocumentState, currentVersion } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
@@ -60,6 +61,11 @@ export class DocumentsStep {
   readonly documentState = DOCUMENT_STATE;
   readonly kinds = KINDS.map((value) => ({ value, label: capitalised(humanize(value)) }));
   readonly kindLabel = (kind: string): string => capitalised(humanize(kind));
+
+  /** The origin line of a document that is not the program's own origin (AC-2c). */
+  originOf(document: ProgramDocument): string | null {
+    return rowOrigin(document.origin, this.store.program()?.origin ?? null);
+  }
 
   /** Where the next chosen files go: a course id, or '' for the program's own documents. */
   readonly target = signal('');

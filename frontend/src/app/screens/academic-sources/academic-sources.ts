@@ -100,7 +100,7 @@ export class AcademicSources {
   }
 
   health(source: AcademicSourceView): ReturnType<typeof healthView> {
-    return healthView(source, this.now());
+    return healthView(source);
   }
 
   when(at: string | null): string {
