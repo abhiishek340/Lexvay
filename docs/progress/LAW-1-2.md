@@ -2,7 +2,7 @@
 
 Branch `law-dates-operative`, on top of RG-3b (#84). Decisions D-800 to D-807 in `docs/decisions/LAW-1-2.md`. Evidence class:
 fixtures and local runs, with the six new Code-section pages read live on 2026-11-28 under D-720. No cost: no paid service, no model
-call, no cloud resource. One migration (`V040`, renumbered before the push to the next free number).
+call, no cloud resource. One migration, `V037` (the next free number on main at the time; V036 is AC-2d's).
 
 ## Done
 
