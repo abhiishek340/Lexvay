@@ -6,6 +6,8 @@ import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
+import com.lexvay.privacy.PrivacyService;
+import com.lexvay.privacy.PrivacyState;
 import com.lexvay.program.CourseRepository;
 import com.lexvay.program.ProgramService;
 import com.lexvay.program.Origin;
@@ -51,17 +53,19 @@ public class DocumentService {
      * A program document with its course context, for choosing a passage (F4). {@code current}: a program-level
      * document, or one of a course version no other version supersedes. {@code pageCount} 0: no text yet.
      * {@code withdrawn}: an academic export withdrew the document (AC-2b); its pages stay and no new assessment reads them.
+     * {@code privacy}: the document's newest privacy event (PRIV-1), or null when it never had one; a held document is out
+     * of search, prompts and packages.
      */
     public record ProgramDocumentView(UUID id, String filename, DocumentKind kind, UUID courseVersionId, String courseCode,
                                       String courseTitle, String catalogYear, Boolean courseRequired, int pageCount,
                                       boolean current, java.time.OffsetDateTime createdAt, Withdrawal withdrawn,
-                                      Origin origin) {
+                                      Origin origin, PrivacyState privacy) {
     }
 
     public record DocumentView(UUID id, UUID programId, UUID courseVersionId, String filename, String sha256,
                                DocumentKind kind, java.time.OffsetDateTime createdAt, UUID createdBy,
                                List<PageSummary> pages, IngestStatus ingest, Withdrawal withdrawn,
-                               Origin origin) {
+                               Origin origin, PrivacyState privacy) {
     }
 
     private final DocumentRepository documents;
@@ -72,9 +76,10 @@ public class DocumentService {
     private final AuditService audit;
     private final DataSize pdfMaxMemory;
     private final RandomAccessStreamCache.StreamCacheCreateFunction pdfStreamCache;
+    private final PrivacyService privacy;
 
     public DocumentService(DocumentRepository documents, ProgramService programs, CourseRepository courses,
-                           FileStore files, JobRepository jobs, AuditService audit,
+                           FileStore files, JobRepository jobs, AuditService audit, PrivacyService privacy,
                            @Value("${lexvay.pdf.max-memory:256MB}") DataSize pdfMaxMemory) {
         this.documents = documents;
         this.programs = programs;
@@ -84,18 +89,25 @@ public class DocumentService {
         this.audit = audit;
         this.pdfMaxMemory = pdfMaxMemory;
         this.pdfStreamCache = ContentLimits.pdfStreamCache(pdfMaxMemory);
+        this.privacy = privacy;
     }
 
+    /** @param attested the uploader's statement that the file is a curriculum document and holds no student data (PRIV-1) */
     @Transactional
-    public UploadResult upload(UUID programId, MultipartFile file, DocumentKind kind, UUID courseVersionId) {
+    public UploadResult upload(UUID programId, MultipartFile file, DocumentKind kind, UUID courseVersionId, boolean attested) {
         programs.get(programId);
+        if (!attested) {
+            throw new IllegalArgumentException("Confirm that the file is a curriculum document: student work, evaluations, hour logs and rosters do not belong here");
+        }
         if (kind == DocumentKind.RULE_TEXT) {
             throw new IllegalArgumentException("Rule text is entered through rule versions, not uploaded to a program");
         }
         byte[] bytes = read(file);
         String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
         requireUsableFile(filename, bytes);
-        return store(programId, filename, bytes, kind, courseVersionId, FileType.detect(filename, bytes));
+        UploadResult stored = store(programId, filename, bytes, kind, courseVersionId, FileType.detect(filename, bytes));
+        privacy.attest(stored.documentId());
+        return stored;
     }
 
     /**
@@ -177,7 +189,7 @@ public class DocumentService {
         DocumentRepository.Provenance provenance = documents.provenance(id);
         return new DocumentView(document.id(), document.programId(), document.courseVersionId(), document.filename(),
                 document.sha256(), document.kind(), document.createdAt(), document.createdBy(), pages, ingest.orElse(null),
-                provenance.withdrawn(), provenance.origin());
+                provenance.withdrawn(), provenance.origin(), provenance.privacy());
     }
 
     /** Every document of the program, program-level documents first, then by course and newest catalog year. */
@@ -193,6 +205,14 @@ public class DocumentService {
         return documents.findById(id).orElseThrow(() -> new NotFoundException("Document not found"));
     }
 
+    /** {@link #find}, for a reader of the document's file: a document the privacy screen holds is not found by anyone but an administrator. */
+    @Transactional(readOnly = true)
+    public Document findReadable(UUID id) {
+        Document document = find(id);
+        privacy.requireReadable(id);
+        return document;
+    }
+
     /** The original uploaded bytes from the file store; no database work, so it runs outside any transaction. */
     public byte[] content(Document document) {
         return files.get(document.storageKey());
@@ -200,7 +220,12 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public DocumentRepository.PageWithContext page(UUID id, int pageNumber) {
-        return documents.pageWithContext(id, pageNumber).orElseThrow(() -> new NotFoundException("Document page not found"));
+        DocumentRepository.PageWithContext page = documents.pageWithContext(id, pageNumber)
+                .orElseThrow(() -> new NotFoundException("Document page not found"));
+        if (!PrivacyService.readable(page.held())) {
+            throw new NotFoundException("Document page not found");
+        }
+        return page;
     }
 
     /** A file that is not empty and whose name can be stored; the checks that come before its type is detected. */

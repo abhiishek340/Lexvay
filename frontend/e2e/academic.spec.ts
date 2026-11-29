@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Locator, Page } from '@playwright/test';
-import { ADMIN, CATALOG_PROGRAM, PRIYA, SCREENSHOTS, expect, expectAccessible, expectNoSidewaysScroll, nav, openSetupStep, signInAs, tabTo, test } from './support';
+import { ADMIN, CATALOG_PROGRAM, CURRICULUM_NOTICE, PRIYA, SCREENSHOTS, expect, expectAccessible, expectNoSidewaysScroll, nav, openSetupStep, signInAs, tabTo, test } from './support';
 
 /*
  * Academic sources and exported programs (UX-2). An administrator registers a drop folder under the e2e stack's drop
@@ -112,6 +112,7 @@ test('an administrator adds a drop folder for the fictional sample export, syncs
   // The dialog checks its fields by the server's rules; SFTP takes a pinned fingerprint and the name of a key variable, never a key.
   await page.getByRole('button', { name: 'Add source' }).first().click();
   const add = page.getByRole('dialog', { name: 'Add source' });
+  await expect(add.getByTestId('curriculum-notice')).toHaveText(CURRICULUM_NOTICE);
   await add.getByRole('button', { name: 'Add source' }).click();
   await expect(add.getByText('Enter a label.')).toBeVisible();
   await expect(add.getByLabel('Label', { exact: true })).toBeFocused();

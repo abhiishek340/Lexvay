@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d; later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d, V037 LAW-1/2, V038 PRIV-1 (V039 SEC-5 next); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -7371,3 +7371,205 @@ the tokens.
 **D-002 addendum (LIB-0).** `@angular/aria` 22.3.0 is pinned exactly in `frontend/package.json`. It is the registry's latest,
 published 2026-11-18, MIT, with peer dependencies `@angular/cdk` 22.3.0 and `@angular/core` ^22.0.0 || ^23.0.0, which
 matches the pinned `@angular/cdk` 22.3.0 (D-732). No code imports it yet; LIB-4, LIB-5 and LIB-7 (menu, combobox and listbox, tabs and accordion) are its first users.
+
+# LAW-1 and LAW-2 decisions (D-800 to D-807), with RG-3c
+
+Work items LAW-1 (the part RG-3b did not do), LAW-2 and RG-3c of `docs/PANEL-2026-11-28.md`. RG-3b (D-721 to D-725) had already
+stopped a proposal's "MAY become effective" day from being read as an effective date, fixed decimal section numbers and the
+`Filing ID` pattern, and corrected the registry's description of the June 2025 file; this item makes the day a hint of its own,
+refuses it as an effective date, shows what a stale proposal needs, makes a source prove it shows operative text, adds the
+instruments the pathway depends on, and lets the monitor follow the version of a Code section in force. Evidence class: fixtures
+and local runs; the instruments added to the registry were read live on 2026-11-28 under D-720 (six requests to `le.utah.gov`, at
+least twelve seconds apart, three to `www.ecfr.gov` through the assistant's web tool: its robots.txt, and two requests that were redirected to an access check). No law text is committed.
+Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-800 The day an agency expects a proposed rule to take effect is its own kind of hint, and it is never an effective date.**
+`HintKind.ANTICIPATED_EFFECTIVE` is read by `DateHints` before the `EFFECTIVE` label (which still skips "may become effective").
+Its quote is the whole sentence, from "This rule change" when the line has it, with the note under it that says the day is not the
+effective date when the next line is one, as long as the two fit the 300 characters the database keeps; otherwise the sentence
+alone. It is stored (migration, `source_observation_hint_kind_check`), and `datesProposed` gives each date a `label`
+(`HintKind.label()`): "Agency's anticipated date (not an effective date)", and a `datesBasis` of null, so nothing pre-fills a basis
+from it. `POST /rule-versions/{id}/status` refuses an `effectiveFrom` equal to an anticipated day of that version with 409, unless an
+`EFFECTIVE` hint of the same version states the same day (the notice of effective date that follows the proposal), so the one way
+to record the day is the document that states it. The refusal is by the day, so a person who has another source for the same day
+records the position after the notice is observed, which is the point. `UtahSourceReplayTest` lines that locked in the old
+behaviour asserted the notice's `EFFECTIVE` hint, not the proposal's, so they stay; the proposal's observations now assert
+`ANTICIPATED_EFFECTIVE` and no `EFFECTIVE`, and a new test records the refusal. Rejected: refusing every date a proposal states
+(the publication date is a fact), and refusing at the database (the rule needs the observations, which are in other tables).
+
+**D-801 A proposal that has waited long shows what to check, and the line is derived.** `RuleVersionView.attention` is "Check for
+a notice of effective date or lapse (R15-4-5a)" for a version whose recorded legal status is `PROPOSED`, whose publication (the
+version's `publishedAt`, else the earliest `PUBLISHED` hint of its observations) is 120 or more days before today, and none of
+whose observations suggests `FINAL_NOT_EFFECTIVE` or `IN_FORCE` (a notice of effective date). It is computed on every read from
+the position and the observations (`ProposedRuleDates`) and is stored nowhere, so it cannot go stale or be edited. The 120 days
+and the citation are the panel's; DOM-1 confirms that a lapse is what R15-4-5a describes. Nothing in the UI shows it yet (UX-1).
+
+**D-802 A source states what its operative text shows, and a text that does not is suspect, never unchanged.** Two columns on
+`rule_source`, `operative_marker` (at most 200 characters) and `min_operative_chars`, both null for no check, in the governance
+request, the registry file and the monitoring trigger's list of changeable columns. After the profile has separated the operative
+text, `ContentValidator.operativeSuspicion` answers `SUSPECT_CONTENT` when the marker is not in it (white space collapsed) or it is
+shorter than the minimum, before any hash is compared, so neither a draft nor a re-baseline nor `UNCHANGED` can come of a shell. A
+governance request that leaves the two out keeps them (an empty marker and 0 remove them), the one exception to "nothing is
+merged" (D-566), because the form of the governance screen predates them and an edit of the access note must not turn a safeguard
+off. Set for the pathway from the pages as read: `(1)` and 1,500, 3,000, 400 and 500 characters for the four Code sections (the
+operative texts read were 4,125, 9,885, 1,178 and 1,530); `R156-60e-101.1` or `R156-60e-305.1` and 35,000 to 40,000 for the three
+filings (71,851 to 86,836); "Apply Online" and 1,000 for the licensing page (2,023). A minimum is about a third to a half of what
+was read, so a section that is amended and shortened is read, and one that is replaced by an error page is not.
+
+**D-803 The registry holds the instruments the pathway depends on, as unreviewed entries.** Utah Code 58-60-102, 58-60-106 and
+58-60-117, each at its stable address, verified live (the shell names a version file in force, which answers 200 with the section
+number, a subsection marker and its effective-date line). `AuthorityClass.FEDERAL` is new (migration, the class CHECK). The file
+is nine entries; `RuleSourceImportTest` reads the classes, the marker and minimum of each, and its fields. The panel's R156-60e-102.4
+and -302.4 are sections of the rule, which no fetchable address holds (D-723), so they are not entries; they are in the filings'
+text. The note of every added entry says that the list is the panel's and that DOM-1 confirms it before an institution relies on it.
+
+**D-804 34 CFR Part 668 is in the registry, recommended `RESTRICTED`.** `www.ecfr.gov` answers a request for the part's page, and for
+its developer documentation, with a redirect to `unblock.federalregister.gov`, an access check, and its robots.txt disallows the
+renderer and versioner API paths. The monitor does not pass an access check (RG-2), so the entry records that and a person enters
+what applies by hand. A source belongs to a state, so it is attached to the Utah pathway (a federal jurisdiction would appear in
+every state picker and needs its own decision, D-807). It has no marker or minimum: the page was never read.
+
+**D-805 EV-3 gains "proposed rule counted as in force".** A safeguards scenario whose one rule version is a proposal that carries no legal
+date, whose text says it MAY become effective on 2026-07-01 and that this is not the effective date, with the assessment date
+after it (`anticipated` on the `proposeRule` step; schema, `AnswerKey.Step`, `ScenarioBuilder`). Approving it is refused (PROPOSED),
+the assessment is refused (no rule in force), the two requirements are labelled `NOT_APPLICABLE`, and any `EVIDENCE_FOUND` would be a
+severe false assurance. Severe false assurance is 0 of 17 for the key (was 0 of 15). The lab cannot run the monitor, so the refusal
+of D-800 is tested by the replay of a filing, and this scenario measures that a proposal whose expected day has passed is not law.
+
+**D-806 The monitor follows the version of a Code section in force (RG-3c).** The stable address of a section is a shell whose script
+names the version file (`versionDefault`). `SourceProfile.currentVersion` reads it (`UtahCodeSectionProfile`: the stable file name
+only, a name of the form `C<section>_<number>` with no path in it). In `CheckRuleSourceHandler`, a check of such a shell records
+nothing, queues a `CHECK_RULE_SOURCE` job for the same source whose payload carries `followUrl`, and audits
+`RULE_SOURCE_VERSION_FOLLOWED`; that job admits the host again (so the interval separates the requests, and the host is asked
+politely however many sections a registry lists), fetches the file within the source's hosts and paths, and its check, hash, draft,
+hints and detail are the source's. The draft names the stable address. A job for a followed file sends no conditions and stores no
+validators: a validator of the file sent with the next request for the shell could answer 304 and hide a new version. A shell that
+names no file is read as a page, and a source with a marker finds none (`SUSPECT_CONTENT`). One request more a check, and no
+column. Rejected: two requests in one job (the interval, or a sleep in a worker, D-569), and a version column (the label of the
+text read is already on the check's detail and in the hints).
+
+**D-807 Not in this item.** The citation cross-check (every citation on an approved LIVE requirement has a registry source) waits for
+LAW-5, which creates the citations. A federal jurisdiction. Showing `label`, `attention` and the anticipated date on a screen (UX-1);
+the audit sentence of `RULE_SOURCE_VERSION_FOLLOWED` is the generic one until then. What a shell does when it lists several versions
+(`versionArr` has one row for the sections read; a section with a pending future version was not seen). Whether `versionDefault`
+is always the version in force: it is what the site shows by default.
+
+# PRIV-1: deterministic student-data screening and quarantine (D-784 to D-791)
+
+Product rule 8 said "no student data" and was enforced on the schema only. PRIV-1 adds the content half: a document that
+looks like a student's record is held before anything can read it, and a person decides. Nothing here uses a model.
+
+## D-784: a document's privacy state is its newest event, appended, never changed
+
+`document_privacy_event` (V038) holds `document_id`, `kind` (`SCREEN_FLAGGED`, `CONFIRMED_CLEAN`, `WITHDRAWN`), `reasons`
+(rule codes only, never the matched text), `created_at` and `created_by` (null for the screen). It has forced row-level
+security and the `forbid_change()` trigger (rule 5 and rule 7), and an index on `(document_id, seq DESC)` for the one read.
+A document's state is its newest event by `seq`; no event means clean. A document is **held** when that event is
+`SCREEN_FLAGGED` or `WITHDRAWN`.
+
+Only the screen writes `SCREEN_FLAGGED`, once per document: a document that has any event is not screened again, so a
+retried ingest job changes nothing and an administrator's decision is never overtaken. An administrator moves a flagged
+document to `CONFIRMED_CLEAN` or `WITHDRAWN`, once; both are final (a second decision is 409). Reopening a document that is
+clean, or holding one the screen passed, is PRIV-2a's privacy hold, a separate event type.
+
+This withdrawal is a privacy withdrawal. It shares nothing with AC-2b's export tombstones (`academic_tombstone`): an export
+withdraws a record the institution no longer offers, a privacy withdrawal removes a document that should never have come in.
+
+**One predicate.** `DocumentPrivacy.held(alias)` and `released(alias)` are the only SQL that says "held". Search (both the
+ranked page query and the BM25 statistics, so a held page cannot skew a score), the evaluation baseline's prompt corpus,
+the evidence-manifest checks, the change-event "has a document" flag and the package's quotes use it. Citations
+(`ProgramCitationService`), the catalog reader (`ProposalService`, `ProposeFactsHandler`) and the page and file endpoints ask
+`PrivacyRepository.held`, which runs the same predicate. The setup pickers and the readiness checklist leave held documents
+out.
+
+## D-785: where the screen runs, and what an export reports
+
+The screen runs inside `IngestDocumentHandler`'s transaction, after the pages are stored and before it commits, so no
+reader sees the pages of a flagged document as released. It covers every document that is ingested: an upload and a document
+of an academic export alike, because `DocumentApplier` stores through `DocumentService.store`, which enqueues the same ingest
+job.
+
+An export's sync finishes before its documents are read, so the sync report cannot carry the flag. The rest of the export
+applies as before, and the flagged document is reported by id and rule codes in the audit entry `DOCUMENT_PRIVACY_FLAGGED`
+(entity: the document) and in the Documents list, never by what matched (`ExportedPrivacyTest`).
+
+A held document's pages and original file are read by an administrator only: for anyone else the page and file endpoints
+answer 404. An administrator needs them to decide.
+
+## D-786: the rules, in one class, `PrivacyScreen`
+
+Each rule leans toward holding: a held document costs an administrator a click, a leaked record costs far more. The false
+positives are the price, and each is listed.
+
+| Code | Fires on | Known false positives |
+| --- | --- | --- |
+| `SSN_SHAPE` | `ddd-dd-dddd` or `ddd dd dddd` with a valid area, group and serial (not 000, 666, 9xx; group not 00; serial not 0000) | A part or form number of the same shape |
+| `DATE_OF_BIRTH` | "DOB", "D.O.B.", "date of birth", "birth date" or "birthday" followed within 30 characters by a date; "born" followed by a date whose year is 1960 or later | A birth date of a living person who is not a student (an instructor's biography). Theorists born before 1960 do not fire. A two-digit year after "born" is not read |
+| `STUDENT_ID_PATTERN` | A string of one of the tenant's student-ID masks (D-788) | A number of the same shape that is not an ID (a CRN, a course section) |
+| `NON_STAFF_EMAIL` | An email address whose domain is neither one of the tenant's staff domains nor a subdomain of one | A site supervisor's or a guest speaker's address; every address while no staff domain is set |
+| `ROSTER_HEADING` | A line of at most 80 characters made only of heading words (student, trainee, intern, supervisee, name, id, grade, gpa, hours, completed, logged, total, credits, score, date, site, supervisor) that holds a person column and a grade, GPA or hours-completed word; or a line that is a title such as "Course roster" or "Gradebook" | A blank grade-report or hours-completed template. A blank hour-log header ("Student Name, Date, Hours, Supervisor") does not fire, because it has no grade or hours-completed word |
+| `SIGNED_EVALUATION_BLOCK` | "Evaluation of" followed by a given name from the list and a surname; or "signature" or "signed" followed by such a name and, within 60 characters, "date" with a date | A filled signature line for a member of staff (a signed policy page) |
+| `MANY_PERSON_NAMES` | Three or more distinct names on a page that has a list word (teaching assistant, roster, cohort, enrolled, advisee, supervisee, trainee, intern, practicum student, class list), otherwise eight or more | A faculty directory, a bibliography that spells given names, a page of a handbook that names its committee |
+
+Blank templates (`Signature: ________  Date: ________`) fire nothing. The seed, retrieval, sample-export and end-to-end
+fixtures are tested to pass (`PrivacyScreenTest.theFictionalCorpusPasses`).
+
+The rules read text only. They do not read a filename, a scanned page the OCR missed, or an image. A name written in a form
+the rules do not know is not found: the screen is a net with a known mesh, not a determination that a document is clean.
+That is why an administrator, not the screen, decides what stays (rule 1's spirit applied to privacy), and why the uploader
+attests (D-790).
+
+## D-787: personal names without a model
+
+A name is a capitalised given name from `privacy/given-names.txt` (448 common given names, a list of words, not regulatory
+content) followed by a capitalised surname, or "Surname, Given". A name led by a title (Dr., Prof., Mr., Ms., Mrs., Mx., Rev.)
+or followed by a credential (Ph.D., Ed.D., Psy.D., LPC, LPCC, LMFT, LCSW, LMHC, LCMHC, NCC, M.D., M.A., M.S., M.Ed.) is a
+member of staff and is not counted. A name whose given name is not on the list is not found. The thresholds of
+`MANY_PERSON_NAMES` (3 near a list word, 8 anywhere) are the trade-off between catching a short TA list and holding every
+faculty page; they are constants of the class and a decision to change them is a new decision.
+
+## D-788: per-tenant settings, append-only, administrator only
+
+`tenant_privacy_setting` (V038) holds `id_masks` (the column carries no "student" in its name, which `Rule8_NoStudentEntityTest` forbids) and `staff_email_domains`; the newest row is in force. No settings
+mechanism existed. `GET` and `PUT /api/v1/privacy/settings` are ADMIN only; the change is audited
+(`PRIVACY_SETTINGS_CHANGED`, with the before and after).
+
+A student-ID mask is not a regular expression: `#` is a digit, `@` a letter, and every other character stands for itself
+(`U#######`). It is 4 to 32 letters, digits, hyphens, `#` and `@`, with at least five digits. A mask cannot make the screen
+slow, which an administrator-supplied regular expression could. A tenant with no mask has no student-ID rule; a tenant with no
+staff domain holds every document that has an email address (fail closed). A change of settings does not screen the documents
+already stored; screening is at ingest. There is no settings screen: an administrator sets them through the endpoint, and the
+Documents step reads their effect.
+
+## D-789: review notes and evidence comments
+
+`ReviewService.review` (the note) and `EvidenceRequestService.respond` (the comment) run the screen on the text before
+anything else is recorded. A hit is `IllegalArgumentException`, which the API answers as 400 with the rule codes in the
+detail ("The note looks like it holds student data (SSN_SHAPE). Remove it and describe the document or the requirement
+instead.") and never the matched text. `InputValidationTableTest` has a row for each. Other free text (a rejection reason, a
+retirement reason) is not screened: the panel's scope is notes and comments. A note naming one student by name is not found:
+a single name is not enough to fire `MANY_PERSON_NAMES`.
+
+## D-790: the uploader's attestation and the notice
+
+Every upload carries `attested=true` (a required boolean request part; absent, malformed or false is 400). The statement is
+stored in the append-only `document_attestation` (one row per document, who and when). A document stored by an academic export
+has none: nobody attested for it, and the export source is the institution's own.
+
+The one-line notice, as the panel worded it, is "Curriculum documents only. Do not upload student work, evaluations, hour
+logs or rosters." It is the `lx-curriculum-notice` component, shown in the Documents step, in the evidence-response drawer and in
+the Add source dialog of academic sources. The attestation is a checkbox in the Documents step, asked again for each batch.
+
+## D-791: administrator review in Program setup
+
+The Documents step marks a held document with a line in words ("Held for privacy review: a roster or grade heading"), the
+state "Held" or "Withdrawn", and, for an administrator, two text actions: Confirm clean and Withdraw, each naming its
+document. Others see the line without the actions and cannot open the document. `POST /api/v1/documents/{id}/privacy/confirm-clean`
+and `.../withdraw` are ADMIN only, 409 unless the screen holds the document, and audited (`DOCUMENT_PRIVACY_CONFIRMED_CLEAN`,
+`DOCUMENT_PRIVACY_WITHDRAWN`, with the rule codes). All four new actions are in `Rule9_AuditCoverageTest` and
+`audit-sentence.ts`. The new frontend code imports no `primeng`: it uses native elements and `lx-*` pieces. The Documents step
+itself still imports PrimeNG for its pre-existing controls, which LIB-1 onwards replace.
+
+Not done, by decision: the evidence package refuses nothing (PRIV-2a's 409 and its reopening of a determination), and a
+held document that a mapping already cites is not reopened. Because the screen runs before a document can be searched or
+cited, a document is never cited before it is held; the package's predicate is a guard for the day a hold arrives later.

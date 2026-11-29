@@ -21,7 +21,7 @@ public record SourceRegistryFile(String registry, List<Entry> sources) {
     public record Entry(String jurisdictionCode, String licenseType, String label, String url, Integer checkIntervalHours,
                         AuthorityClass authorityClass, List<String> allowedHosts, List<String> allowedPathPrefixes,
                         List<String> expectedIdentifiers, AccessStatus accessStatus, @NotBlank String accessNote,
-                        @NotBlank String provenance) {
+                        @NotBlank String provenance, String operativeMarker, Integer minOperativeChars) {
 
         CreateRuleSourceRequest request() {
             return new CreateRuleSourceRequest(jurisdictionCode, licenseType, label, url, checkIntervalHours);
@@ -30,7 +30,8 @@ public record SourceRegistryFile(String registry, List<Entry> sources) {
         /** The governance as the file states it, with the provenance appended to the access note. */
         GovernanceRequest governance() {
             return new GovernanceRequest(authorityClass, allowedHosts, allowedPathPrefixes, expectedIdentifiers, accessStatus,
-                    accessNote == null || provenance == null ? accessNote : accessNote.strip() + PROVENANCE_LABEL + provenance.strip(), null);
+                    accessNote == null || provenance == null ? accessNote : accessNote.strip() + PROVENANCE_LABEL + provenance.strip(), null,
+                    operativeMarker, minOperativeChars);
         }
     }
 }

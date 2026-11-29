@@ -74,7 +74,7 @@ class MonitorContactRequiredTest extends AbstractRuleSourceTest {
         UUID id = register("CA", url);
         var admission = new HostAdmission(hosts, fetcher, NO_CONTACT);
         var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
-                profiles, fetcher, admission, NO_CONTACT, auditService);
+                profiles, fetcher, admission, NO_CONTACT, auditService, jobs);
         var anonymous = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3, deadlines);
 
         anonymous.runOne();

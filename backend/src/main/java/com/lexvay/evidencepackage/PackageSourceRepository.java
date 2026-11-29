@@ -2,6 +2,7 @@ package com.lexvay.evidencepackage;
 
 import com.lexvay.assessment.MappingRepository;
 import com.lexvay.document.DocumentService;
+import com.lexvay.privacy.DocumentPrivacy;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -44,7 +45,10 @@ public class PackageSourceRepository {
                 .list();
     }
 
-    /** The quoted span of every current mapping of the assessment and jurisdiction that has one, in requirement order. */
+    /**
+     * The quoted span of every current mapping of the assessment and jurisdiction that has one, in requirement order. A
+     * span of a document the privacy screen holds is left out (PRIV-1), so a package never carries its quote or its file.
+     */
     public List<Quote> quotes(UUID assessmentId, UUID jurisdictionId) {
         return jdbc.sql("""
                 SELECT r.ref, es.document_id, d.filename, d.storage_key, d.sha256, es.page_number, es.char_start, es.char_end,
@@ -54,7 +58,7 @@ public class PackageSourceRepository {
                 JOIN evidence_span es ON es.id = m.evidence_span_id
                 JOIN document d ON d.id = es.document_id
                 JOIN document_page dp ON dp.document_id = es.document_id AND dp.page_number = es.page_number
-                WHERE m.assessment_id = :a AND m.jurisdiction_id = :j""" + MappingRepository.current("= :a")
+                WHERE m.assessment_id = :a AND m.jurisdiction_id = :j""" + " AND " + DocumentPrivacy.released("d") + MappingRepository.current("= :a")
                 + " ORDER BY r.ordinal, r.ref")
                 .param("a", assessmentId).param("j", jurisdictionId)
                 .query((rs, i) -> new Quote(rs.getString("ref"), rs.getObject("document_id", UUID.class), rs.getString("filename"),

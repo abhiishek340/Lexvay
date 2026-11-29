@@ -40,8 +40,9 @@ public class DocumentController {
     DocumentService.UploadResult upload(@PathVariable UUID programId,
                                         @RequestPart("file") MultipartFile file,
                                         @RequestParam DocumentKind kind,
-                                        @RequestParam(required = false) UUID courseVersionId) {
-        return service.upload(programId, file, kind, courseVersionId);
+                                        @RequestParam(required = false) UUID courseVersionId,
+                                        @RequestParam boolean attested) {
+        return service.upload(programId, file, kind, courseVersionId, attested);
     }
 
     @GetMapping("/programs/{programId}/documents")
@@ -67,7 +68,7 @@ public class DocumentController {
      */
     @GetMapping("/documents/{id}/file")
     ResponseEntity<byte[]> file(@PathVariable UUID id, WebRequest request) {
-        Document document = service.find(id);
+        Document document = service.findReadable(id);
         String etag = "\"" + document.sha256() + "\"";
         if (request.checkNotModified(etag)) {
             return immutable(ResponseEntity.status(HttpStatus.NOT_MODIFIED), etag).build();

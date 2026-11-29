@@ -132,6 +132,6 @@ class RateLimitApiTest extends AbstractDatabaseTest {
     private MvcTestResult upload(UUID programId, String content) {
         return mvc.perform(multipart("/api/v1/programs/" + programId + "/documents")
                 .file(new MockMultipartFile("file", "a.txt", "text/plain", content.getBytes()))
-                .param("kind", "HANDBOOK").with(user(t.contributor())).with(csrf()));
+                .param("kind", "HANDBOOK").param("attested", "true").with(user(t.contributor())).with(csrf()));
     }
 }

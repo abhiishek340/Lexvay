@@ -60,7 +60,7 @@ class DocumentUploadTest extends AbstractDatabaseTest {
                                  String kind, UUID courseVersion) {
         var request = multipart("/api/v1/programs/" + program + "/documents")
                 .file(new MockMultipartFile("file", filename, contentType, bytes))
-                .param("kind", kind)
+                .param("kind", kind).param("attested", "true")
                 .with(user(as)).with(csrf());
         if (courseVersion != null) {
             request.param("courseVersionId", courseVersion.toString());
