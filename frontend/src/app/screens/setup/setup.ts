@@ -6,7 +6,6 @@ import { NgIcon } from '@ng-icons/core';
 import { phosphorCheckCircle, phosphorCircle, phosphorEye, phosphorEyeSlash } from '@ng-icons/phosphor-icons/regular';
 import auraIconfield from '@primeuix/themes/aura/iconfield';
 import auraInputtext from '@primeuix/themes/aura/inputtext';
-import { MessageService } from 'primeng/api';
 import { Button, ButtonDirective, ButtonLabel } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
@@ -22,6 +21,7 @@ import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayMetergroup } from '../../theme/metergroup-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { AuthFrame } from '../../ui/auth-frame';
+import { Toasts } from '../../ui/toast/toasts';
 import { StrengthLevel, passwordRules, passwordStrength } from './password-rules';
 
 /** The icons the setup page shows beyond SHELL_ICONS, provided by its route (setup.routes.ts). */
@@ -48,7 +48,7 @@ export class Setup {
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   /** The code, held for the POST; never in a signal the template could print, never in storage. */
   private readonly code: string;
 

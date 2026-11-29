@@ -3,7 +3,6 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
@@ -17,6 +16,7 @@ import { registerComponentTokens } from '../../theme/component-tokens';
 import { groupByDay } from '../../ui/days';
 import { Help, HelpTerm } from '../../ui/help';
 import { SkeletonRows } from '../../ui/skeleton-rows';
+import { Toasts } from '../../ui/toast/toasts';
 import { AUDIT_TOKENS } from './audit-theme';
 import {
   ACTION_OPTIONS, AuditQuery, NO_QUERY, PERIOD_OPTIONS, RECORD_TYPE_OPTIONS, VerificationView, auditCsvUrl, auditParams, auditRows, personOptions,
@@ -49,7 +49,7 @@ const PAGE = 100;
 export class Audit {
   readonly help = HELP;
   private readonly api = inject(ApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   readonly session = inject(SessionService);
   private readonly context = inject(ProgramContext);
   readonly programId = input.required<string>();

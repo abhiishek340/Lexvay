@@ -18,7 +18,7 @@ import { legalFacts } from './rule-status-form';
 import { StatusMark } from '../../ui/status-mark';
 
 /** A finished operation, for the screen's live region and toast. */
-export interface Notice { summary: string; detail: string; severity?: 'success' | 'info' | 'warn' | 'error' }
+export interface Notice { summary: string; detail: string; severity?: 'success' | 'info' | 'error' }
 
 type DetailTab = 'requirements' | 'text' | 'compare';
 

@@ -2,8 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { phosphorCheck, phosphorX } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
+import { phosphorCheck } from '@ng-icons/phosphor-icons/regular';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -16,6 +15,7 @@ import { NewProgram } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { registerComponentTokens } from '../../theme/component-tokens';
+import { Toasts } from '../../ui/toast/toasts';
 import { CatalogStep } from './catalog-step';
 import { catalogSummary } from './catalog-model';
 import { CoursesStep } from './courses-step';
@@ -46,7 +46,7 @@ const HELP: readonly HelpTerm[] = [
 ];
 
 /** The icons the setup workspace and its steps show beyond SHELL_ICONS, provided by its route (setup.routes.ts). */
-export const PROGRAM_SETUP_ICONS = { phosphorCheck, phosphorX };
+export const PROGRAM_SETUP_ICONS = { phosphorCheck };
 
 /** The create form of the Details and States steps. */
 interface ProgramForm { name: string; licenseType: string; catalogYear: string; jurisdictions: string[] }
@@ -77,7 +77,7 @@ const STEP_LABEL: Record<SetupStep, string> = {
 export class SetupWorkspace {
   readonly help = HELP;
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   readonly context = inject(ProgramContext);
   readonly store = inject(SetupStore);
 

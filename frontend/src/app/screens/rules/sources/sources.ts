@@ -3,7 +3,6 @@ import { Component, DestroyRef, computed, effect, inject, input, signal, untrack
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretDown, phosphorCopy } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { Skeleton } from 'primeng/skeleton';
@@ -20,6 +19,7 @@ import { Help, HelpTerm } from '../../../ui/help';
 import { POLL_MS, Pending } from '../../../ui/pending';
 import { StateTab, StateTabs } from '../../../ui/state-tabs';
 import { StatusMark } from '../../../ui/status-mark';
+import { Toasts } from '../../../ui/toast/toasts';
 import { RulesViews } from '../rules-views';
 import { AddSourceDialog } from './add-source';
 import { GovernanceDialog } from './governance-dialog';
@@ -64,7 +64,7 @@ export class Sources {
   private readonly sourcesApi = inject(RuleSourcesApi);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   private readonly session = inject(SessionService);
   readonly context = inject(ProgramContext);
 

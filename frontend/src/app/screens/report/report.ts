@@ -1,7 +1,6 @@
 import { DOCUMENT, DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
@@ -19,6 +18,7 @@ import { SkeletonRows } from '../../ui/skeleton-rows';
 import { StateTab, StateTabs } from '../../ui/state-tabs';
 import { requirementStatus } from '../../ui/status';
 import { StatusMark } from '../../ui/status-mark';
+import { Toasts } from '../../ui/toast/toasts';
 import { ReportCheckDialog } from './report-check-dialog';
 import { downloadsNote } from './report-downloads';
 import { REPORT_TOKENS } from './report-theme';
@@ -55,7 +55,7 @@ export class Report {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   private readonly document = inject(DOCUMENT);
   readonly context = inject(ProgramContext);
   readonly programId = input.required<string>();

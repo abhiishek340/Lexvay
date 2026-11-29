@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, input, lin
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { phosphorArrowDown, phosphorArrowUp, phosphorTrash } from '@ng-icons/phosphor-icons/regular';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialog } from 'primeng/confirmdialog';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Listbox } from 'primeng/listbox';
@@ -16,6 +16,7 @@ import { ProgramContext } from '../../core/program-context';
 import { RuleVersionRow, anyExtracting, effectiveText } from '../../core/rules';
 import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
+import { Toasts } from '../../ui/toast/toasts';
 import { NewRuleVersionDialog } from './new-rule-version';
 import { Notice, RuleVersionDetail } from './rule-version-detail';
 import { RULES_TOKENS } from './rules-theme';
@@ -55,7 +56,7 @@ export class Rules {
   readonly help = HELP;
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   private readonly confirmation = inject(ConfirmationService);
   private readonly unsaved = inject(UnsavedChanges);
   readonly session = inject(SessionService);

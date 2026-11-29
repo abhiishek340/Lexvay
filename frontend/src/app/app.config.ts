@@ -3,7 +3,6 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { Router, provideRouter, withComponentInputBinding, withRouterConfig, withViewTransitions } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { accessInterceptor } from './core/access';
@@ -45,7 +44,6 @@ export const appConfig: ApplicationConfig = {
       ...(PRIMEUI_LICENSE ? { license: PRIMEUI_LICENSE } : {}),
     }),
     provideIcons(SHELL_ICONS),
-    MessageService,
     // The theme attribute must be on <html> before the first screen renders.
     provideAppInitializer(() => { inject(ThemeService); }),
   ],

@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
@@ -24,6 +23,7 @@ import { Help, HelpTerm } from '../../ui/help';
 import { Label } from '../../ui/label';
 import { Seal } from '../../ui/seal';
 import { SkeletonRows } from '../../ui/skeleton-rows';
+import { Toasts } from '../../ui/toast/toasts';
 import { REGISTER_TOKENS } from './register-theme';
 import { DISCLOSURE_NOTE, disclosureSections } from './register-view';
 
@@ -55,7 +55,7 @@ const HELP: readonly HelpTerm[] = [
 export class Register {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   private readonly context = inject(ProgramContext);
   readonly session = inject(SessionService);
 

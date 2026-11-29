@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretRight } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { SelectButton } from 'primeng/selectbutton';
@@ -16,6 +15,7 @@ import { EvidenceRequest, EvidenceResponse } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { registerComponentTokens } from '../../theme/component-tokens';
+import { Toasts } from '../../ui/toast/toasts';
 import { EvidenceDrawer } from './evidence-drawer';
 import { REQUESTS_TOKENS } from './requests-theme';
 import { Status, StatusMark } from '../../ui/status-mark';
@@ -60,7 +60,7 @@ export const BLOCKED_TEXT: Record<BlockedReason, { short: string; why: string }>
 })
 export class Requests {
   readonly help = HELP;
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   readonly context = inject(ProgramContext);
 
   readonly programId = input.required<string>();
