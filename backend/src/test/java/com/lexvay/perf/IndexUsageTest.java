@@ -12,6 +12,7 @@ import com.lexvay.catalog.ProposalRepository;
 import com.lexvay.auth.Role;
 import com.lexvay.coverage.CoverageRepository;
 import com.lexvay.pathway.PathwayRepository;
+import com.lexvay.program.Withdrawal;
 import com.lexvay.llm.LlmClient;
 import com.lexvay.report.ReportRepository;
 import com.lexvay.rule.source.RuleSourceRepository;
@@ -44,7 +45,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Proves with {@code EXPLAIN}, as the application role under row-level security, that the planner chooses
- * each index added by V008, V013, V016, V018, V029, V031, V033 and V034 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
+ * each index added by V008, V013, V016, V018, V029, V033, V034 and V036 for the query it was added for, and ignores the candidates that were left out. The database holds 100 renamed copies of the seed
  * (about 100 tenants), so tables are large enough for the planner to prefer an index over a sequential scan.
  * Run through {@code make perf}.
  */
@@ -274,7 +275,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         Path out = Path.of("target", "perf", "index-usage.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, table);
-        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018, V029, V031, V033 and V034 the planner did not choose: drop them").isEmpty();
+        assertThat(keptButIgnored).as("indexes of V008, V013, V016, V018, V029, V033, V034 and V036 the planner did not choose: drop them").isEmpty();
         assertThat(rejectedButChosen).as("rejected candidates the planner now chooses: add them to V008").isEmpty();
         assertThat(lookupsOverBudget).as("job lookups touching more than " + JOB_LOOKUP_BUFFER_BUDGET
                 + " buffers: a lookup by one record must not walk the index of every tenant").isEmpty();
@@ -370,7 +371,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
         String ruleSource = one("SELECT id FROM rule_source LIMIT 1");
         String reportHash = one("SELECT content_sha256 FROM report WHERE content_sha256 IS NOT NULL LIMIT 1");
         String academicSource = one("SELECT id FROM academic_source LIMIT 1");
-        String withdrawnDocument = one("SELECT entity_id FROM academic_tombstone WHERE kind = 'DOCUMENT' LIMIT 1");
+        String withdrawnDocument = one("SELECT wr.entity_id FROM external_ref wr JOIN academic_tombstone wt ON " + Withdrawal.SAME_RECORD + " WHERE wr.kind = 'DOCUMENT' LIMIT 1");
         String exportedDocument = one("SELECT entity_id FROM external_ref WHERE kind = 'DOCUMENT' LIMIT 1");
         return List.of(
                 new Candidate("mapping_assessment_jurisdiction_idx", "mappings of one jurisdiction in an assessment (list, counts)",
@@ -417,9 +418,10 @@ class IndexUsageTest extends AbstractDatabaseTest {
                         RuleSourceRepository.ENQUEUE.formatted("rs.id = '" + ruleSource + "'").replace(":createdBy", "NULL")),
                 Candidate.eitherOf("job_claim_idx", "job_entity_idx", "is a sync of an academic source already queued (manual sync)",
                         AcademicSourceRepository.ENQUEUE.formatted("s.id = '" + academicSource + "'").replace(":createdBy", "NULL")),
-                new Candidate("academic_tombstone_entity_idx", "has an export withdrawn this document (program, course and document views, passage search; V031)",
-                        "SELECT t.export_id, t.created_at FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = '" + withdrawnDocument
-                                + "' ORDER BY t.created_at LIMIT 1"),
+                new Candidate("external_ref_entity_idx", "has an export withdrawn this document, whichever version the tombstone names (program, course and document views, passage search, re-run; AC-2d)",
+                        withdrawn(withdrawnDocument)),
+                new Candidate("academic_tombstone_source_id_kind_external_id_key", "the tombstone of the institution's record, by its source, kind and external id (AC-2d)",
+                        withdrawn(withdrawnDocument)),
                 new Candidate("external_ref_entity_idx", "which export created this document, with its source and sync (program, course and document views; V034)",
                         "SELECT r.source_id, s.label, y.export_id FROM external_ref r JOIN academic_source s ON s.id = r.source_id "
                                 + "LEFT JOIN academic_sync y ON y.id = r.academic_sync_id WHERE r.kind = 'DOCUMENT' AND r.entity_id = '"
@@ -431,6 +433,11 @@ class IndexUsageTest extends AbstractDatabaseTest {
                 new Candidate("requirement_ordinal_key", "requirements of a rule version (existing unique index, so V008 adds none)",
                         "SELECT id FROM requirement WHERE rule_version_id = '" + ruleVersion + "' ORDER BY ordinal"),
                 new Candidate(REPORT_CHECK_INDEX, "the report with the content of a checked file (V018)", reportCheck(reportHash)));
+    }
+
+    /** The question every read asks, "did an export withdraw this document?", as the application asks it ({@link Withdrawal#join}). */
+    private static String withdrawn(String documentId) {
+        return "SELECT w.export_id, w.created_at FROM document d " + Withdrawal.join("DOCUMENT", "d.id", "w") + " WHERE d.id = '" + documentId + "'";
     }
 
     /** The report check statement as the application runs it, for one content hash. */

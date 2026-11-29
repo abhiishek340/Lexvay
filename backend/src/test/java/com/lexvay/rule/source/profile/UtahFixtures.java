@@ -39,7 +39,12 @@ public final class UtahFixtures {
 
     /** The pages the monitor extracts from the fixture served as HTML. */
     public static List<ExtractedPage> pages(String name) {
-        return EXTRACTOR.extract(FileType.HTML, html(name).getBytes(StandardCharsets.UTF_8));
+        return pagesOf(html(name));
+    }
+
+    /** The pages the monitor extracts from {@code html}, a fixture changed by the test. */
+    public static List<ExtractedPage> pagesOf(String html) {
+        return EXTRACTOR.extract(FileType.HTML, html.getBytes(StandardCharsets.UTF_8));
     }
 
     /** What a profile makes of the fixture served at {@code url}, observed on {@code observedOn}. */

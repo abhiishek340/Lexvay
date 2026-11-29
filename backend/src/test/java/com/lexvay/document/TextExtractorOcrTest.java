@@ -10,6 +10,8 @@ import java.util.Optional;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** The per-page ingest rule of F11 with a fake engine: text layer first, OCR for the rest, never stored text from nowhere. */
 class TextExtractorOcrTest {
@@ -266,5 +268,24 @@ class TextExtractorOcrTest {
         extractor.extract(FileType.PDF, TestDocuments.blankPdf(1500, 1500));
         BufferedImage image = ocr.imagesSeen().get(0);
         assertThat((long) image.getWidth() * image.getHeight()).isLessThanOrEqualTo(TextExtractor.MAX_OCR_PIXELS);
+    }
+
+    /** SEC-4: the renderer allocates the declared size of an image before it reads a pixel, so a page that declares too much is not rendered. */
+    @ParameterizedTest(name = "an image in a form: {0}")
+    @ValueSource(booleans = {false, true})
+    void aScannedPageThatDeclaresAnImageBeyondTheLimitIsRefusedBeforeItIsRendered(boolean inForm) {
+        ocr.enable().page(SCANNED_TEXT, 90);
+
+        assertThatThrownBy(() -> extractor.extract(FileType.PDF, TestDocuments.scannedPdfDeclaring(12_000, 12_000, inForm)))
+                .isInstanceOf(ContentLimits.ContentLimitException.class).hasMessageContaining("Page 1").hasMessageContaining("12000 by 12000");
+        assertThat(ocr.imagesSeen()).isEmpty();
+    }
+
+    @Test
+    void aScannedPageWithAnImageUnderTheLimitIsStillRead() {
+        ocr.enable().page(SCANNED_TEXT, 90);
+
+        assertThat(extractor.extract(FileType.PDF, TestDocuments.scannedPdfDeclaring(1, 1, false))).hasSize(1);
+        assertThat(ocr.imagesSeen()).hasSize(1);
     }
 }

@@ -44,6 +44,7 @@ class DateHintsTest {
             "Effective 13/45/2099",
             "Effective 2/30/2099",
             "Effective someday 7/1/2099",
+            "10. This rule change MAY become effective on: 01/07/2100",
             "The rule is in effect 7/1/2099",
             "Last updated: 2099-01-01 08:00:00",
             "Page generated: 7/1/2099",
@@ -67,5 +68,26 @@ class DateHintsTest {
             assertThat(hint.quote()).isEqualTo("Effective   Date:\t7/1/2099");
             assertThat(stored.substring(hint.startOffset(), hint.endOffset())).isEqualTo(hint.quote());
         });
+    }
+
+    /** SEC-4: every hint costs a pass over the whole stored text, so a page cannot ask for thousands of them. */
+    @Test
+    void aPageOfThousandsOfDatedLinesYieldsAtMostFiftyHints() {
+        StringBuilder page = new StringBuilder();
+        for (int day = 1; day <= 28; day++) {
+            for (int month = 1; month <= 12; month++) {
+                page.append("Effective ").append(month).append('/').append(day).append("/2099\n");
+            }
+        }
+        String text = page.toString().repeat(5) + "Effective 1/1/2100\n";
+
+        assertThat(read(text)).hasSize(DateHints.MAX_HINTS);
+    }
+
+    @Test
+    void aLineThatRepeatsIsLookedUpOnce() {
+        String text = "Effective 7/1/2099\n".repeat(50_000);
+
+        assertThat(read(text)).hasSize(1);
     }
 }

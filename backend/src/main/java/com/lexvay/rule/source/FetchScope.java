@@ -1,6 +1,7 @@
 package com.lexvay.rule.source;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -32,9 +33,40 @@ public record FetchScope(List<String> allowedHosts, List<String> allowedPathPref
         }
     }
 
-    /** The path as the server will see it, with {@code ./} and {@code ../} resolved, so that a prefix cannot be walked out of. */
+    /**
+     * The path as the server will see it, with {@code ./} and {@code ../} resolved so that a prefix cannot be walked out
+     * of. The path is percent-decoded first, a backslash counts as a slash and a run of slashes is one: servers decode
+     * {@code %2e%2e} and {@code %2f} and merge slashes before they resolve dot segments (SEC-4), so {@code /rules/%2e%2e/admin}
+     * and {@code /rules//../admin} are {@code /admin}, and {@code //rules/a} is {@code /rules/a}.
+     */
     static String path(URI url) {
-        String path = url.normalize().getPath();
-        return path == null || path.isEmpty() ? "/" : path;
+        String decoded = url.getPath() == null ? "" : url.getPath().replace('\\', '/');
+        String[] segments = (decoded.startsWith("/") ? decoded : "/" + decoded).split("/", -1);
+        List<String> kept = new ArrayList<>();
+        for (int i = 1; i < segments.length; i++) {
+            boolean last = i == segments.length - 1;
+            switch (segments[i]) {
+                case "." -> {
+                    if (last) {
+                        kept.add("");
+                    }
+                }
+                case ".." -> {
+                    if (!kept.isEmpty()) {
+                        kept.removeLast();
+                    }
+                    if (last) {
+                        kept.add("");
+                    }
+                }
+                case "" -> {
+                    if (last) {
+                        kept.add("");
+                    }
+                }
+                default -> kept.add(segments[i]);
+            }
+        }
+        return "/" + String.join("/", kept);
     }
 }

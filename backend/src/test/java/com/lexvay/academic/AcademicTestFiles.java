@@ -35,6 +35,7 @@ public final class AcademicTestFiles {
     public static void register(DynamicPropertyRegistry registry) {
         registry.add("lexvay.academic.drop-root", DROP_ROOT::toString);
         registry.add("lexvay.academic.sftp-timeout", () -> "10s");
+        registry.add("lexvay.academic.max-export-bytes", () -> "1MB");
         registry.add(KEY_VARIABLE, KEY_FILE::toString);
     }
 

@@ -119,11 +119,13 @@ export interface DeterminationLists {
 }
 
 export interface ChangeEvent {
-  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
+  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY' | 'WITHDRAWAL'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
   jurisdiction: string | null; oldLabel: string | null; newLabel: string | null; newApproved: boolean;
   courseCode: string | null; oldCatalogYear: string | null; newCatalogYear: string | null; newVersionHasDocument: boolean;
   /** For a PATHWAY change: the program, the group's label, whether it was added, retired or replaced by a group with more courses (`addedCourses`: their codes). */
   programName: string | null; groupLabel: string | null; addedCourses: string | null; pathwayChange: 'ADDED' | 'RETIRED' | 'COURSE_ADDED' | null;
+  /** For a WITHDRAWAL: the program's name is `programName`, `exportId` the export that withdrew, `withdrawnRecords` the course codes and file names its signed determinations cited. */
+  exportId: string | null; withdrawnRecords: string | null;
   reopenedDeterminationIds: string[];
 }
 export interface ReportStatusView { id: string; determinationId: string; status: 'QUEUED' | 'READY' | 'FAILED'; }
