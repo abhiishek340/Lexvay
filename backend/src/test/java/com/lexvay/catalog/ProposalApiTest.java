@@ -77,7 +77,7 @@ class ProposalApiTest extends AbstractCatalogTest {
             int end = proposal.get("charEnd").asInt();
             assertThat(text.substring(start, end)).isEqualTo(proposal.get("quote").asString());
             assertThat(QuoteVerifier.find(text, proposal.get("quote").asString())).hasValueSatisfying(m -> assertThat(m.charStart()).isEqualTo(start));
-            assertThat(proposal.get("parserVersion").asString()).isEqualTo("modern-catalog-1");
+            assertThat(proposal.get("parserVersion").asString()).isEqualTo("modern-catalog-2");
             assertThat(proposal.get("decision").isNull()).isTrue();
             assertThat(proposal.get("applied")).isEmpty();
         }
@@ -86,7 +86,7 @@ class ProposalApiTest extends AbstractCatalogTest {
         assertThat(fx.pathway(t, programId).get("groups")).isEmpty();
         var entries = auditOf(documentId).stream().filter(e -> e.action().equals("ACADEMIC_FACTS_PROPOSED")).toList();
         assertThat(entries).hasSize(1);
-        assertThat(entries.get(0).detail()).containsEntry("proposed", 8).containsEntry("dropped", 0).containsEntry("parserVersion", "modern-catalog-1")
+        assertThat(entries.get(0).detail()).containsEntry("proposed", 8).containsEntry("dropped", 0).containsEntry("parserVersion", "modern-catalog-2")
                 .containsEntry("programId", programId.toString());
         assertThat(entries.get(0).userId()).isEqualTo(t.reviewer().id());
     }

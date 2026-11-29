@@ -738,11 +738,14 @@ What the reader proposes, and what accepting does:
 | Kind | Read from | Accepting |
 |---|---|---|
 | `REQUIRED_COURSE` | a row of code, title and credits under a heading that starts "Required" or "Core" | creates the course (required, in the "Required courses" group) with the credits stated |
-| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following" and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
+| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following", or a name with its hours ("Assessment and Measurement (6 Hours Required)"), and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
 | `PROGRAM_TOTAL_CREDITS`, `PRACTICUM_HOURS`, `INTERNSHIP_HOURS` | a sentence that states one number ("Total credits: 60", "Practicum: 100 hours", "a 600 clock hour internship") | records a program fact through the facts service, which verifies the quote again |
 | `COURSE_DESCRIPTION` | the paragraph under a course heading | nothing is created; the accepted description counts as evidence in the manifest |
 
-What it deliberately does not read: a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
+What it deliberately does not read: a list of courses that runs to the end of its page or that a line other than a heading
+interrupts (a title that wraps), because it would offer a part of the list as the list; hours that cover the practicum and the
+internship together ("800 hours Practicum & Internship"); a table of semesters ("Year 1 Fall") whose rows are not under a
+required or choose heading (AC-3b, D-726 to D-729); a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
 "(3)" or a cell of its own do), a row under no required or choose heading, a range of hours or of total credits, and "3 credit
 hours of practicum" (credits, not hours). A credits range on a course ("3-4") is kept as a range; accepting such a course
 creates it with its credits **not recorded**, because choosing a number would be arithmetic the product does not do. The catalog
@@ -762,9 +765,11 @@ courses with credits not recorded, and graduation groups without a recorded mini
 blocks. It is computed on every request, stored nowhere, and states no verdict about the program. A state with no approved rule in
 force is listed under `jurisdictionsWithoutRule`, and the manifest says nothing for it.
 
-Whether a real university's pages can be read this way is not known yet. Every test uses invented pages (each opens with
-"SYNTHETIC FIXTURE: not the text of any university catalog"); a live check is AC-3b and needs the founder's approval for live
-fetches.
+Whether a real university's pages can be read this way was measured once, on the University of Utah's public clinical mental
+health counseling pages (AC-3b, `docs/real-data/AC-3b-utah-catalog.md`): the reader proposes the program's total credits, the
+groups of courses with their hours and one course description, and cannot supply per-course credits, separate practicum and
+internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
+"SYNTHETIC FIXTURE: not the text of any university catalog").
 
 ## Health
 
