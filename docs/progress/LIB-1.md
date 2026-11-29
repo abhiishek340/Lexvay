@@ -66,14 +66,14 @@ with LIB-0's approach. Each differing file was cropped with the changed pixels m
   Sources and Academic sources tables, their add and governance dialogs, every Program setup step, the decision bar and
   the report's title row.
 - **124** differ. Their causes:
-  - **Content that changes on every run (98):** times in Audit trail, Changes, Register, Review's evidence and the
+  - **Content that changes on every run (94):** times in Audit trail, Changes, Register, Review's evidence and the
     sources' "last check"; signing times; the versions hash and SHA-256 values in the report and the report check; the
     one-time setup link.
   - **Timing (5):**
     - a toast caught or not (Review's gap note at 400 px);
     - the add-source dialog of `ux-2` caught before or after its license type and meta line loaded;
     - the command palette's list, a fraction of a pixel of scroll (LIB-0 saw the same).
-  - **Anti-aliasing (11):** a channel delta of 1 or 2 in at most 73 pixels: a textarea's resize corner, a hairline under
+  - **Anti-aliasing (13):** a channel delta of 1 or 2 in at most 73 pixels: a textarea's resize corner, a hairline under
     a dialog field.
   - **The signing radios (8):** the checked radio is now a native input whose 10 px dot is an inset shadow, where PrimeNG
     scaled a div. Same size, colours and position; 43 edge pixels of the ring anti-alias differently.
