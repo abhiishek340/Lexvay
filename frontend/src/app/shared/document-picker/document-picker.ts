@@ -1,10 +1,10 @@
 import { Component, computed, input, linkedSignal, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { ProgramDocument } from '../../core/models';
 import { NO_TEXT_YET, documentGroups, hasEarlierDocuments } from './document-groups';
+import { Message } from '../../ui/message';
 
 /**
  * Choosing one of a program's documents to quote from (F4's picker, shared with program facts): a grouped Select,
@@ -19,7 +19,7 @@ import { NO_TEXT_YET, documentGroups, hasEarlierDocuments } from './document-gro
   imports: [FormsModule, Message, Select, ToggleSwitch],
   template: `
     @if (error(); as e) {
-      <p-message severity="error" size="small">{{ e }}</p-message>
+      <lx-message severity="error" size="small">{{ e }}</lx-message>
     } @else {
       <p-select [options]="groups()" [group]="true" optionLabel="label" optionValue="id" optionDisabled="disabled" [ngModel]="documentId()"
                 (ngModelChange)="documentId.set($event)" [ariaLabelledBy]="labelledBy()" placeholder="Choose a document" appendTo="body"

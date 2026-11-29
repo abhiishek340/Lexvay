@@ -3,10 +3,8 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { FileUpload } from 'primeng/fileupload';
-import { Message } from 'primeng/message';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ProgramContext } from '../../core/program-context';
@@ -16,6 +14,7 @@ import { lexvayFileupload } from '../../theme/fileupload-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { Seal } from '../../ui/seal';
 import { CheckView, checkProblem, checkView, fileProblem } from './report-check';
+import { Message } from '../../ui/message';
 
 /** The icons of the dialog beyond the shell's, registered by the dialog so they load with its deferred chunk. */
 export const REPORT_CHECK_ICONS = { phosphorCopy };
@@ -32,7 +31,7 @@ const CHOOSE: Phase = { step: 'choose', error: null };
  */
 @Component({
   selector: 'lx-report-check-dialog',
-  imports: [RouterLink, NgIcon, ButtonDirective, ButtonLabel, Dialog, FileUpload, Message, Seal],
+  imports: [RouterLink, NgIcon, Dialog, FileUpload, Message, Seal],
   templateUrl: './report-check-dialog.html',
   styleUrl: './report-check-dialog.css',
   viewProviders: [provideIcons(REPORT_CHECK_ICONS)],

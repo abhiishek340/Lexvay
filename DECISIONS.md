@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d, V037 LAW-1/2, V038 PRIV-1 (V039 SEC-5 next); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1, V036 AC-2d, V037 LAW-1/2, V038 PRIV-1, V039 SEC-5 (V040 LAW-7, V041 SEC-11 next); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -7573,3 +7573,218 @@ itself still imports PrimeNG for its pre-existing controls, which LIB-1 onwards 
 Not done, by decision: the evidence package refuses nothing (PRIV-2a's 409 and its reopening of a determination), and a
 held document that a mapping already cites is not reopened. Because the screen runs before a document can be searched or
 cited, a document is never cited before it is held; the package's predicate is a guard for the day a hold arrives later.
+
+### LIB-1 — Static primitives (D-736 to D-739)
+
+Work item LIB-1 in `docs/ROADMAP.md`, the second step of D-732. Folded into `DECISIONS.md` by the orchestrator when the item
+merges. Frontend only. PrimeNG's Button, Message, Skeleton, InputText, Textarea, IconField, InputIcon and RadioButton are
+gone from every file; nothing on screen changes except where D-736 and D-738 say so.
+
+**D-736 — `lx-btn` is a set of classes on a native `<button>` or `<a>`, not a directive or a component.** The platform
+already gives a button everything PrimeNG's `pButton` added behaviour for: focus, Enter and Space, `type` and `form`, the
+`disabled` state. A link stays a link. `frontend/src/app/ui/button.css` draws the variants the preset drew:
+- `lx-btn`: the primary button, an ink fill with paper words (the preset's `primary`).
+- `lx-btn-outlined`: transparent, with a 1 px `line-strong` border. It is the preset's `outlined` and the most common
+  button in the app (Cancel, Check now, Download CSV).
+- `lx-btn-secondary`: the same border on `surface` (the preset's filled `secondary` and `danger`).
+- `lx-btn-text`: the ghost, words only, `sunken` under the pointer.
+- `lx-btn-link`: accent words, underlined under the pointer.
+- `lx-btn-danger`: `missing` words on a secondary, outlined or text button (destructive).
+- `lx-btn-lg`: 36 px, the single primary action of a screen.
+
+Other rules:
+- Hover and press darken only an enabled button. Disabled is 60 % opacity, as before.
+- Busy is `[disabled]` with `[attr.aria-busy]`. PrimeNG's `[loading]` made the directive inert without saying so, and
+  made the component draw a spinner. Nothing spins now: DESIGN.md allows no looping motion, and the three buttons that
+  spun (Sign in, Set password, Run assessment on the overview) only did so while their request was in flight.
+- Icons go only in a button without visible words, which carries an `aria-label` (DESIGN.md).
+- The words keep Inter's proportional figures (`font-variant-numeric: normal`), as PrimeNG's buttons and fields drew
+  them: the browser's form-control font reset them, while the body sets tabular figures. Inheriting the body's figures
+  moved glyphs by a fraction of a pixel in every button and field. Whether controls should use tabular figures is a
+  DESIGN.md question for a later item, not a side effect of this one.
+- There is no small class. The preset's `small` drew exactly the default (same font size and padding), so
+  `size="small"` maps to the plain class.
+
+**Rejected:**
+- An `lxBtn` attribute directive with inputs: JavaScript for what classes say, and nothing more to type-check.
+- An `lx-button` component: it adds a host element inside flex rows and breaks `form="…"` and native submission.
+- A small class identical to the default.
+
+**D-737 — `lx-message` is a component whose role follows its severity, and it draws words only.**
+`frontend/src/app/ui/message.ts`, used as `<lx-message severity="error" size="small">…</lx-message>`:
+- **Role.** `error` is `role="alert"`, announced at once. `warn` is `role="status"`, announced politely. The notices are
+  the sign-in notice, the "shown once" note under a setup link, the elective note in Review's evidence pane, a
+  mismatched figure in the facts step, and a stored quote that no longer matches its page. PrimeNG gave every message `role="alert"` with `aria-live="polite"`,
+  which contradict each other.
+- **Look.** No fill, box or icon, as DESIGN.md "States and feedback" asks ("Errors: inline next to what failed, `missing`
+  text, the server's message"). Error words are in `missing`; anything else is in `ink-2`.
+- **Size.** 13/20 by default; `size="small"` is 12/20 under the field it explains. These are the sizes the message tokens
+  gave.
+- **Variant.** There is no `variant` input. PrimeNG's `simple` and default variants drew the same once the Lexvay tokens
+  removed padding, fill and border.
+- **Attributes.** The host keeps whatever it is given: `id` for `aria-describedby`, `class`, and `data-testid="message"`.
+- **Motion.** It appears with the 180 ms fade and 4 px rise, not PrimeNG's 300 ms height animation. The animation fills
+  only backwards: a finished transform animation that still fills keeps the words and what follows them on a
+  compositing layer, which repaints their anti-aliasing.
+- **No status mark beside the words.** The work-item brief asked for "a mark plus a word". DESIGN.md's status marks are
+  for the state of a record (evidence found, a gap, blocked), and a message is a sentence about what just happened, and
+  its words are what carry it. A mark would also change about a hundred messages on screen in an item whose exit
+  criterion is that nothing looks different. If a mark is wanted, it is a DESIGN.md change first; this component can then
+  take it in one place.
+- The FileUpload that PrimeNG still draws (report check, Documents step) renders its own `p-message` for a refused file.
+  So `theme/message-tokens.ts` stays, registered only by those two chunks, until the FileUpload goes (LIB-6, LIB-12).
+
+**D-738 — Text fields, textareas, the icon field, radio buttons and skeleton bars are CSS on native elements.**
+`ui/input.css`, `ui/radio.css` and `ui/skeleton.css`:
+- **`lx-input`** goes on an `<input>` or a `<textarea>` and always fills its field (every use was `fluid`). It is 32 px,
+  on `surface`, with a 1 px `line-control` border, `ink-2` under the pointer and `accent` in focus. The 2 px accent
+  focus ring stays the one every element draws (`styles.css`), as it was over PrimeNG's field ring.
+- **Invalid** is `aria-invalid="true"`, which also draws the border in `missing`. PrimeNG's `[invalid]` only drew the
+  border and announced nothing. Every field already named its message with `aria-describedby`.
+- **Disabled** is `sunken` with `ink-2` words.
+- **Autosize.** The one autosizing textarea (a requirement's text while the list is edited) uses
+  `cdkTextareaAutosize`. The CDK sets the height of the content box, so that textarea is `content-box` and stretches
+  across its field.
+- **`lx-icon-field`** with `lx-input-icon` places a 16 px icon 12 px from the edge and keeps the text 40 px clear of it.
+  It is used by the People search and the two password fields of Setup.
+- **`lx-radio`** is a native `<input type="radio">`: 18 px with an `ink-2` ring. Checked, it is ink around a 10 px paper
+  dot, drawn as an inset shadow. It is invalid by `aria-invalid` and `sunken` when disabled. Arrow keys between the
+  outcomes and `<label for>` come from the platform.
+- **`lx-skeleton`** is a block in `sunken`, 4 px radius, `width: 100%` and `height: 1rem` unless a `style` gives the bar
+  its size, `aria-hidden`, inside the one `role="status"` that names what loads. PrimeNG's bar carried an infinitely
+  animated `::after` overlay. The overlay was invisible, since the shimmer colour was transparent, and the bar had no
+  `position: relative`, so it spread over its container. It is gone.
+- Three loading containers that used the class name `lx-skeleton` (Home, Requests, Coverage) are now `lx-loading`.
+
+**D-739 — The primitives sit in a cascade layer of their own, and the token sets nothing renders go.**
+- **Layer.** `styles.css` declares `@layer primeng, lexvay, primitives` and imports `ui/button.css`, `ui/input.css`,
+  `ui/radio.css` and `ui/skeleton.css` into `primitives`. A screen's own CSS is unlayered, so it still wins over a
+  primitive whatever its specificity, exactly as it won over PrimeNG. Selectors that named PrimeNG's classes now name
+  the primitives: the decision bar, the document viewer, the report's title row, the report check's copy button and the
+  sign-in column. `a:not(.p-button, .lx-btn)` keeps link colour off link buttons.
+- **Token sets.** No chunk renders these any more, so their PrimeNG token sets are no longer registered:
+  - Message, except where FileUpload draws one;
+  - Skeleton, Textarea and RadioButton everywhere;
+  - InputText and IconField where nothing draws them (People, Academic sources). Select filters, passwords and number
+    and date fields still need InputText, so it stays elsewhere.
+
+  `theme/skeleton-tokens.ts`, `screens/changes/changes-theme.ts` and `screens/overview/overview-theme.ts` are deleted.
+  `styles.css` drops `.p-button-lg`, `a.p-button` and `textarea.p-inputtext`. The `.p-button` refinements stay for the
+  buttons PrimeNG draws inside its own dialogs, confirmations and file uploads (LIB-2, LIB-6).
+- **Tests.**
+  - `ui/primitives.spec.ts` checks each piece's markup on a real form (focus and the tab order, submission, ngModel both
+    ways, `aria-invalid` and `aria-describedby`, disabled and busy, the radio group and its labels) and its stylesheet's
+    states against DESIGN.md.
+  - `ui/message.spec.ts` checks the role by severity and the attributes the host keeps.
+  - `source-scan.spec.ts` fails on any import of the replaced modules or any `pButton`, `pInputText`, `pTextarea` or
+    `<p-message>` left in `src`, theme included.
+  - The end-to-end suite runs every screen under axe.
+
+**Rejected:**
+- Unlayered primitives: `.lx-btn:not(:disabled):is(:hover, :active)` would outrank a screen's single-class rules.
+- Leaving the dead registrations to LIB-12: they keep the component CSS variables alive, and with them a reason to
+  think the components are still used.
+
+### SEC-5 — Database privilege separation (D-792 to D-799)
+
+Work item SEC-5 in `docs/PANEL-2026-11-28.md` (P0, from the advisory panel's security review). Folded into `DECISIONS.md` by the
+orchestrator when the item merges. Migration V039 (the number is taken last, before the push).
+
+The finding: Flyway ran at start-up, so every service task held the schema owner's password, which can switch off row-level
+security and triggers; the service's role could UPDATE and DELETE rows of the append-only tables and relied on a trigger to
+refuse; and three session settings (`lexvay.auth_lookup`, `lexvay.worker`, `lexvay.spend_gate`) opened cross-tenant reads
+to any statement of the service's role that set them. Rules 5, 7 and 9 then held only while the service was not compromised.
+
+**D-792 — Migrations run in a step of their own; the service only validates.** `java -jar app.jar migrate`
+(`DatabaseMigration`, called by `LexvayApplication.main` before Spring starts) applies the pending migrations with Flyway as the
+schema owner, prints the count and exits; a failure is a non-zero exit. It reads `LEXVAY_DB_URL`, `LEXVAY_DB_OWNER_USER`,
+`LEXVAY_DB_OWNER_PASSWORD` and `LEXVAY_DB_APP_USER` (the development defaults of `docker-compose.yml` when unset; a deployment
+sets all four). The service's `spring.flyway` has no owner credentials any more: a `FlywayMigrationStrategy`
+(`FlywayValidationOnly`) makes Spring Boot call `validate()` instead of `migrate()`, with the application role's own
+connection, so the service refuses to start when a migration of its jar is not applied or has changed. The configuration
+ignores the pattern `*:future`: a database ahead of the jar (a rolling deployment, a rollback to the previous image after the
+step ran) starts. The application role has SELECT on `flyway_schema_history` and nothing else (D-793). Where the step runs:
+`make db-migrate` (which `make dev`, `make dev-backend` and `make seed` run first), `stack_migrate_database` in
+`scripts/lib/stack.sh` (`make e2e`, `make eval`), a `migrate` service of docker compose's `app` profile that `app` waits for
+(and `scripts/smoke.sh` runs), the `migrate` ECS task definition (D-796), and `AbstractDatabaseTest`, which migrates the
+Testcontainers database once as the owner right after it starts, exactly as a deployment does. The Dockerfile's entry point
+passes its arguments on (`"$@"`), so the same image runs the step. The migrations that grant or revoke privileges receive the
+application role's name as the Flyway placeholder `app_role` (it is `LEXVAY_DB_APP_USER`), so the role name stays
+configurable.
+
+**D-793 — The service's role cannot change what the triggers keep append-only; the list is read from the catalogue.**
+`seal_append_only_tables(app_role)` (V039) reads every row trigger of `forbid_change()` and `restrict_update_to_columns()` in
+`public` from `pg_trigger`: for a table with `forbid_change` on UPDATE it revokes UPDATE (table and every column), on DELETE it
+revokes DELETE; for a table with `restrict_update_to_columns` it revokes UPDATE and grants UPDATE on exactly the columns named
+in the trigger's arguments; it revokes TRUNCATE on all of them (never granted, now stated). The function is run in V039 and is
+the call every later migration that adds an immutable table must make (`SELECT seal_append_only_tables('${app_role}')`; it is
+idempotent). Nobody lists tables by hand, so one added later is caught: `Rule5_AppendOnlyPrivilegesTest` rediscovers the tables
+from the catalogue and checks `has_table_privilege` and `has_column_privilege` for each (UPDATE and DELETE false, TRUNCATE false,
+and the allowed columns exactly those of the trigger), and fails for a table whose migration forgot the call. The application
+role also loses INSERT, UPDATE and DELETE on `flyway_schema_history` (default privileges had given it all four). Not covered, by
+the spec's own definition: `rule_version` (its trigger, `rule_version_approval_only`, allows one change once) and `requirement`
+(editable until approval) are conditional rather than append-only, and the privileges stay. The tests that prove a trigger
+refuses an UPDATE or DELETE now run as the owner (`DatabaseAccess.owner()`), so the trigger layer is still tested on its own,
+and the privilege layer has its own test.
+
+**D-794 — Sign-in lookups are SECURITY DEFINER functions, not a session flag.** `auth_find_login(email)` returns the one active
+account with that email and the seven columns sign-in needs (the password hash among them, as before, for that one account);
+`auth_find_setup_code(token_hash)` returns the one open code with its user's email. Both are owned by `lexvay_definer`, a
+NOLOGIN role created by `db/initdb/01-roles.sh` (the owner role cannot create roles; it is a member, so migrations can hand
+functions over, and holds CREATE on the schema only while they are handed over), run with `SET search_path = pg_catalog, pg_temp`
+and fully schema-qualified tables, with EXECUTE for the application role only. The definer role reads through one policy per
+table, `FOR SELECT TO lexvay_definer USING (true)`, and a SELECT grant on exactly the tables its functions read. The policies
+named `auth_lookup` on `app_user` and `user_setup_token` are dropped, so `set_config('lexvay.auth_lookup', 'on')` opens
+nothing. `AppUserRepository.findForLogin` and `SetupTokenRepository.findOpen` call the functions and need no transaction.
+
+**D-795 — Every flag door is a function: the job worker, the schedulers, the sealer, the spend gate and the host table.** The
+brief named sign-in, the two schedulers' due reads and job enqueue; the same flag guarded more doors, and leaving any one of
+them would have left `set_config('lexvay.worker', 'on')` open, so all were replaced and every flag policy is dropped:
+`worker_claim_job()` (the claim, `SETOF job`, `RETURNING *`, so it follows the table), `worker_queued_job_count()`,
+`worker_enqueue_due_rule_sources()` and `worker_enqueue_due_academic_sources()` (the schedulers' INSERT ... SELECT with the due
+predicate, returning how many jobs were queued), `audit_tenants_with_queue()` (tenant ids only), `spend_gate_metered_usage(model)`
+(totals by model, never the stored input or output; this was the `lexvay.spend_gate` flag of V022, which exposed every tenant's
+`llm_call` rows alike), and four functions for the host table (`source_host_reserve`, `source_host_hold`,
+`source_host_fresh_robots`, `source_host_save_robots`). The host table is global, has no `tenant_id` and the application role now
+has no privilege on it at all; its row lock is held for the function's transaction as before. The statements moved from Java
+into the functions; the tenant-scoped paths (a person asking for one check or sync) keep `ENQUEUE` in Java, and the `DUE`
+constants, which nothing read any more, are gone. `IndexUsageTest` explains each scheduler function's own statement (read from
+`pg_proc.prosrc`) as `lexvay_definer`, so the plan check stays tied to the SQL that runs. `Rule7_SessionFlagsOpenNothingTest`
+proves, as the application role with each flag set: no password hash of any tenant is readable, no job, source, queue entry or
+model call of another tenant is visible or changeable, no policy reads a session setting directly any more, and every
+SECURITY DEFINER function of `public` is owned by `lexvay_definer`, which cannot log in, with its `search_path` pinned.
+
+**D-796 — Infrastructure: a migration task, a secret per role, and a key the service cannot use.** `infra/` (validated and
+tested offline, never applied): `aws_ecs_task_definition.migrate` runs the backend image with `command = ["migrate"]` under its own
+execution role (`migrate_execution`, which reads `database_owner` and decrypts under the admin key) and a task role with no policy;
+the service's task definition drops `LEXVAY_DB_OWNER_USER` and `LEXVAY_DB_OWNER_PASSWORD`. The one `database` secret splits into
+`database` (the application role's password, under the data key, as before) and `database_owner` (under the new
+`aws_kms_key.admin`, which also encrypts the RDS-managed administrator secret). The admin key's policy delegates to IAM like the
+data key's and then denies `kms:Decrypt`, `Encrypt`, `ReEncrypt*`, `GenerateDataKey*` and `CreateGrant` to the service's execution
+and task roles, which no policy can grant back; no policy of theirs names the key either. `stack.tftest.hcl` has three new runs:
+the service container carries no owner variable or secret and its execution role cannot read the owner's secret or the admin key;
+the migration task exists, runs the same image with `migrate`, receives only the owner's password from the owner's secret, and has
+its own execution role; the owner and administrator secrets are under the admin key, the application secret under the data key, and
+the key policy denies the service's roles. Outputs add `database_owner_secret_arn` and `migrate_task_definition_arn`. For an
+existing deployment applying this moves the administrator secret to another key and creates the owner secret anew: a person
+plans it, creates `lexvay_definer`, runs the migration task, then deploys the image (`docs/OPERATIONS.md`, "Database roles and
+migrations").
+
+**D-797 — Tests.** `AbstractDatabaseTest` migrates once as the owner; `DatabaseAccess` gives the tests that need it the owner
+(every privilege, so only a trigger refuses) and the definer (what the functions may do; to arrange queue rows and read the host
+table); the application contexts validate only. New: `Rule5_AppendOnlyPrivilegesTest`, `Rule7_SessionFlagsOpenNothingTest`,
+`MigrationValidationTest` (a scratch database: accepted when ahead of the jar, refused when a migration is missing, history
+unwritable by the service). Rewritten for the new model: `Rule7_UserSetupTokenIsolationTest`, `Rule7_AuditSealIsolationTest`,
+`Rule7_SourceHostFetchIsolationTest`, the host and robots tests, and the Rule 5 and Rule 6 trigger tests (now as the owner).
+
+**D-798 — What this does not close, said plainly.** Row-level security keys on `lexvay.tenant_id`, a session setting the service
+itself sets on every connection (`TenantAwareDataSource`), so a compromised service can still set it to any tenant and read or
+write as that tenant within its table privileges. Closing that needs per-tenant credentials or a signed claim the database
+verifies, which is an architecture change for the orchestrator, not part of this item. The functions return a password hash to the
+service for the one account asked for, as sign-in needs it. The application role can still INSERT (an append) into the append-only
+tables of its own tenant, and the owner role, which only the migration step holds, can still do everything.
+
+**D-799 — Rolling it out.** A database that exists already needs `lexvay_definer` before V039 can run (the migration stops with a
+message that names the role and where the script is); `docs/OPERATIONS.md` gives the three statements. A development volume can
+be recreated. The ECS service is deployed after the migration task has exited 0, and a migration must work for the previous
+version while old and new tasks overlap. The V039 number comes after the migrations in flight (LAW-1/2's V037, PRIV-1's V038); it runs after PRIV-1's new append-only tables exist, so `seal_append_only_tables` covers `document_privacy_event`, `tenant_privacy_setting` and `document_attestation` by reading their triggers, and `Rule5_AppendOnlyPrivilegesTest` checks them.

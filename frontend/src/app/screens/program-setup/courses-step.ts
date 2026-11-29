@@ -1,11 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Course } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -13,6 +9,7 @@ import { currentVersion, groupRule, minimumCreditsLabel } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
 import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
+import { Message } from '../../ui/message';
 
 interface CourseRow { course: Course; catalogYear: string; required: boolean; versions: number }
 interface CourseForm { code: string; title: string; required: boolean }
@@ -24,7 +21,7 @@ interface VersionForm { catalogYear: string; required: boolean }
  */
 @Component({
   selector: 'lx-setup-courses',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Skeleton, ToggleSwitch, Withdrawn],
+  imports: [FormsModule, Dialog, Message, ToggleSwitch, Withdrawn],
   templateUrl: './courses-step.html',
   styleUrl: './steps.css',
 })

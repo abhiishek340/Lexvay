@@ -1,7 +1,4 @@
 import { Component, computed, input } from '@angular/core';
-import { Skeleton } from 'primeng/skeleton';
-import { registerComponentTokens } from '../theme/component-tokens';
-import { lexvaySkeleton } from '../theme/skeleton-tokens';
 
 /**
  * A list or table while it loads (DESIGN.md "States and feedback", D-496): rows the height of the real rows (40 px by
@@ -11,9 +8,8 @@ import { lexvaySkeleton } from '../theme/skeleton-tokens';
  */
 @Component({
   selector: 'lx-skeleton-rows',
-  imports: [Skeleton],
   template: `
-    @for (row of list(); track row) { <p-skeleton aria-hidden="true" [height]="height() + 'px'" /> }
+    @for (row of list(); track row) { <span class="lx-skeleton" aria-hidden="true" [style.height]="height() + 'px'"></span> }
   `,
   host: { 'role': 'status', 'aria-busy': 'true', '[attr.aria-label]': 'label()' },
   styles: `:host { display: flex; flex-direction: column; gap: 1px; }`,
@@ -26,8 +22,4 @@ export class SkeletonRows {
   readonly height = input(40);
 
   readonly list = computed(() => Array.from({ length: this.rows() }, (_, i) => i));
-
-  constructor() {
-    registerComponentTokens({ skeleton: lexvaySkeleton });
-  }
 }

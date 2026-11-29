@@ -6,8 +6,8 @@
     </div>
     <div class="lx-title-actions">
       @if (session.canEnterRules()) {
-        <button pButton type="button" size="large" #newButton (click)="newOpen.set(true)">
-          <span pButtonLabel>New rule version</span>
+        <button class="lx-btn lx-btn-lg" type="button" #newButton (click)="newOpen.set(true)">
+          New rule version
         </button>
       }
       <lx-help [terms]="help" />
@@ -16,8 +16,8 @@
   <lx-rules-views [programId]="programId()" current="versions" />
   <!-- What just happened, for assistive technology: the toast says it on screen. -->
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
-  @if (context.error(); as e) { <p-message severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
 
   @if (context.ready()) {
     <div class="lx-rules-columns">
@@ -56,8 +56,8 @@
     </div>
   } @else if (!context.error()) {
     <div class="lx-rules-columns" role="status" aria-busy="true" aria-label="Loading rule versions">
-      <div class="lx-versions lx-skeleton-list">@for (i of [1, 2, 3, 4, 5]; track i) { <p-skeleton aria-hidden="true" height="3.5rem" /> }</div>
-      <div class="lx-version-pane lx-skeleton-list"><p-skeleton aria-hidden="true" width="24rem" height="2rem" /><p-skeleton aria-hidden="true" height="20rem" /></div>
+      <div class="lx-versions lx-skeleton-list">@for (i of [1, 2, 3, 4, 5]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3.5rem"></span> }</div>
+      <div class="lx-version-pane lx-skeleton-list"><span class="lx-skeleton" aria-hidden="true" style="width: 24rem; height: 2rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 20rem"></span></div>
     </div>
   }
 </div>

@@ -51,7 +51,7 @@ lx-skeleton-rows { margin-top: var(--lx-space-3); }
 @media (max-width: 640px) {
   /* The actions take the row under the title and share each line they wrap onto, so every line ends flush right. */
   .lx-title-actions { flex: 1 1 100%; }
-  .lx-title-actions > .p-button { flex: 1 1 auto; }
+  .lx-title-actions > .lx-btn { flex: 1 1 auto; }
   .lx-sheet { padding: var(--lx-space-5) 20px var(--lx-space-6); }
   .lx-sheet-head { flex-direction: column-reverse; gap: var(--lx-space-4); }
   .lx-signature { grid-template-columns: minmax(0, 1fr); }

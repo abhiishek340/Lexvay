@@ -18,8 +18,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Product rule 7 for the one table that is not tenant data (RG-2, D-570): what each host has been asked and told is
- * shared by every tenant and instance, so it has no tenant_id, and no session can read or write it unless it holds the
- * transaction-local worker flag that only {@link SourceHostRepository} sets.
+ * shared by every tenant and instance, so it has no tenant_id, and the service's role holds no privilege on it: the
+ * four SECURITY DEFINER functions {@link SourceHostRepository} calls are the only way in (SEC-5).
  */
 class Rule7_SourceHostFetchIsolationTest extends AbstractDatabaseTest {
 
@@ -52,35 +52,35 @@ class Rule7_SourceHostFetchIsolationTest extends AbstractDatabaseTest {
         assertThat(row).containsEntry("enabled", true).containsEntry("forced", true).containsEntry("policies", 1L).containsEntry("has_tenant", false);
     }
 
+    private void assertNoDirectAccess() {
+        assertThatThrownBy(this::visibleRows).isInstanceOf(DataAccessException.class).rootCause().hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.sql("INSERT INTO source_host_fetch (host) VALUES ('tenant.example.test')").update())
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = now() WHERE host = :host").param("host", HOST).update())
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM source_host_fetch WHERE host = :host").param("host", HOST).update())
+                .isInstanceOf(DataAccessException.class);
+    }
+
     @Test
-    void aTenantSeesNoHostRowsAndCannotWriteThem() {
-        TenantContext.runAs(tenant, () -> {
-            assertThat(visibleRows()).isZero();
-            assertThatThrownBy(() -> jdbc.sql("INSERT INTO source_host_fetch (host) VALUES ('tenant.example.test')").update())
-                    .isInstanceOf(DataAccessException.class);
-            assertThat(jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = now() WHERE host = :host").param("host", HOST).update()).isZero();
-            assertThat(jdbc.sql("DELETE FROM source_host_fetch WHERE host = :host").param("host", HOST).update()).isZero();
-        });
+    void aTenantSessionHasNoPrivilegeOnTheTable() {
+        TenantContext.runAs(tenant, this::assertNoDirectAccess);
     }
 
     @Test
     void noTenantFailsClosedToo() {
         TenantContext.runWithoutTenant(() -> {
-            assertThat(visibleRows()).isZero();
-            assertThatThrownBy(() -> jdbc.sql("INSERT INTO source_host_fetch (host) VALUES ('nobody.example.test')").update())
-                    .isInstanceOf(DataAccessException.class);
+            assertNoDirectAccess();
             return null;
         });
     }
 
     @Test
-    void theWorkerFlagOpensItAndTheRepositoryIsWhatSetsIt() {
-        long withTheFlag = transaction.execute(status -> {
+    void theSessionFlagOfEarlierVersionsOpensNothingAndTheFunctionsAreTheWayIn() {
+        transaction.executeWithoutResult(status -> {
             jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            return visibleRows();
+            assertThatThrownBy(this::visibleRows).isInstanceOf(DataAccessException.class);
         });
-        assertThat(withTheFlag).isEqualTo(1);
-        assertThat(visibleRows()).as("the flag ended with the transaction").isZero();
         assertThat(hosts.freshRobots(HOST, Duration.ofHours(1))).isPresent();
         assertThat(hosts.freshRobots("unknown.example.test", Duration.ofHours(1))).isEmpty();
     }

@@ -1,9 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { Popover } from 'primeng/popover';
-import { Skeleton } from 'primeng/skeleton';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { Tooltip } from 'primeng/tooltip';
 import { firstValueFrom } from 'rxjs';
@@ -17,6 +14,7 @@ import { MarkShapeIcon } from '../../ui/mark-shape';
 import { StateTab, StateTabs } from '../../ui/state-tabs';
 import { COVERAGE_TOKENS } from './coverage-theme';
 import { Cell, FLAGS, FLAG_ORDER, Flag, MoveKey, Position, Row, coverageView, firstCell, flagCounts, matchesFlag, move, unflaggedShare } from './coverage-view';
+import { Message } from '../../ui/message';
 
 const HELP: readonly HelpTerm[] = [
   { term: 'Filled circle', definition: "A quote the system verified in the course's documents." },
@@ -43,7 +41,7 @@ const REVEAL_MARGIN = 8;
  */
 @Component({
   selector: 'lx-coverage',
-  imports: [RouterLink, ButtonDirective, ButtonLabel, Message, Popover, Skeleton, Tab, TabList, TabPanel, TabPanels, Tabs, Tooltip, Help, MarkShapeIcon, StateTabs],
+  imports: [RouterLink, Message, Popover, Tab, TabList, TabPanel, TabPanels, Tabs, Tooltip, Help, MarkShapeIcon, StateTabs],
   templateUrl: './coverage.html',
   styleUrl: './coverage.css',
 })

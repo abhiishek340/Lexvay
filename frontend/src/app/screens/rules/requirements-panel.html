@@ -2,31 +2,31 @@
   @if (canChange() || canApprove()) {
     <div class="lx-toolbar">
       @if (editing()) {
-        <button pButton type="submit" form="requirement-list-form" [disabled]="busy() || !editor.dirty()" [loading]="busy()">
-          <span pButtonLabel>Save list</span>
+        <button class="lx-btn" type="submit" form="requirement-list-form" [disabled]="busy() || !editor.dirty()" [attr.aria-busy]="busy()">
+          Save list
         </button>
-        <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="busy()" (click)="discard()">
-          <span pButtonLabel>Discard</span>
+        <button class="lx-btn lx-btn-outlined" type="button" [disabled]="busy()" (click)="discard()">
+          Discard
         </button>
-        <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="busy()" (click)="addRow()">
-          <span pButtonLabel>Add requirement</span>
+        <button class="lx-btn lx-btn-outlined" type="button" [disabled]="busy()" (click)="addRow()">
+          Add requirement
         </button>
         <span class="lx-edit-state" [class.lx-edit-dirty]="editor.dirty()">{{ editor.dirty() ? 'Unsaved changes' : 'No changes yet' }}</span>
       } @else {
         @if (canApprove()) {
-          <button pButton type="button" #approveButton (click)="openApprove()">
-            <span pButtonLabel>Approve requirements</span>
+          <button class="lx-btn" type="button" #approveButton (click)="openApprove()">
+            Approve requirements
           </button>
         }
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="startEditing()">
-          <span pButtonLabel>Edit list</span>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="startEditing()">
+          Edit list
         </button>
       }
     </div>
   }
 
-  @if (error(); as e) { <p-message severity="error" data-testid="requirements-error">{{ e }}</p-message> }
-  @for (problem of editor.problems().general; track $index) { <p-message severity="error">{{ problem }}</p-message> }
+  @if (error(); as e) { <lx-message severity="error" data-testid="requirements-error">{{ e }}</lx-message> }
+  @for (problem of editor.problems().general; track $index) { <lx-message severity="error">{{ problem }}</lx-message> }
 
   @if (requirements(); as list) {
     @if (editing()) {
@@ -43,15 +43,15 @@
                 <div class="lx-fields">
                   <div class="lx-f lx-f-ref">
                     <label class="lx-f-label" [for]="controlId(row, 'ref')">Ref</label>
-                    <input pInputText [id]="controlId(row, 'ref')" class="lx-ref-input" [ngModel]="row.ref" [ngModelOptions]="{ standalone: true }"
+                    <input [id]="controlId(row, 'ref')" class="lx-input lx-ref-input" [ngModel]="row.ref" [ngModelOptions]="{ standalone: true }"
                            (ngModelChange)="editor.update(row.key, { ref: $event })" [attr.aria-label]="cellLabel(row, 'ref')"
-                           [attr.aria-describedby]="described" [invalid]="!!problems" [fluid]="true" />
+                           [attr.aria-describedby]="described" [attr.aria-invalid]="!!problems || null" />
                   </div>
                   <div class="lx-f lx-f-title">
                     <label class="lx-f-label" [for]="controlId(row, 'title')">Title</label>
-                    <input pInputText [id]="controlId(row, 'title')" [ngModel]="row.title" [ngModelOptions]="{ standalone: true }"
+                    <input class="lx-input" [id]="controlId(row, 'title')" [ngModel]="row.title" [ngModelOptions]="{ standalone: true }"
                            (ngModelChange)="editor.update(row.key, { title: $event })" [attr.aria-label]="cellLabel(row, 'title')"
-                           [attr.aria-describedby]="described" [fluid]="true" />
+                           [attr.aria-describedby]="described" />
                   </div>
                   <div class="lx-f lx-f-type">
                     <span class="lx-f-label" aria-hidden="true">Type</span>
@@ -76,15 +76,15 @@
                     </div>
                   }
                   <div class="lx-f lx-f-actions">
-                    <button pButton type="button" [text]="true" severity="secondary" size="small" [disabled]="i === 0" (click)="editor.move(row.key, -1)"
+                    <button class="lx-btn lx-btn-text" type="button" [disabled]="i === 0" (click)="editor.move(row.key, -1)"
                             [attr.aria-label]="'Move ' + rowLabels().get(row.key) + ' up'">
                       <ng-icon name="phosphorArrowUp" size="16" aria-hidden="true" />
                     </button>
-                    <button pButton type="button" [text]="true" severity="secondary" size="small" [disabled]="i === editor.rows().length - 1"
+                    <button class="lx-btn lx-btn-text" type="button" [disabled]="i === editor.rows().length - 1"
                             (click)="editor.move(row.key, 1)" [attr.aria-label]="'Move ' + rowLabels().get(row.key) + ' down'">
                       <ng-icon name="phosphorArrowDown" size="16" aria-hidden="true" />
                     </button>
-                    <button pButton type="button" [text]="true" severity="danger" size="small" (click)="editor.remove(row.key)"
+                    <button class="lx-btn lx-btn-text lx-btn-danger" type="button" (click)="editor.remove(row.key)"
                             [attr.aria-label]="'Delete ' + rowLabels().get(row.key)">
                       <ng-icon name="phosphorTrash" size="16" aria-hidden="true" />
                     </button>
@@ -97,9 +97,9 @@
                 <div class="lx-line-two-fields">
                   <div class="lx-f lx-f-text">
                     <label class="lx-f-label" [for]="controlId(row, 'text')">Text</label>
-                    <textarea pTextarea [id]="controlId(row, 'text')" class="lx-doc-input" rows="2" [autoResize]="true" [ngModel]="row.text"
+                    <textarea [id]="controlId(row, 'text')" class="lx-input lx-doc-input" rows="2" cdkTextareaAutosize [ngModel]="row.text"
                               [ngModelOptions]="{ standalone: true }" (ngModelChange)="editor.update(row.key, { text: $event })"
-                              [attr.aria-label]="cellLabel(row, 'text')" [attr.aria-describedby]="described" [fluid]="true"></textarea>
+                              [attr.aria-label]="cellLabel(row, 'text')" [attr.aria-describedby]="described"></textarea>
                   </div>
                   <div class="lx-f lx-f-terms">
                     <span class="lx-f-label" aria-hidden="true">Search terms <span class="lx-term-count">{{ row.searchTerms.length }} of {{ maxTerms }}</span></span>
@@ -179,7 +179,7 @@
     }
   } @else if (!error()) {
     <div class="lx-table-skeleton" role="status" aria-busy="true" aria-label="Loading requirements">
-      @for (i of [1, 2, 3, 4]; track i) { <p-skeleton aria-hidden="true" height="3.25rem" /> }
+      @for (i of [1, 2, 3, 4]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3.25rem"></span> }
     </div>
   }
 </div>
@@ -195,9 +195,9 @@
     </p>
   </div>
   <ng-template #footer>
-    <button pButton type="button" severity="secondary" [outlined]="true" (click)="approveOpen.set(false)"><span pButtonLabel>Cancel</span></button>
-    <button pButton type="button" [disabled]="busy()" [loading]="busy()" (click)="approve()">
-      <span pButtonLabel>Approve</span>
+    <button class="lx-btn lx-btn-outlined" type="button" (click)="approveOpen.set(false)">Cancel</button>
+    <button class="lx-btn" type="button" [disabled]="busy()" [attr.aria-busy]="busy()" (click)="approve()">
+      Approve
     </button>
   </ng-template>
 </p-dialog>

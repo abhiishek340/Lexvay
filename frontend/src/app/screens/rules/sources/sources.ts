@@ -4,9 +4,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretDown, phosphorCopy } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/api.service';
@@ -28,6 +25,7 @@ import {
   ACCESS_LABEL, AUTHORITY_LABEL, OutcomeWords, SourceGroup, checkOffered, checkRecorded, groupSources, healthView, hostOf,
   intervalLabel, lastCheckText, nextCheckText, outcomeSentence, outcomeWords, pendingCheck, settleChecks, sourceActions, sourceStates,
 } from './source-view';
+import { Message } from '../../../ui/message';
 
 /** The icons the Sources view shows beyond SHELL_ICONS, provided by its route (sources.routes.ts). */
 export const SOURCES_ICONS = { phosphorCaretDown, phosphorCopy };
@@ -54,7 +52,7 @@ type History = { readonly checks: readonly RuleSourceCheck[] } | { readonly erro
  */
 @Component({
   selector: 'lx-sources',
-  imports: [DatePipe, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton, TabPanel, TabPanels, Tabs, Help, StateTabs, StatusMark,
+  imports: [DatePipe, RouterLink, NgIcon, Message, TabPanel, TabPanels, Tabs, Help, StateTabs, StatusMark,
     RulesViews, AddSourceDialog, GovernanceDialog],
   templateUrl: './sources.html',
   styleUrls: ['../../../ui/disclosure.css', './sources.css'],

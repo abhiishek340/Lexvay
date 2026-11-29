@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.assessment.AbstractAssessmentTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.determination.VersionsHash;
 import com.lexvay.review.ReviewFixtures;
@@ -17,7 +18,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 /** Product rule 6: a signed determination is locked and names the exact versions it used. */
 class Rule6_DeterminationLockTest extends AbstractAssessmentTest {
 
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     @Test
     void storedVersionsReproduceTheHashAndNothingButStatusCanChange() throws Exception {

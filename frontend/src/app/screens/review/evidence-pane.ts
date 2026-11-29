@@ -1,12 +1,10 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, input, linkedSignal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { Mapping } from '../../core/models';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { EvidenceView } from './review-workspace';
+import { Message } from '../../ui/message';
 
 /**
  * The right-hand pane of Review: the system's evidence where it sits on its page (DocumentViewer, the quote alone in a
@@ -15,7 +13,7 @@ import { EvidenceView } from './review-workspace';
  */
 @Component({
   selector: 'lx-evidence-pane',
-  imports: [DatePipe, NgTemplateOutlet, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton, DocumentViewer],
+  imports: [DatePipe, NgTemplateOutlet, NgIcon, Message, DocumentViewer],
   templateUrl: './evidence-pane.html',
   styleUrls: ['../../ui/evidence-quote.css', './evidence-pane.css'],
 })

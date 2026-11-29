@@ -2,9 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
@@ -15,6 +13,7 @@ import { DiffText } from '../../ui/diff-text';
 import { DIFF_STATUS } from './diff-status';
 import { TermsDiff, termsDiff } from './search-terms';
 import { Label } from '../../ui/label';
+import { Message } from '../../ui/message';
 
 /** Whether the unchanged requirements are shown: remembered for the session, across versions and visits to Compare. */
 const showUnchanged = signal(false);
@@ -26,7 +25,7 @@ const SUMMARY_ORDER: { status: DiffStatus; key: keyof RuleVersionDiff['summary']
 /** The Compare tab: this version against the one it supersedes, or another approved version of the same rule. */
 @Component({
   selector: 'lx-rule-compare',
-  imports: [FormsModule, NgTemplateOutlet, Accordion, AccordionContent, AccordionHeader, AccordionPanel, Message, Select, Skeleton, Label, DiffText],
+  imports: [FormsModule, NgTemplateOutlet, Accordion, AccordionContent, AccordionHeader, AccordionPanel, Message, Select, Label, DiffText],
   templateUrl: './rule-compare.html',
   styleUrl: './rule-compare.css',
 })

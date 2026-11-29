@@ -4262,3 +4262,136 @@ evidence-request and academic specs.
 - A change of settings does not screen documents already stored.
 - The export's sync report cannot carry the flag (the documents are read after the sync); the audit entry and the list do.
 - PRIV-2a (a hold on a document that is already clean or cited, 409 on packages, reopening a determination) is separate.
+
+## LIB-1 — Static primitives (PR #91)
+
+Branch `lib-1-static`, frontend only, no migration, decisions D-736 to D-739 in `docs/decisions/LIB-1.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges.
+
+## Built
+
+- **`ui/button.css`** (D-736): `lx-btn` and its variants on native `<button>` and `<a>`: `lx-btn-outlined`,
+  `lx-btn-secondary`, `lx-btn-text`, `lx-btn-link`, `lx-btn-danger` and `lx-btn-lg`. Busy is `[disabled]` plus
+  `[attr.aria-busy]`.
+- **`ui/message.ts`** (D-737): `<lx-message severity="error|warn" size="small">`. An error is `role="alert"` and a notice is
+  `role="status"`. It draws words only, and keeps `id`, `class` and `data-testid="message"`.
+- **`ui/input.css`, `ui/radio.css`, `ui/skeleton.css`** (D-738):
+  - `lx-input` on `<input>` and `<textarea>`, invalid by `aria-invalid`;
+  - `cdkTextareaAutosize` on the one growing textarea (requirement text);
+  - `lx-icon-field` and `lx-input-icon` for the People search and Setup's passwords;
+  - `lx-radio` for the signing outcomes;
+  - `lx-skeleton` bars, also used by `ui/skeleton-rows.ts`.
+- **`styles.css`** (D-739): the `primitives` cascade layer after `primeng` and `lexvay`, so a screen's own CSS still wins.
+  Link colour stays off link buttons.
+- **The sweep.** 114 imports from `primeng/button`, `message`, `skeleton`, `inputtext`, `textarea`, `iconfield`,
+  `inputicon` and `radiobutton` came out of 41 files, and none is left. The templates were rewritten by a script that
+  parses each tag and maps the attributes:
+  - `severity`, `[outlined]`, `[text]`, `[link]` and `size` become classes;
+  - `[loading]` becomes `[disabled]` and `[attr.aria-busy]`;
+  - `[invalid]` becomes `[attr.aria-invalid]`;
+  - `fluid` is dropped (every field fills);
+  - `pButtonLabel` spans are unwrapped.
+
+  The three `<p-button>`s, the radios and two bound variants were edited by hand. The variants are Run assessment,
+  outlined once an assessment has finished, and Copy link, outlined until it is copied.
+- **Selectors that named PrimeNG classes** were moved to the primitives: the decision bar, the document viewer's icon
+  buttons, the report's title row, the report check's copy button and the sign-in column. Three loading containers
+  called `lx-skeleton` were renamed `lx-loading`.
+- **Token sets nothing renders** were dropped (D-739). `theme/skeleton-tokens.ts`, `changes-theme.ts` and
+  `overview-theme.ts` are deleted. `message-tokens.ts` stays for FileUpload's own message.
+- **DESIGN.md** "Buttons" and "Inputs" name the classes and the outlined button the app already used. The input border is
+  `line-control`, as the token table already said.
+
+## Tests
+
+- `src/app/ui/primitives.spec.ts` (18 tests) covers:
+  - buttons: the tab order, the accessible name, form submission, the busy and disabled state that can be neither
+    pressed nor focused, and links that stay links;
+  - inputs: the label, ngModel both ways, `aria-invalid` and `aria-describedby` on and off, disabled, and CDK
+    autosize;
+  - the radio group: model to checked, choice by label, disabled, `aria-invalid`;
+  - the skeleton status and its hidden bars;
+  - for each stylesheet, the sizes and the states DESIGN.md asks for, from tokens only, with the focus ring left to the
+    global one.
+- `src/app/ui/message.spec.ts` (5 tests): the role by severity, the attributes the host keeps, the small size, and that a
+  message is plain text with no control of its own.
+- `src/app/source-scan.spec.ts`: no file in `src`, theme included, imports the replaced modules or keeps `pButton`,
+  `pInputText`, `pTextarea`, `<p-message>`, `<p-skeleton>`, `<p-iconfield>` or `<p-radiobutton>`.
+- No end-to-end selector named these PrimeNG classes, so none needed replacing. The suite exercises every primitive on
+  its real screens under axe.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=3 make e2e`) ran on `main` (37456534, LIB-0 merged) and on
+this branch. All 534 PNGs under `docs/screens`, subfolders included, were compared pixel by pixel, decoded in Python
+with LIB-0's approach. Each differing file was cropped with the changed pixels marked and inspected.
+
+- **410** are byte-identical. They include sign-in, the program list, the overview and its Run assessment button,
+  People and both person dialogs, Requests and its drawer, Coverage, Rules (list, approve, compare, new version), the
+  Sources and Academic sources tables, their add and governance dialogs, every Program setup step, the decision bar and
+  the report's title row.
+- **124** differ. Their causes:
+  - **Content that changes on every run (94):** times in Audit trail, Changes, Register, Review's evidence and the
+    sources' "last check"; signing times; the versions hash and SHA-256 values in the report and the report check; the
+    one-time setup link.
+  - **Timing (5):**
+    - a toast caught or not (Review's gap note at 400 px);
+    - the add-source dialog of `ux-2` caught before or after its license type and meta line loaded;
+    - the command palette's list, a fraction of a pixel of scroll (LIB-0 saw the same).
+  - **Anti-aliasing (13):** a channel delta of 1 or 2 in at most 73 pixels: a textarea's resize corner, a hairline under
+    a dialog field.
+  - **The signing radios (8):** the checked radio is now a native input whose 10 px dot is an inset shadow, where PrimeNG
+    scaled a div. Same size, colours and position; 43 edge pixels of the ring anti-alias differently.
+  - **The requirement editor (4, D-738):** the one autosizing textarea is now sized by `cdkTextareaAutosize`. PrimeNG set
+    its border box to the scroll height, which left the box 2 px shorter than its text and padding and clipped them. The
+    CDK sizes the content box, so the field is 2 px taller per row and the rows below move down.
+- Two differences the first comparison found were fixed rather than explained:
+  - every button and field had moved its glyphs by a fraction of a pixel, because they inherited the body's tabular
+    figures (D-736);
+  - text near a message was repainted, because the message's finished animation kept a compositing layer (D-737).
+
+The screenshots are not committed again: apart from the editor's 2 px, nothing changed.
+
+## SEC-5 — Database privilege separation (PR #90)
+
+Branch `sec-db-privileges`, migration V039, decisions D-792 to D-799 in `docs/decisions/SEC-5.md`. Folded into `PROGRESS.md` by
+the orchestrator when the item merges.
+
+## Built
+
+- **Migrations out of the service** (D-792): `java -jar app.jar migrate` applies them as the schema owner and exits; the service
+  validates only (`FlywayValidationOnly`, `ignore-migration-patterns: "*:future"`) as the application role and holds no owner
+  credentials. `make db-migrate` (run by `make dev`, `make dev-backend`, `make seed`), `stack_migrate_database` (`make e2e`,
+  `make eval`), a `migrate` compose service (the `app` profile, `scripts/smoke.sh`), the Dockerfile entry point passing its
+  arguments, and the Testcontainers base class migrating once as the owner.
+- **Append-only privileges** (D-793, V039): `seal_append_only_tables` derives the tables from the `forbid_change` and
+  `restrict_update_to_columns` triggers and revokes UPDATE, DELETE and TRUNCATE from the application role, re-granting UPDATE on
+  the columns the trigger allows; `flyway_schema_history` is read-only to the service.
+- **Doors as functions** (D-794, D-795, V039): twelve SECURITY DEFINER functions owned by the NOLOGIN role `lexvay_definer`, each
+  with `search_path` pinned: `auth_find_login`, `auth_find_setup_code`, `worker_claim_job`, `worker_queued_job_count`,
+  `worker_enqueue_due_rule_sources`, `worker_enqueue_due_academic_sources`, `audit_tenants_with_queue`,
+  `spend_gate_metered_usage` and four `source_host_*`. Every flag policy is dropped. The seven repositories call the functions.
+  `01-roles.sh` creates the role.
+- **Infrastructure** (D-796): a `migrate` ECS task definition with the owner secret; the service's task has the application
+  password only; the owner secret and the RDS administrator secret sit under a new admin KMS key whose policy denies the service's
+  roles; outputs for the owner secret and the migration task.
+- **Docs**: `docs/OPERATIONS.md` ("Database roles and migrations", the AWS paragraph, the run and configuration sections).
+
+## Tests
+
+- `Rule5_AppendOnlyPrivilegesTest` (new): every append-only table found in the catalogue, `has_table_privilege` and
+  `has_column_privilege` for the application role; the migration history; the helper not callable by the service.
+- `Rule7_SessionFlagsOpenNothingTest` (new): with each of the three flags set as the application role, no tenant's hash, job,
+  source, queue entry or model call is readable or changeable; sign-in finds the one account; every definer function is owned by
+  the NOLOGIN role with `search_path` pinned; no policy reads a session setting.
+- `MigrationValidationTest` (new): a scratch database migrated by the step is accepted when ahead of the jar and refused when a
+  migration is missing; the service cannot write the history.
+- `stack.tftest.hcl` (three new runs): no owner credentials in the service, a migration task with them, the admin key's denial.
+- Rewritten: the Rule 7 tests for setup tokens, the audit queue and the host table; the host and robots tests; the Rule 5 and 6
+  trigger tests, which run as the owner so that the triggers are still proved on their own.
+
+## Not done
+
+- The `lexvay.tenant_id` session setting is still set by the service itself, so a compromised service can still act as any
+  tenant within its privileges (D-798): a per-tenant credential or a database-verified claim is an architecture decision.
+- Terraform is validated and tested offline only; nothing was planned or applied.

@@ -2,13 +2,12 @@ import { Component, computed, effect, inject, output, signal, untracked } from '
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { problemDetail } from '../../core/problem';
 import { Meter } from '../../ui/meter';
 import { CheckId, SetupStep, checkState } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
+import { Message } from '../../ui/message';
 
 /** Where a failing line sends the person to fix it, and the words of that action. */
 const FIX: Partial<Record<CheckId, { step: SetupStep; label: string }>> = {
@@ -25,7 +24,7 @@ const FIX: Partial<Record<CheckId, { step: SetupStep; label: string }>> = {
  */
 @Component({
   selector: 'lx-setup-readiness',
-  imports: [FormsModule, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Meter, Select],
+  imports: [FormsModule, RouterLink, NgIcon, Message, Meter, Select],
   templateUrl: './readiness-step.html',
   styleUrl: './steps.css',
 })

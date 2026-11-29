@@ -34,4 +34,4 @@
   border-top: 1px solid var(--p-lx-line);
 }
 .lx-fingerprint .lx-mono { color: var(--p-lx-ink); }
-.lx-fingerprint button[pButton] { width: 32px; height: 32px; padding: 0; margin-left: auto; }
+.lx-fingerprint .lx-btn { width: 32px; height: 32px; padding: 0; margin-left: auto; }
