@@ -59,6 +59,12 @@ final class CatalogReader {
     private static final Pattern SENTENCE_END = Pattern.compile("[.!?][\"')\\]]*$");
     private static final int MAX_MEMBERS = 100;
     private static final int MAX_TITLE = 200;
+    /**
+     * A row's cell is a title of at most {@link #MAX_TITLE} characters and, at the most, a unit and credits after it. A longer
+     * cell is not a row, and is not given to the patterns that read one: a stripped cell of blanks or separators is the
+     * input on which they take time quadratic in its length (SEC-4).
+     */
+    private static final int MAX_ROW_CELL = MAX_TITLE + 100;
     private static final int MAX_HEADER_TITLE = 100;
     private static final int MAX_DESCRIPTION_CELLS = 6;
     private static final int MAX_DESCRIPTION = 2000;
@@ -228,6 +234,9 @@ final class CatalogReader {
             }
             titleCell = i + 1;
             rest = cells.get(titleCell).text();
+        }
+        if (rest.length() > MAX_ROW_CELL) {
+            return Optional.empty();
         }
         Optional<Row> inline = withUnit(rest, courseCode, titleCell + 1);
         if (inline.isPresent()) {

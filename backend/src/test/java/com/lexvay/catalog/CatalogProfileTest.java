@@ -1,6 +1,7 @@
 package com.lexvay.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.lexvay.catalog.ProposalPayload.ChoiceGroup;
 import com.lexvay.catalog.ProposalPayload.CourseDescription;
@@ -11,6 +12,7 @@ import com.lexvay.document.DocumentKind;
 import com.lexvay.document.DocumentPage;
 import com.lexvay.pathway.GroupKind;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -191,5 +193,28 @@ class CatalogProfileTest {
         List<DocumentPage> pages = CatalogFixtures.pages("program-page.html");
 
         assertThat(profile.profile(pages)).isEqualTo(profile.profile(pages));
+    }
+
+    /** SEC-4: a cell far longer than any title, of blanks and separators, once took the row patterns time quadratic in its length. */
+    @Test
+    void aHostileCellIsReadInTimeProportionalToItsLength() {
+        String blanks = "Required courses\nCOUN 601 Foundations" + " ".repeat(80_000) + "x\n";
+        String separators = "Required courses\nCOUN 602 Foundations" + ", ".repeat(40_000) + "x\n";
+
+        assertTimeoutPreemptively(Duration.ofSeconds(3), () -> {
+            assertThat(profile.profile(CatalogFixtures.pagesOf(blanks))).isEmpty();
+            assertThat(profile.profile(CatalogFixtures.pagesOf(separators))).isEmpty();
+        });
+    }
+
+    @Test
+    void aTitleOfTheLongestSizeWithItsCreditsStillMakesARow() {
+        String title = "Fictional " + "a".repeat(190);
+        var courses = required(profile.profile(CatalogFixtures.pagesOf("Required courses\nCOUN 601 " + title + " (3 credits)\n")));
+
+        assertThat(courses).singleElement().satisfies(c -> {
+            assertThat(c.title()).isEqualTo(title);
+            assertThat(c.credits().min()).isEqualByComparingTo("3");
+        });
     }
 }
