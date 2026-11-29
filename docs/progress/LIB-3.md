@@ -21,6 +21,8 @@ Branch `lib-3-toast`, frontend only, no migration, decisions D-744 to D-747 in `
 - **Sweep:** all 14 files that injected `MessageService` (`core/assessment-runner.ts` and 13 screens) now inject
   `Toasts`. Their `add()` calls are unchanged. The rules `Notice` type drops `'warn'`, which nothing sent.
 - **Icons:** phosphorX moves from `PROGRAM_SETUP_ICONS` to `SHELL_ICONS`, regenerated with `scripts/shell-icons.mjs`.
+  LIB-2's `lx-dialog` and `lx-sheet` no longer register their own copy (`CLOSE_ICONS` is gone): their close button
+  takes it from the shell set, as `theme/icons.spec.ts` requires once an icon is a shell icon.
 - **Styles:** `.p-toast-message` leaves the overlay animation list in `styles.css`, and the print rule for `.p-toast` is
   gone (the stack hides itself in print).
 
@@ -34,8 +36,9 @@ Branch `lib-3-toast`, frontend only, no migration, decisions D-744 to D-747 in `
   - pause on pointer and on focus, then running on with the time left;
   - close from the button, with focus moving to the next toast and then back where it came from;
   - recovery once a held stack empties;
-  - mounted by `provideToastStack()` under `<body>`: with a CDK modal open the page beside it is `aria-hidden`, the
-    stack is not, and both regions take their messages (it fails if the host loses `aria-live`).
+  - mounted by `provideToastStack()` under `<body>`: with an `lx-dialog` open the page beside it is `aria-hidden` and
+    the stack is not; Save closes the dialog and toasts at once, and both regions take their messages while the dialog
+    fades out (it fails if the host loses `aria-live`).
 - End-to-end:
   - the 11 `.p-toast` selectors in 7 specs became `notifications(page)` (`e2e/support.ts`), which is
     `getByRole('status', { name: 'Notifications' })`;

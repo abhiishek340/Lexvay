@@ -17,7 +17,8 @@ orchestrator when the item merges. Frontend only.
 - `MessageService` is no longer provided (`app.config.ts`, `app.spec.ts`). `shell/shell-toast.ts` and its component token
   set are deleted. The `.p-toast` rules in `styles.css` are gone: the overlay animation list and the print rule.
 - **Bundle:** phosphorX moves from `PROGRAM_SETUP_ICONS` into the generated `SHELL_ICONS`, because the stack is in the
-  initial bundle. Production build: the initial `main` is 577.7 kB raw / 150.2 kB transfer (571.4 / 148.7 before). The
+  initial bundle; LIB-2's `lx-dialog` and `lx-sheet` therefore drop their own registration of it (`CLOSE_ICONS`).
+  Production build, measured before LIB-1 and LIB-2 merged: the initial `main` is 577.7 kB raw / 150.2 kB transfer (571.4 / 148.7 before). The
   deferred PrimeNG toast chunk (51.0 kB raw, docs/PERF.md) no longer loads on any screen.
 - **Rejected:** keeping the stack deferred (a live region created with its first message is often not announced);
   CDK `LiveAnnouncer` alone (one shared, visually hidden element with politeness switched per message; the brief asks for
@@ -36,8 +37,9 @@ orchestrator when the item merges. Frontend only.
   `_hideNonDialogContentFromAssistiveTechnology`). A toast inside the shell would therefore be silent exactly when a dialog
   saves and closes. CDK skips a child of `<body>` that carries `aria-live` (the rule its own LiveAnnouncer relies on), so
   the stack is a child of `<body>` whose host says `aria-live="off"`: true of the wrapper, whose two regions declare their
-  own politeness (the alert region explicitly `assertive`). `toast.spec.ts` opens a CDK modal, checks that the page beside
-  it is hidden and the stack is not, and that both regions take their messages. In the end-to-end suite `notifications(page)`
+  own politeness (the alert region explicitly `assertive`). `toast.spec.ts` opens an `lx-dialog`, checks that the page beside
+  it is hidden and the stack is not, then saves: the dialog closes and toasts at once, and both regions take their
+  messages while it fades out. In the end-to-end suite `notifications(page)`
   is a role query, which Playwright does not match inside `aria-hidden`, so every toast assertion also proves the region was
   exposed.
   Rejected: inside CDK's overlay container (the container is a stacking context at `z-index` 1000, under PrimeNG's
