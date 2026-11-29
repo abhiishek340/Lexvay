@@ -12,7 +12,9 @@ import java.util.regex.Pattern;
  * Reads the statements of a page about the whole program: the total credits of the degree and the hours of the practicum
  * and of the internship (AC-3, D-607). Only a statement of one number is read. A range ("60-63 credits", "100 to 150
  * hours") gives no fact, because choosing an end or the middle of it would be arithmetic the product does not do
- * (rule 3), and "3 credit hours of practicum" is credits, not hours.
+ * (rule 3), and "3 credit hours of practicum" is credits, not hours. A number that covers the practicum and the internship
+ * together ("800 hours Practicum &amp; Internship") is neither one's hours and gives no fact. "Completed 60 hours for the program"
+ * and "a total of 60 hours of graduate work" are read as credits, because that is what a catalog's hours are called there.
  */
 final class ProgramStatements {
 
@@ -24,9 +26,10 @@ final class ProgramStatements {
 
     private static final List<Pattern> TOTAL_CREDITS = List.of(
             Pattern.compile("total\\s+(?:program\\s+)?" + CREDITS + "(?:\\s+(?:required|needed))?(?:\\s+for\\s+(?:the\\s+)?(?:degree|program|graduation))?"
-                    + "[\\s:|]+" + ONE, FLAGS),
+                    + "[\\s:|=]+" + ONE, FLAGS),
             Pattern.compile("(?:program|degree|curriculum)\\s+requires\\s+(?:a\\s+)?(?:total|minimum)(?:\\s+of)?\\s+" + ONE + "\\s+" + CREDITS, FLAGS),
-            Pattern.compile(ONE + "\\s+" + CREDITS + "\\s+(?:are\\s+|is\\s+)?required\\s+(?:for|to)\\s+(?:the\\s+)?(?:degree|graduat\\w*|complet\\w*)", FLAGS));
+            Pattern.compile(ONE + "\\s+" + CREDITS + "\\s+(?:are\\s+|is\\s+)?required\\s+(?:for|to)\\s+(?:the\\s+)?(?:degree|graduat\\w*|complet\\w*)", FLAGS),
+            Pattern.compile("(?:total\\s+of|completed)\\s+" + ONE + "\\s*hours?\\s+(?:of\\s+graduate\\s+work|for\\s+(?:the\\s+)?(?:program|degree))", FLAGS));
 
     private ProgramStatements() {
     }
@@ -47,10 +50,13 @@ final class ProgramStatements {
 
     /** "100 clock hour practicum", "600 hours of supervised internship", "Practicum: 100 hours". */
     private static void hours(int pageNumber, String text, String word, ProposalKind kind, List<Candidate> found) {
+        String other = word.equals("practicum") ? "internship" : "practicum";
+        String and = "\\s{0,3}(?:&|and|/)\\s{0,3}";
+        String notCombined = "(?<!\\b" + other + and + ")\\b" + word + "\\b(?!" + and + other + "\\b)";
         List<Pattern> shapes = List.of(
                 Pattern.compile(ONE + "[\\s-]*(?:(?:clock|contact|supervised|direct|clinical|field)[\\s-]+)*hours?\\s+(?:of\\s+)?"
-                        + "(?:(?:supervised|clinical|field|counseling)\\s+)*" + word + "\\b", FLAGS),
-                Pattern.compile("\\b" + word + "\\b(?:\\s+hours)?\\s*(?::|\\bof\\b|\\brequires?\\b|\\bis\\b|\\bconsists\\s+of\\b)\\s*(?:a\\s+)?"
+                        + "(?:(?:supervised|clinical|field|counseling)\\s+)*" + notCombined, FLAGS),
+                Pattern.compile(notCombined + "(?:\\s+hours)?\\s*(?::|\\bof\\b|\\brequires?\\b|\\bis\\b|\\bconsists\\s+of\\b)\\s*(?:a\\s+)?"
                         + "(?:minimum\\s+of\\s+|at\\s+least\\s+)?" + ONE + "\\s*(?:clock\\s+|contact\\s+)?hours?\\b", FLAGS));
         for (Pattern shape : shapes) {
             Matcher m = shape.matcher(text);

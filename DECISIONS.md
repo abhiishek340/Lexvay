@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c (V035 reserved for AC-2d); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1 (V036 reserved for AC-2d); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -6951,3 +6951,185 @@ the UI library research report of 2026-11-28 (inventory: 211 imports across 35 e
   `primeng` and `@primeuix/*`. Every step keeps `make test` green and axe at zero serious or critical, and replaces
   `.p-*` test selectors with roles or test ids. The banner disappears screen by screen once the shell (LIB-4) and that
   screen render no PrimeNG component.
+
+# AC-3b decisions (D-726 to D-730)
+
+Work item AC-3b in `docs/ROADMAP.md`: the catalog reader of AC-3 (D-606 to D-615) met the University of Utah's public
+clinical mental health counseling pages for the first time, under the owner's approval of live public fetches (D-720).
+Evidence class: authorized real data, local run. The measurements and the structure of each source are in
+`docs/real-data/AC-3b-utah-catalog.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges.
+
+**D-726 A heading with its hours over a list of courses is a group of credits, and a group read in part is not proposed.**
+The department's requirements page does not say "choose" or "required" over its course lists. It writes a name and the hours
+the list has to give: "<name> (3 Hours Required)", "<name> (23 Hours)", then the courses with a code and a title and no credits.
+`CatalogReader` now reads such a heading as a `CHOOSE_CREDITS` group whose minimum is the hours the heading states, and the
+members as listed, their credits not stated (`Member.credits` is null, so the evaluator answers UNKNOWN until a person records
+them; rule 4). A heading that starts "Required" or "Core" is still a required section, and a heading of prose (a semicolon, a
+colon or another bracket before the hours) is not a group. Two guards keep a part of a list from being offered as the list,
+because a wrong list is worse than none: (1) a block of credits that runs to the end of its page is not proposed, since the
+next page may go on and a reading is per page; (2) a block that a line which is not a heading interrupts, and whose course rows
+then go on, is not proposed. The second guard was found on the real page: a course title that wraps ("Counseling" alone on a
+line) looked like a heading and cut a group of three courses to one. The guard also drops a real heading that has no hours and
+is followed by courses ("Counseling Approaches"), which loses a correct group rather than risk a wrong one. A person still
+decides every proposal.
+
+**D-727 Credits are read from "=", and from "hours of graduate work" and "hours for the program"; a subject written in two
+words is one subject.** The pages say "Total credits = 60", "a total of 60hours of graduate work" and "Completed 60 hours for
+the program", and a handbook table says "TOTAL CREDITS 60". `ProgramStatements` reads the first two forms and the equals sign as
+`PROGRAM_TOTAL_CREDITS`. Reading "hours" as credit hours is an assumption about this catalog's wording; it is limited to the
+two phrases above (a practicum is "hours" too, so a bare "800 hours" is never a total), and the quote is shown with every
+proposal. `CODE` accepts a department written as two words ("ED PS 6051", "ED PS6010") and the code is stored without the
+space ("EDPS 6051"), so one course is not two codes; the quote keeps the page's own spelling. Rejected: reading every
+"N hours" as credits.
+
+**D-728 Hours that cover the practicum and the internship together are not either one's hours, and a description is read only
+from a heading.** "Completed 800 hours Practicum & Internship" was proposed as 800 practicum hours: a false fact. A number
+next to "practicum" or "internship" that joins them with "&", "and" or "/" gives no fact, in either order (the handbook's
+"800-clock hour supervised counseling experience (combined practicum and internship)" gave none already). The description
+reader also made three false facts from table rows and the sentences after them ("EDPS 6910" given a sentence about an exam).
+It now reads a description only when (a) nothing else stands on the heading's line, so a table row with a day column is not
+a heading, and (b) the heading has credits or a "Description" label as proof that a course page, not a list of titles, follows.
+A line that only says "Description" within six lines of the heading starts the paragraph, which is how the catalog's course pages
+are laid out, and a paragraph may run over twelve lines instead of six, because a text layer wraps at the page width. The reader's
+label is now `modern-catalog-2`: what it reads changed, so proposals of `modern-catalog-1` are not rewritten (rule 5, D-609).
+
+**D-729 Course sequence tables are not read, on purpose; this is a decision for the owner.** Both the department's page and the
+handbook give every course's credits only in a sequence table ("Year 1 Fall", columns for number, name, day and credits). The
+reader reads a row only under a required or choose heading (D-607, with a test named for a "sample plan of study"), and a
+semester heading is neither. The handbook says its courses "must be completed in the semester and order presented", the
+department's page does not. Reading the rows as required would be
+the reader deciding what the program requires. So per-course credits are not proposed from public pages today, the rows are not
+read for nothing either (nothing in them is wrong), and slash codes ("EDPS 6360/61", credits "2/1") and a day column between
+the title and the credits remain unread. If the owner wants the handbook's sentence to open a plan section, that is a separate
+spec: it needs the sentence, an "optional" exclusion ("Internship Summer (optional)") and a decision on a range per semester
+("1-4"). Not done here because a guess would be a product decision.
+
+**D-730 No `CatalogProfile` for the catalog's JSON API, and how the pages were fetched.** `catalog.utah.edu` is a Coursedog
+catalog (Nuxt, server-rendered). Its program page shows the total credits and the names of the emphases in HTML, and the course
+lists only as course ids inside the page's embedded data and in `app.coursedog.com/api/v1/cm/utah_peoplesoft/programs?...`, which
+the page calls from the browser. A plain request to that endpoint answers 401 "Unauthenticated"; the page's own request carries
+`Origin`, `Referer` and `X-Requested-With: catalog`. I did not repeat the request with those headers: that would be presenting
+Lexvay as the university's own page. A profile is also not a clean addition for three reasons: the program's JSON holds ids, so
+codes and credits need a second call (a search over all of the university's courses, `limit=50000`) and a join; a
+`CatalogProfile` reads the stored pages of one document, and a document must be a PDF, DOCX or TXT upload (HTML only from an
+export); and a rules array of `completedAllOf` with ids carries no credits, hours or groups. An adapter would need: the
+university's permission or a documented public key for the API, a fetch step that stores one derived document (ids resolved to
+code, title and credits), and a profile for that. The course pages (`/courses/<id>`) are server-rendered HTML and were read (D-728).
+The pages were fetched with `curl`, a user agent that says what it is, three seconds or more between requests, after reading
+`robots.txt` (department: only `/_analytics/` disallowed; catalog: `Allow: /`), and each was printed to PDF locally with
+no further request, because an upload accepts no HTML. D-720 names Lexvay's own fetcher, which is built for registered rule
+sources and cannot store a page as a program document; this deviation is reported to the owner.
+The handbooks are on three hosts under paths that moved, one old URL redirecting to a broken address, and the 2025-26 PDF
+reads fine through PDFBox with no OCR (43 pages, about 93 000 characters); see the report's section on the handbooks.
+
+### JOB-1 — A job's view carries a typed result; the Catalog step uses it (D-716 to D-719)
+
+Work item JOB-1 in `docs/ROADMAP.md` ("Follow-ups recorded from reviews", raised by D-695). Folded into `DECISIONS.md` by the
+orchestrator when the item merges. Migration V035.
+
+**D-716 — The result is a nullable `jsonb` column of the job row, written by the statement that completes the job.** `job.result`
+is null until a job succeeds and stays null for a job whose type has no result and for any job that fails. `JobRepository.markDone`
+sets `status = 'DONE'`, clears `error` and sets `result` in one `UPDATE`, so a reader never sees a DONE job whose result has not
+arrived yet, and a retried or failed attempt never leaves one behind. The handler's own work still commits in its transaction first,
+as before; the job row is a separate statement, as `markDone` always was. The table constraint `job_result_shape` keeps the column
+honest: a result is a JSON object with a `type` and exists only on a DONE job. Job rows are updatable by design (status, attempts,
+lock, error: the worker policies of D-013), so no immutability trigger is added and the existing pattern is followed; the table's
+row-level security is unchanged (the same four policies, `FORCE ROW LEVEL SECURITY`), and a result is as invisible to another
+tenant as the rest of the row. The column is not in `job_claim_idx` or `job_entity_idx`: nothing queries by result. A job that
+finished before V035 has a null result; no backfill, because the numbers were never kept anywhere but the audit entry.
+
+**D-717 — `JobResult` is a sealed interface with one record per job type that has a result.** The first is
+`ProposeFactsResult(int proposed, int dropped)` for `PROPOSE_ACADEMIC_FACTS`. Jackson's `@JsonTypeInfo` (property `type`, names by
+`@JsonTypeName`) writes and reads it with the application's existing `ObjectMapper`, so the stored column and the API answer are the
+same JSON: `{"type":"PROPOSE_ACADEMIC_FACTS","proposed":8,"dropped":0}`. The name is the job type's name, so the discriminator and
+`JobView.type` agree; a test pins it. A new job type with a result adds a record to the `permits` list and to `@JsonSubTypes`, and
+the compiler then shows every `switch` over results. `GET /jobs/{id}` returns `result` as that object or null (the property is
+always present). The audit entry `ACADEMIC_FACTS_PROPOSED` stays the record, with the same two numbers beside the person who asked
+(rule 9); the result is for screens. This replaces the mechanism of D-695, not its wording.
+
+**D-718 — `JobHandler.handle` returns `Optional<JobResult>`.** The result has to travel from the handler to the statement that
+marks the job done, in the runner. A return value is the only way that is typed, needs no shared state and cannot be forgotten by a
+handler that has one (it will not compile without a return). The cost is that the eight other handlers change their signature and
+return `Optional.empty()`; the change is mechanical, with no change of behaviour, and it is called out in the pull request because it
+touches files of other work items. A side channel (a recorder the handler calls, a thread-local) would have written the result in the handler's transaction, apart from the statement that completes the job (D-716); it was not used.
+
+**D-719 — The Catalog step reads `job.result`, and the sentence of a refusal ends with a full stop.** The poller already reads
+`GET /jobs/{id}` every two seconds for the job's status; when the job is DONE it takes the counts from the same answer and no longer
+calls `GET /audit`. `CatalogApi.readingCounts` is removed; `readingCounts(job)` in `catalog-model.ts` is a pure function of the job,
+unit tested with a result, a result of zero and none. A DONE job without a result (a reading from before V035) still says "Read. What
+it found is listed below." as D-695 had it. The 409 sentences of `ProposalApplier` (a fact that differs from the recorded one, a group
+that already holds exactly these courses, a course with other credits) now end with a full stop, as the other messages of the product
+do; `ProposalApiTest` and `catalog.spec.ts` assert the whole sentence. Tests: the result round-trips through the repository, the
+column and the API; a failed job and a job with no result answer null; the CHECK refuses a result on a job that is not DONE, an array
+and an object without a type; the job table's policies are exactly the four of D-013 and another tenant finds neither the job nor its
+result; the reading's job carries `proposed` and `dropped` equal to the audit entry's; the end-to-end suite reads the same job answer,
+checks that the step makes no request to `/api/v1/audit` and that the row's count is the job's.
+
+# RG-3b decisions (D-721 to D-725)
+
+Work item RG-3b in `docs/ROADMAP.md`: the Utah adapter of RG-3 (D-576 to D-585) met the real public Utah sources for the first
+time, under the owner's approval of live public fetches (D-720). Evidence class: authorized real data, local run. What each
+source returned, and what it left unknown, is in `docs/real-data/RG-3b-utah-sources.md`. No Utah text is committed: the repository
+holds addresses, identifiers, dates and counts, and synthetic fixtures with invented words. Folded into `DECISIONS.md` by the
+orchestrator when the item merges.
+
+**D-721 RG-3 guessed four of its five layouts wrong, and the profiles now follow what was read on 2026-11-28.** What the
+fixtures assumed and what the pages are:
+- The Code section (`le.utah.gov`) has its text in the HTML, but the text begins after a breadcrumb, a heading, a link to the
+  previous and the next section and a "Download Options" line, and ends with the same three lines again. The "Previous" and
+  "Next" lines cite the neighbouring sections, so the identifiers of the page included `58-60-404` and `58-60-406`, and a
+  renumbered neighbour would have been a change of the section. They are furniture now (`PageText`). Subsection markers
+  "(1)" stand on lines of their own.
+- The filings are not HTML pages on `rules.utah.gov` with a "DAR File No." line. They are PDFs on `commerce.utah.gov`: the
+  agency's "Administrative Rule Analysis" form (title "NOTICE OF SUBSTANTIVE CHANGE", "TYPE OF FILING: Amendment" or "CPR
+  (Change in Proposed Rule)", "Filing ID: <n>" or "OFFICE USE ONLY") followed by the proposed rule text, and an excerpt of the
+  Bulletin issue with a running head on every page and the first lines of the next agency's form on its last.
+- The DOPL licensing page moved to `commerce.utah.gov/dopl/`; its text follows a menu of links as long as the text.
+Unchanged and still unseen: a "Notice of Effective Date" and a five-year review as a real document; the `rules.utah.gov` HTML
+filing pages the profile was written for (D-577).
+
+**D-722 The State Bulletin profile reads the agency's form (`utah-bulletin-filing-2`).** The text starts at the form's title and
+stops where a second form's title begins; the running head of a Bulletin page ("NOTICES OF PROPOSED RULES", "<n> UTAH STATE
+BULLETIN, <date>, Vol. <v>, No. <n>") is furniture, whatever the page number. "Filing ID: <n>" is a filing number, kept as
+"Filing ID <n>" beside the "DAR File No. <n>" of the older pages, and it is the version label. "NOTICE OF SUBSTANTIVE CHANGE" and
+"TYPE OF FILING: CPR (Change in Proposed Rule)" suggest PROPOSED; that the substantive-change form is the proposal is an
+inference from the form's own comment period and "MAY become effective" box, for DOM-1 to confirm. Dates: the form's line "This
+rule change MAY become effective on: <date>" is, in the form's own words, the day the agency expects and not the effective date,
+so `DateHints` no longer reads it as EFFECTIVE (a lookbehind, like the one for "Repealed effective"); and only the lines of the
+form, before the proposed rule text, are read for dates, because the rule text mentions the effective date of standards it
+incorporates (a code of ethics "effective" on a stated day), which the first run read as an EFFECTIVE hint of the rule. A proposed rule therefore yields no date hint at all, and none of its dates can become an effective date. A
+file under `/wp-content/uploads/` of `commerce.utah.gov` or `dopl.utah.gov` is a filing only when its name carries a rule number
+(`proposed-rule-r156-60e-...`, `cpr-r156-60e-...`); application forms in the same folders are read as before.
+
+**D-723 Identifiers, the licensing page, and the codified rule.** (1) A section number is `R156-60e-302.4`, with decimal parts;
+the pattern cut it to `R156-60e-302`. In a proposed amendment a section number shows the digits it loses in brackets
+(`R156-60e-30[6]7.1`); identifiers are read from the line with the bracketed deletions taken out, so the amended number is
+found and `R156-60e-30` is not. (2) `UtahDoplPageProfile` (`utah-dopl-page-1`) reads the "Apply for a License" pages: the text
+starts at the page's own heading, "Apply for a ... License" (not the menu's "Apply for a License"), and the translation widget
+at the end ("Translate »" and its arrows) is furniture. It gives no identifier, label, hint or status. (3)
+`adminrules.utah.gov` is not monitorable: the address RG-3 assumed answers 404, the site that replaced it draws its rule lists
+with JavaScript, and a fetch returns a shell. The profile for it (`utah-admin-rule-2`) is kept for the day an address works, and
+is not run on a real page; the claim that DOPL's R-numbered PDFs are rule text was wrong (they are Bulletin notices) and is
+removed. The registry has no entry for the codified rule. Rejected: calling the site's data interface, which is not a
+documented public address.
+
+**D-724 The registry is five sources, each verified, and access is recorded as a finding, not as a status.** The file now holds
+the section's versioned file (the stable address `.../58-60-S405.html` is a shell whose script names the current version file,
+so the source is pinned to the version in force, and a new version is not detected: needs a way to follow the script's version
+name, proposed as RG-3c), three filings on `commerce.utah.gov` (the proposed rule of December 2025, the change in proposed rule
+of March 2026 and the State Bulletin excerpt of June 2025, class `REGISTER`) and the DOPL "Apply for a License" page. Each
+entry's `accessNote` records robots.txt and terms as read and a recommendation of `PERMITTED`; the file still says
+`UNREVIEWED`, because an import cannot permit a source (D-581) and the work item's wish to mark them in the file would have
+weakened it. An administrator permits them with the governance request, which was done on the local tenant. The June 2025 file
+is named like a copy of the rule on `dopl.utah.gov`; it is the Bulletin's notice of the proposal (Filing ID 57225), its class
+is `REGISTER`, and its dates are never effective dates (D-722). `dopl.utah.gov` redirects every address to `commerce.utah.gov`,
+through `commerce.utah.gov/dopl/` for pages and through `/dopl/wp-content/` and then a double-slash `http://commerce.utah.gov//wp-content/`
+for files; the sources use the final host and path, which answer 200, and the source whose address was on `dopl.utah.gov` failed
+honestly on the first hop: its robots.txt request was refused as leaving the host the source names (D-571).
+
+**D-725 What the monitor can and cannot say after this item.** A first check of each permitted source reads, stores and drafts
+(`CHANGED`, `CHANGED_QUEUED` behind the one draft that the first filing created for the jurisdiction and license type), with
+identifiers and, for the section, one effective-date hint. It cannot yet: follow a new version of a section (D-724), read the
+codified rule, tell a notice of effective date from a proposal (never seen), or read a filing that is only an HTML page. The
+three profile bugs the expert panel listed (decimal section numbers, the filing pattern, "may become effective") blocked this
+item's real run and are fixed here (D-722, D-723), ahead of LAW-1.

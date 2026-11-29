@@ -7,6 +7,7 @@ import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +22,7 @@ class JobEntityLookupTest extends AbstractDatabaseTest {
     private UUID enqueue(UUID tenantId, JobType type, UUID entityId) {
         return TenantContext.runAs(tenantId, () -> {
             UUID id = jobs.enqueue(type, entityId, Map.of("id", entityId.toString()));
-            jobs.markDone(id);
+            jobs.markDone(id, Optional.empty());
             return id;
         });
     }

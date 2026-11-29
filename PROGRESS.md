@@ -3896,3 +3896,105 @@ orchestrator when the item merges. No backend change.
 
 - The reading's counts would better come from the job (a result on `GET /jobs/{id}`): D-695.
 - No unit choice on Accept: a course is recorded in semester credits, as a course added by hand is (D-698).
+
+# AC-3b progress: live catalog feasibility against the University of Utah's public pages (PR #82)
+
+Branch `ac-catalog-live`. Decisions D-726 to D-730 in `docs/decisions/AC-3b.md`; the measurements in
+`docs/real-data/AC-3b-utah-catalog.md`. Evidence class: authorized real data, local run (D-720). No cost: no paid service, no
+model call, no cloud resource. No migration.
+
+## Done
+
+- **Sources found and recorded**: the department's requirements page (HTML), the catalog's program and course pages (Coursedog
+  single-page app, server-rendered shell), the 2025-26 handbook (PDF). robots.txt read for both hosts; the university's
+  disclaimer is silent on automated access.
+- **Run on a LIVE tenant on slot 4** (PostgreSQL 5437, backend 8085, web 4304, the stack torn down afterwards): a program, four
+  documents uploaded as a person would, "Read catalog" on each, the proposals looked at through the API and through the Catalog
+  step of Program setup (UX-3). Nothing accepted.
+- **First reading (`modern-catalog-1`)**: 0 courses, 0 groups, 3 totals, 3 practicum hours (wrong: a combined number) and 3
+  descriptions (wrong: sentences after table rows). 0 dropped.
+- **Reader fixes (`modern-catalog-2`)**, each with a test on invented fixtures that copy the real structure: credit groups from
+  "<name> (N Hours Required)" headings; a group read in part is not proposed; two-word subjects; "=" and "hours of graduate
+  work" for totals; combined practicum and internship hours give no fact; descriptions only from headings with proof, with a
+  "Description" label line and up to twelve lines.
+- **Second reading**: 4 groups, 5 totals (30 from the catalog; 60 from the department and the handbook), 1 description, 0
+  dropped, no wrong fact found by reading each proposal against its page.
+- **No JSON profile**: the catalog's API refuses a plain request and holds ids only (D-730).
+
+## Tests
+
+`CatalogProfileTest` (17 before, 30 now) and `ProposalVerifierTest` on the three new fixtures; `ProposalApiTest` expects the new
+label. `make backend-test`: BUILD SUCCESS, 2083 tests, 0 failures, exit 0.
+
+## Not done
+
+- Per-course credits (sequence tables) and slash codes: an owner decision (D-729).
+- A manifest observed on real data: it needs an approved Utah rule version (RG-3b, DOM-1).
+- The other 18 course pages of the emphasis, and the handbook's own course table.
+
+## JOB-1 — A job's view carries a typed result; the Catalog step uses it (PR #83)
+
+Branch `job-results`, migration V035, decisions D-716 to D-719 in `docs/decisions/JOB-1.md`. Folded into `PROGRESS.md` by the
+orchestrator when the item merges.
+
+## Built
+
+- **Backend** (D-716, D-717, D-718): `job.result jsonb` (V035, with the `job_result_shape` constraint); sealed `JobResult` with
+  `ProposeFactsResult(proposed, dropped)`; `JobRepository.markDone(id, result)` completes the job and stores its result in one
+  statement; `Job` and `JobController.JobView` carry `result`; `JobHandler.handle` returns `Optional<JobResult>` (the eight other
+  handlers return empty); `ProposeFactsHandler` reports the counts it also writes to the audit entry.
+- **Conflict sentences** (D-719): the three 409 sentences of `ProposalApplier` end with a full stop.
+- **Frontend** (D-719): `JobView` and `JobResult` in `core/models.ts`; `ApiService.jobStatus` returns the whole view;
+  `readingCounts(job)` in `catalog-model.ts`; the Catalog step takes the reading's line from the job the poller already read and
+  no longer calls `GET /audit`; `CatalogApi.readingCounts` is gone.
+
+## Tests
+
+- `JobRunnerTest`: the result round-trips (repository, column, API with its `type`); a done job without one and a failed job answer
+  null; the constraint refuses a result on a job that is not DONE, a non-object and an object without `type`; the job table's four
+  policies and `FORCE ROW LEVEL SECURITY` are unchanged and another tenant finds neither the job nor its result.
+- `ProposalApiTest`: the reading's job carries 8 proposed and 0 dropped, equal to the audit entry's; the 409 sentence is asserted
+  whole, with its full stop.
+- `catalog-model.spec.ts`: the line of a reading from a job with a result, with a result of zero and with none.
+- `e2e/catalog.spec.ts`: the row's count is the job's result, the step makes no request to `/api/v1/audit`, and the refusal's whole
+  sentence.
+
+## Not done
+
+- A job finished before V035 has no result; the Catalog step says only that it was read, as before. No backfill.
+- Other job types have no result yet; each adds a record to `JobResult` when a screen needs one.
+
+# RG-3b progress: the Utah adapter against the real public sources (PR #84)
+
+Branch `rg-utah-live`. Decisions D-721 to D-725 in `docs/decisions/RG-3b.md`; the findings per source in
+`docs/real-data/RG-3b-utah-sources.md`. Evidence class: authorized real data, local run (D-720). No cost: no paid service,
+no model call, no cloud resource. No migration.
+
+## Done
+
+- **Sources verified live** (robots.txt and terms read per host; each address fetched): the registry is five entries, each with
+  a verified `accessNote` and `provenance` and a recommendation of `PERMITTED` (the file stays `UNREVIEWED`: an import cannot
+  permit, D-581). Dropped: the Code section's stable address (a script shell), the `adminrules.utah.gov` address (404; the
+  site is drawn by JavaScript), the `commerce.utah.gov` directory, the DOPL root. Added: the section's versioned file, the
+  proposed rule filing, the change in proposed rule, the Bulletin excerpt of June 2025 (not rule text), the DOPL licensing
+  page on its real host.
+- **Run on a LIVE tenant on slot 2** (PostgreSQL 5435, backend 8083, torn down afterwards): the registry imported through
+  `POST /rule-sources/import`, the five sources permitted through the governance request, one "Check now" each. First run with
+  the RG-3 profiles, second run with the fixed ones.
+- **Profile fixes**, each with a test on invented fixtures that copy the real structure: Code section furniture (neighbour
+  links, download options); the agency's form and the Bulletin excerpt (start and end, running heads, "Filing ID"); no date from
+  "MAY become effective on"; dates read only from the form, not from the rule text it proposes; decimal section numbers and
+  bracketed deletions; the DOPL licensing page profile (new); DOPL R-numbered PDFs are not rule text. Profile names move to
+  `utah-code-section-2`, `utah-admin-rule-2`, `utah-bulletin-filing-2`, `utah-dopl-page-1`, so existing baselines are re-made once.
+- The three bugs the panel queued as LAW-1 (decimal section numbers, the filing pattern, "may become effective") are fixed here
+  because they blocked reading the real filings.
+
+## Tests
+
+`make backend-test` after the last change: see the pull request. Unit tests of the profiles ran first on their own; the
+fixtures are in `backend/src/test/resources/sources/utah/`.
+
+## Open
+
+DOM-1's list is in `docs/real-data/RG-3b-utah-sources.md`. Proposed: RG-3c, follow the current version of a Code section
+from the script of the stable address, and find a public address for the codified rule.

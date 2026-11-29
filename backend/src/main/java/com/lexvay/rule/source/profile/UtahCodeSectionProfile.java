@@ -19,7 +19,7 @@ public class UtahCodeSectionProfile extends UtahPageProfile {
 
     @Override
     public String name() {
-        return "utah-code-section-1";
+        return "utah-code-section-2";
     }
 
     @Override

@@ -33,7 +33,8 @@ final class CatalogReader {
     record Cell(String text, int start, int end) {
     }
 
-    private static final Pattern CODE = Pattern.compile("^([A-Z]{2,5})\\s?(\\d{3,4}[A-Z]?)(?![A-Za-z0-9])");
+    /** A subject of two to five capitals, or two words as a department writes it ("ED PS 6051", "ED PS6010"), then the number. */
+    private static final Pattern CODE = Pattern.compile("^([A-Z]{2,5}|[A-Z]{2}\\s[A-Z]{2,3})\\s?(\\d{3,4}[A-Z]?)(?![A-Za-z0-9])");
     /** Words that look like a course prefix at the start of a heading: "FALL 2026". */
     private static final Set<String> NOT_A_SUBJECT = Set.of("FALL", "WINTER");
     private static final String UNIT = "(?:semester\\s+|quarter\\s+)?(?:credits?|credit\\s+hours?|cr\\.?|units?)";
@@ -48,6 +49,9 @@ final class CatalogReader {
             + ")\\s+(?:(?:elective\\s+)?courses?\\s+)?" + FROM_LIST, Pattern.CASE_INSENSITIVE);
     private static final Pattern CHOOSE_CREDITS = Pattern.compile(CHOOSE + "(?:at\\s+least\\s+|a\\s+minimum\\s+of\\s+|minimum\\s+of\\s+)?("
             + CatalogNumbers.NUMBER + ")\\s+(?:semester\\s+|quarter\\s+)?(?:credits?|credit\\s+hours?)\\s+" + FROM_LIST, Pattern.CASE_INSENSITIVE);
+    /** "Assessment and Measurement (6 Hours Required)", "Counseling Theory and Practice (23 Hours)": the hours the listed courses have to give. */
+    private static final Pattern CREDIT_HOURS_GROUP = Pattern.compile("^[^;:()]{1,80}?\\s*\\(\\s*(" + CatalogNumbers.NUMBER
+            + ")\\s+(?:credit\\s+)?hours?(?:\\s+required)?\\s*\\)\\s*:?$", Pattern.CASE_INSENSITIVE);
     private static final int MAX_LABEL = 100;
     private static final Pattern TABLE_HEADER = Pattern.compile("^(?:code|course|course code|course number|title|course title|credits?|credit hours?"
             + "|hours|units?|prerequisites?|notes?)$", Pattern.CASE_INSENSITIVE);
@@ -66,7 +70,8 @@ final class CatalogReader {
      */
     private static final int MAX_ROW_CELL = MAX_TITLE + 100;
     private static final int MAX_HEADER_TITLE = 100;
-    private static final int MAX_DESCRIPTION_CELLS = 6;
+    private static final int MAX_DESCRIPTION_CELLS = 12;
+    private static final int MAX_LINES_BEFORE_LABEL = 6;
     private static final int MAX_DESCRIPTION = 2000;
     private static final int MIN_DESCRIPTION_WORDS = 5;
     private static final int MAX_SKIPPED_BEFORE_DESCRIPTION = 3;
@@ -153,7 +158,7 @@ final class CatalogReader {
                 if (row.isPresent()) {
                     take(row.get(), cells.get(i), cells.get(row.get().next() - 1));
                     if (section == Section.NONE) {
-                        description(row.get()).ifPresent(found::add);
+                        description(row.get(), cells.get(row.get().next() - 1)).ifPresent(found::add);
                     }
                     i = row.get().next();
                     continue;
@@ -161,7 +166,7 @@ final class CatalogReader {
             }
             i = other(i);
         }
-        closeGroup();
+        closeGroup(true);
     }
 
     /** A cell that is not a course row: a heading, a table header, an "or", or the end of whatever came before. */
@@ -170,13 +175,17 @@ final class CatalogReader {
         if (TABLE_HEADER.matcher(cell).matches() || (CONNECTOR.matcher(cell).matches() && section == Section.CHOICE)) {
             return i + 1;
         }
-        closeGroup();
+        if (group != null && !isSectionHeading(cell) && startsCourseRow(i + 1)) {
+            group = null;
+        }
+        closeGroup(false);
         section = Section.NONE;
         if (cell.length() > MAX_LABEL) {
             return i + 1;
         }
         Matcher count = CHOOSE_COUNT.matcher(cell);
         Matcher credits = CHOOSE_CREDITS.matcher(cell);
+        Matcher hoursGroup = CREDIT_HOURS_GROUP.matcher(cell);
         if (count.matches() && CatalogNumbers.count(count.group(1)).isPresent()) {
             group = new OpenGroup(label(cell), GroupKind.CHOOSE_COUNT, CatalogNumbers.count(count.group(1)).get(), null, cells.get(i));
             section = Section.CHOICE;
@@ -185,8 +194,25 @@ final class CatalogReader {
             section = Section.CHOICE;
         } else if (REQUIRED_HEADING.matcher(cell).matches()) {
             section = Section.REQUIRED;
+        } else if (hoursGroup.matches() && CatalogNumbers.credits(hoursGroup.group(1)).isPresent()) {
+            group = new OpenGroup(label(cell), GroupKind.CHOOSE_CREDITS, null, CatalogNumbers.credits(hoursGroup.group(1)).get(), cells.get(i));
+            section = Section.CHOICE;
         }
         return i + 1;
+    }
+
+    /** A line that opens a required section or a block of choices: what is allowed to end a block of courses. */
+    private static boolean isSectionHeading(String cell) {
+        return REQUIRED_HEADING.matcher(cell).matches() || CHOOSE_COUNT.matcher(cell).matches() || CHOOSE_CREDITS.matcher(cell).matches()
+                || CREDIT_HOURS_GROUP.matcher(cell).matches();
+    }
+
+    private boolean startsCourseRow(int i) {
+        if (i >= cells.size()) {
+            return false;
+        }
+        Matcher code = CODE.matcher(cells.get(i).text());
+        return code.find() && !NOT_A_SUBJECT.contains(code.group(1)) && row(i, code).isPresent();
     }
 
     private static String label(String heading) {
@@ -211,9 +237,16 @@ final class CatalogReader {
         }
     }
 
-    private void closeGroup() {
+    /**
+     * Ends the open "choose" block and proposes it when the page read it completely. A block of credits that runs to the end of
+     * the page may go on over the next one, whose rows nobody reads together with it, so it is not proposed; and a block that
+     * a line which is not a heading interrupted and whose rows then go on (a title that wraps) was read only in part, so
+     * {@link #other} drops it before it gets here.
+     */
+    private void closeGroup(boolean endOfPage) {
         if (group != null && !group.members.isEmpty() && group.members.size() <= MAX_MEMBERS
-                && (group.minCount == null || group.minCount <= group.members.size())) {
+                && (group.minCount == null || group.minCount <= group.members.size())
+                && !(endOfPage && group.rule == GroupKind.CHOOSE_CREDITS)) {
             found.add(new Candidate(ProposalKind.CHOICE_GROUP, new ChoiceGroup(group.label, group.rule, group.minCount, group.minCredits,
                     List.copyOf(group.members.values())), pageNumber, text.substring(group.start, group.end)));
         }
@@ -225,7 +258,7 @@ final class CatalogReader {
      * the title's cell, with a unit, or in the cell after it. A row with no usable title is not a row.
      */
     private Optional<Row> row(int i, Matcher code) {
-        String courseCode = code.group(1) + " " + code.group(2);
+        String courseCode = code.group(1).replace(" ", "") + " " + code.group(2);
         String rest = cells.get(i).text().substring(code.end()).replaceFirst("^[\\s.:–—-]+", "");
         int titleCell = i;
         if (rest.isEmpty()) {
@@ -278,15 +311,18 @@ final class CatalogReader {
 
     /**
      * The description under a course heading, in the cells that follow its row: after the credits and the lines of
-     * metadata, the first paragraph, a label such as "Description:" removed. It is read only from a plain heading
-     * (a short title that starts with a capital) and only when the paragraph is a whole sentence of some length.
+     * metadata, or after a line that only says "Description", the first paragraph, a label such as "Description:" removed.
+     * It is read only from a heading: a row that shares its line with other cells is a table row, and a heading needs
+     * credits or a "Description" label as proof that a course page, not a list of titles, follows. It must be a plain
+     * heading (a short title that starts with a capital) and the paragraph a whole sentence of some length.
      */
-    private Optional<Candidate> description(Row row) {
-        if (row.title().length() > MAX_HEADER_TITLE) {
+    private Optional<Candidate> description(Row row, Cell last) {
+        if (row.title().length() > MAX_HEADER_TITLE || !endsItsLine(row, last)) {
             return Optional.empty();
         }
-        int i = row.next();
-        for (int skipped = 0; i < cells.size() && skipped < MAX_SKIPPED_BEFORE_DESCRIPTION && isLead(cells.get(i).text()); skipped++) {
+        int i = labelLine(row.next()).orElse(row.next());
+        boolean labelled = i > row.next();
+        for (int skipped = 0; !labelled && i < cells.size() && skipped < MAX_SKIPPED_BEFORE_DESCRIPTION && isLead(cells.get(i).text()); skipped++) {
             i++;
         }
         if (i >= cells.size() || isCourseOrHeading(cells.get(i).text())) {
@@ -294,7 +330,11 @@ final class CatalogReader {
         }
         Cell first = cells.get(i);
         Matcher label = DESCRIPTION_LABEL.matcher(first.text());
-        int start = first.start() + (label.find() ? label.end() : 0);
+        boolean labelHere = label.find();
+        if (row.credits() == null && !labelled && !labelHere) {
+            return Optional.empty();
+        }
+        int start = first.start() + (labelHere ? label.end() : 0);
         int end = first.end();
         int used = 1;
         while (!SENTENCE_END.matcher(text.substring(start, end)).find() && used < MAX_DESCRIPTION_CELLS && i + used < cells.size()
@@ -310,6 +350,25 @@ final class CatalogReader {
         return Optional.of(new Candidate(ProposalKind.COURSE_DESCRIPTION, new CourseDescription(row.code(), words), pageNumber, quote));
     }
 
+    /** True when nothing else stands on the line where the row ends: a cell after it on that line makes it a table row. */
+    private boolean endsItsLine(Row row, Cell last) {
+        return row.next() >= cells.size() || text.substring(last.end(), cells.get(row.next()).start()).indexOf('\n') >= 0;
+    }
+
+    /** The index of the cell after a line that only says "Description", when one comes before the next course or heading. */
+    private Optional<Integer> labelLine(int from) {
+        for (int j = from; j < cells.size() && j < from + MAX_LINES_BEFORE_LABEL; j++) {
+            String cell = cells.get(j).text();
+            if (DESCRIPTION_LABEL_ONLY.matcher(cell).matches()) {
+                return Optional.of(j + 1);
+            }
+            if (isCourseOrHeading(cell)) {
+                break;
+            }
+        }
+        return Optional.empty();
+    }
+
     /** A cell that comes between a course heading and its description: the credits, a line of metadata, the label. */
     private static boolean isLead(String cell) {
         return CREDITS_CELL.matcher(cell).matches() || METADATA.matcher(cell).matches() || DESCRIPTION_LABEL_ONLY.matcher(cell).matches();
@@ -317,6 +376,6 @@ final class CatalogReader {
 
     private static boolean isCourseOrHeading(String cell) {
         return CODE.matcher(cell).find() || REQUIRED_HEADING.matcher(cell).matches() || CHOOSE_COUNT.matcher(cell).matches()
-                || CHOOSE_CREDITS.matcher(cell).matches() || TABLE_HEADER.matcher(cell).matches();
+                || CHOOSE_CREDITS.matcher(cell).matches() || CREDIT_HOURS_GROUP.matcher(cell).matches() || TABLE_HEADER.matcher(cell).matches();
     }
 }

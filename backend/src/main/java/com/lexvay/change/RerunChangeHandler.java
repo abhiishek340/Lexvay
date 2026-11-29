@@ -14,6 +14,7 @@ import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.QuoteVerifier;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.program.Course;
@@ -66,11 +67,11 @@ public class RerunChangeHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID eventId = UUID.fromString(String.valueOf(payload.get("changeEventId")));
         ChangeEvent event = changes.findById(eventId).orElseThrow(() -> new PermanentJobFailure("Change event " + eventId + " not found"));
         if (event.status() == ChangeStatus.HANDLED) {
-            return;
+            return Optional.empty();
         }
         Map<String, Object> summary = event.kind() == ChangeKind.RULE_VERSION ? rerunRuleVersion(event) : rerunCourseVersion(event);
         changes.markHandled(eventId);
@@ -78,6 +79,7 @@ public class RerunChangeHandler implements JobHandler {
         detail.put("jobId", job.id().toString());
         detail.put("kind", event.kind().name());
         audit.recordAs(null, "CHANGE_RERUN", "change_event", eventId, detail);
+        return Optional.empty();
     }
 
     /** New requirements: carry over unchanged ones with their decision, evaluate changed or new ones afresh. */

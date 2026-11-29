@@ -665,11 +665,12 @@ is tried again at the next schedule. The reasons name ids, paths and counts, nev
 
 ### Importing a real-data source registry
 
-`seed/real/utah-cmhc/sources.json` lists the four official sources of the Utah clinical mental health counseling pathway:
-the Code section, the administrative rule, the State Bulletin location and the licensing page. It holds addresses and
-governance only, never rule text, and it is kept apart from the fictional demo seed. Each entry says in `accessNote` and
-`provenance` how its address was found (a web search on 2026-11-28) and that most of the addresses are patterns that were
-not themselves seen. Nothing in the file has been fetched or reviewed.
+`seed/real/utah-cmhc/sources.json` lists the five official sources of the Utah clinical mental health counseling pathway
+that a monitor can read: the versioned file of Code section 58-60-405, three State Bulletin filings of rule R156-60e on
+`commerce.utah.gov` and the licensing page. It holds addresses and governance only, never rule text, and it is kept apart
+from the fictional demo seed. Each entry's `accessNote` and `provenance` record what was read on 2026-11-28 (robots.txt, the
+terms of use, the HTTP result) and recommend `PERMITTED`; the codified rule at `adminrules.utah.gov` has no entry because
+the site draws its rules with JavaScript (RG-3b, `docs/real-data/RG-3b-utah-sources.md`).
 
 - **Who and where.** An administrator posts the file as the body of `POST /api/v1/rule-sources/import` (content type
   `application/json`). A demo organisation is refused with 409: real addresses go into a `LIVE` organisation only
@@ -685,9 +686,10 @@ not themselves seen. Nothing in the file has been fetched or reviewed.
   created and how many were already monitored, with the SHA-256 of the file.
 - **Audit.** `RULE_SOURCES_IMPORTED` carries the registry name, the count created, the count already monitored and the
   file's SHA-256, so the file that was imported can be identified later; each source also has `RULE_SOURCE_CREATED`.
-- **Before the first fetch.** DOM-1 (the licensure expert) confirms each address and the page to read, the monitoring
-  contact URL is set, the terms and robots.txt of each host are read, and only then is a source permitted. The first
-  fetch of a Utah host needs the founder's approval (RG-3b).
+- **Before a source is permitted.** DOM-1 (the licensure expert) confirms each address and the page to read, the monitoring
+  contact URL is set, and the terms and robots.txt of each host are read; the entries record the finding of 2026-11-28, which
+  DOM-1 confirms. The owner approved public fetches on 2026-11-28 (D-720); the first fetches were made on a local `LIVE`
+  organisation (RG-3b).
 
 Utah sources are read by profiles chosen by their address (D-577): the page's navigation, footers and timestamps are not
 part of the text that is compared, so a footer that changes is not a change of the rule. Dates the text states
@@ -740,11 +742,14 @@ What the reader proposes, and what accepting does:
 | Kind | Read from | Accepting |
 |---|---|---|
 | `REQUIRED_COURSE` | a row of code, title and credits under a heading that starts "Required" or "Core" | creates the course (required, in the "Required courses" group) with the credits stated |
-| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following" and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
+| `CHOICE_GROUP` | a heading such as "Choose 2 of the following" or "Choose at least 6 credits from the following", or a name with its hours ("Assessment and Measurement (6 Hours Required)"), and the course rows under it | creates the members that do not exist yet (not required) and the group, citing the quote |
 | `PROGRAM_TOTAL_CREDITS`, `PRACTICUM_HOURS`, `INTERNSHIP_HOURS` | a sentence that states one number ("Total credits: 60", "Practicum: 100 hours", "a 600 clock hour internship") | records a program fact through the facts service, which verifies the quote again |
 | `COURSE_DESCRIPTION` | the paragraph under a course heading | nothing is created; the accepted description counts as evidence in the manifest |
 
-What it deliberately does not read: a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
+What it deliberately does not read: a list of courses that runs to the end of its page or that a line other than a heading
+interrupts (a title that wraps), because it would offer a part of the list as the list; hours that cover the practicum and the
+internship together ("800 hours Practicum & Internship"); a table of semesters ("Year 1 Fall") whose rows are not under a
+required or choose heading (AC-3b, D-726 to D-729); a credits number that only ends a title ("Research Methods 3" has no credits; "3 credits",
 "(3)" or a cell of its own do), a row under no required or choose heading, a range of hours or of total credits, and "3 credit
 hours of practicum" (credits, not hours). A credits range on a course ("3-4") is kept as a range; accepting such a course
 creates it with its credits **not recorded**, because choosing a number would be arithmetic the product does not do. The catalog
@@ -764,9 +769,11 @@ courses with credits not recorded, and graduation groups without a recorded mini
 blocks. It is computed on every request, stored nowhere, and states no verdict about the program. A state with no approved rule in
 force is listed under `jurisdictionsWithoutRule`, and the manifest says nothing for it.
 
-Whether a real university's pages can be read this way is not known yet. Every test uses invented pages (each opens with
-"SYNTHETIC FIXTURE: not the text of any university catalog"); a live check is AC-3b and needs the founder's approval for live
-fetches.
+Whether a real university's pages can be read this way was measured once, on the University of Utah's public clinical mental
+health counseling pages (AC-3b, `docs/real-data/AC-3b-utah-catalog.md`): the reader proposes the program's total credits, the
+groups of courses with their hours and one course description, and cannot supply per-course credits, separate practicum and
+internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
+"SYNTHETIC FIXTURE: not the text of any university catalog").
 
 ## Health
 
