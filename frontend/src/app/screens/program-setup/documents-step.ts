@@ -6,8 +6,11 @@ import { FileSelectEvent, FileUpload } from 'primeng/fileupload';
 import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
+import { isHeld, privacyLine } from '../../core/privacy';
+import { problemDetail } from '../../core/problem';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { Sheet } from '../../shared/sheet/sheet';
+import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
 import { DocumentState, currentVersion, documentKindLabel } from './setup-model';
@@ -48,7 +51,7 @@ const DOCUMENT_STATE: Record<DocumentState, { label: string }> = {
  */
 @Component({
   selector: 'lx-setup-documents',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, FileUpload, Select, Skeleton, DocumentViewer, Sheet, Withdrawn],
+  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, FileUpload, Select, Skeleton, DocumentViewer, Sheet, Withdrawn, CurriculumNotice],
   templateUrl: './documents-step.html',
   styleUrl: './steps.css',
 })
@@ -57,7 +60,9 @@ export class DocumentsStep {
   readonly announce = output<SetupNotice>();
   private readonly uploader = viewChild<FileUpload>('uploader');
 
-  readonly documentState = DOCUMENT_STATE;
+  readonly privacyLine = privacyLine;
+  /** The uploader's statement that the files are curriculum documents; asked again for every batch (PRIV-1). */
+  readonly attested = signal(false);
   readonly kinds = KINDS.map((value) => ({ value, label: documentKindLabel(value) }));
   readonly kindLabel = documentKindLabel;
 
@@ -99,6 +104,7 @@ export class DocumentsStep {
 
   async upload(): Promise<void> {
     const count = this.store.queue.waiting().length;
+    this.attested.set(false);
     await this.store.uploadWaiting();
     this.announce.emit({ summary: `${count} ${count === 1 ? 'file' : 'files'} sent`, detail: 'Reading starts at once.' });
   }
@@ -107,6 +113,28 @@ export class DocumentsStep {
   uploadLabel(entry: UploadEntry): string {
     const label = UPLOAD_STATE[entry.state].label;
     return entry.state === 'READY' ? `${label} (${entry.pageCount} ${entry.pageCount === 1 ? 'page' : 'pages'})` : label;
+  }
+
+  /** The state column: a held document says so before it says it was read. */
+  stateLabel(document: ProgramDocument, state: DocumentState): string {
+    if (isHeld(document.privacy)) { return document.privacy?.kind === 'WITHDRAWN' ? 'Withdrawn' : 'Held'; }
+    return state === 'READY' ? `${DOCUMENT_STATE.READY.label}, ${document.pageCount} ${document.pageCount === 1 ? 'page' : 'pages'}` : DOCUMENT_STATE[state].label;
+  }
+
+  /** Whether the document can be opened here: one the screen holds only by the administrator who decides on it. */
+  readable(document: ProgramDocument, state: DocumentState): boolean {
+    return state === 'READY' && (!isHeld(document.privacy) || this.store.canDecidePrivacy());
+  }
+
+  async decide(document: ProgramDocument, decision: 'confirm-clean' | 'withdraw'): Promise<void> {
+    try {
+      await this.store.decidePrivacy(document.id, decision);
+      this.announce.emit(decision === 'withdraw'
+        ? { summary: 'Document withdrawn', detail: `${document.filename} stays out of search and of what a model reads.` }
+        : { summary: 'Document confirmed clean', detail: `${document.filename} is now searchable and can be cited.` });
+    } catch (e: unknown) {
+      this.announce.emit({ summary: 'The decision was not recorded', detail: problemDetail(e, 'The decision could not be recorded.'), severity: 'error' });
+    }
   }
 
   size(bytes: number): string {

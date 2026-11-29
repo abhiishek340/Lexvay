@@ -169,17 +169,20 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         String upload = "/api/v1/programs/" + PROGRAM + "/documents";
         return Stream.of(
                 Arguments.of("upload: program id is not a UUID", "/api/v1/programs/" + BAD_ID + "/documents",
-                        Map.of("kind", "SYLLABUS"), file("a.txt"), 400),
-                Arguments.of("upload: file part missing", upload, Map.of("kind", "SYLLABUS"), null, 400),
-                Arguments.of("upload: kind missing", upload, Map.of(), file("b.txt"), 400),
-                Arguments.of("upload: unknown kind", upload, Map.of("kind", "NOVEL"), file("c.txt"), 400),
+                        Map.of("kind", "SYLLABUS", "attested", "true"), file("a.txt"), 400),
+                Arguments.of("upload: file part missing", upload, Map.of("kind", "SYLLABUS", "attested", "true"), null, 400),
+                Arguments.of("upload: kind missing", upload, Map.of("attested", "true"), file("b.txt"), 400),
+                Arguments.of("upload: unknown kind", upload, Map.of("kind", "NOVEL", "attested", "true"), file("c.txt"), 400),
+                Arguments.of("upload: attestation missing", upload, Map.of("kind", "SYLLABUS"), file("e.txt"), 400),
+                Arguments.of("upload: attestation is not a boolean", upload, Map.of("kind", "SYLLABUS", "attested", "maybe"), file("f.txt"), 400),
+                Arguments.of("upload: attestation refused", upload, Map.of("kind", "SYLLABUS", "attested", "false"), file("g.txt"), 400),
                 Arguments.of("upload: course version id is not a UUID", upload,
-                        Map.of("kind", "SYLLABUS", "courseVersionId", BAD_ID), file("d.txt"), 400),
-                Arguments.of("upload: oversized file name", upload, Map.of("kind", "SYLLABUS"),
+                        Map.of("kind", "SYLLABUS", "attested", "true", "courseVersionId", BAD_ID), file("d.txt"), 400),
+                Arguments.of("upload: oversized file name", upload, Map.of("kind", "SYLLABUS", "attested", "true"),
                         file("a".repeat(300) + ".txt"), 400),
-                Arguments.of("upload: control character in file name", upload, Map.of("kind", "SYLLABUS"),
+                Arguments.of("upload: control character in file name", upload, Map.of("kind", "SYLLABUS", "attested", "true"),
                         file("a\u0000b.txt"), 400),
-                Arguments.of("upload: line break in file name", upload, Map.of("kind", "SYLLABUS"),
+                Arguments.of("upload: line break in file name", upload, Map.of("kind", "SYLLABUS", "attested", "true"),
                         file("a\r\nb.txt"), 400),
                 Arguments.of("report check: file part missing", "/api/v1/reports/check", Map.of(), null, 400),
                 Arguments.of("report check: file is not a PDF", "/api/v1/reports/check", Map.of(), file("report.pdf"), 400),
@@ -573,6 +576,7 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         bodies.post("review: unknown kind", postReview, reviews, with(review, "kind", "APPROVED_BY_VIBES"));
         bodies.post("review: oversized note", postReview, reviews, with(review, "note", "n".repeat(4001)));
         bodies.post("review: control character in note", postReview, reviews, with(review, "note", "a\u0000b"));
+        bodies.post("review: note holds a Social Security number", postReview, reviews, with(review, "note", "Maria's number is 123-45-6789"));
 
         // --- determinations ---
         Map<String, Object> sign = Map.of("jurisdiction", "CA", "outcome", "MEETS");
@@ -614,12 +618,37 @@ class InputValidationTableTest extends AbstractDatabaseTest {
         bodies.post("evidence response: page number zero", postResponse, evidence, with(response, "pageNumber", 0));
         bodies.post("evidence response: oversized comment", postResponse, evidence, with(response, "comment", "c".repeat(4001)));
         bodies.post("evidence response: control character in comment", postResponse, evidence, with(response, "comment", "a\u0000b"));
+        bodies.post("evidence response: comment holds a date of birth", postResponse, evidence, with(response, "comment", "Student DOB: 04/12/2001"));
         rows.add(row("evidence responses list: mapping id is not a UUID", "GET /api/v1/mappings/{id}/evidence-responses",
                 HttpMethod.GET, "/api/v1/mappings/" + BAD_ID + "/evidence-responses", null, null, 400));
         rows.add(row("evidence requests: program id is not a UUID", "GET /api/v1/programs/{programId}/evidence-requests",
                 HttpMethod.GET, "/api/v1/programs/" + BAD_ID + "/evidence-requests", null, null, 400));
         rows.add(row("evidence requests: unknown status", "GET /api/v1/programs/{programId}/evidence-requests",
                 HttpMethod.GET, "/api/v1/programs/" + PROGRAM + "/evidence-requests?status=SOMETIMES", null, null, 400));
+
+        // --- privacy screen (PRIV-1) ---
+        Map<String, Object> privacy = Map.of("studentIdMasks", List.of("U#######"), "staffEmailDomains", List.of("example.edu"));
+        String privacySettings = "/api/v1/privacy/settings";
+        String putPrivacy = "PUT /api/v1/privacy/settings";
+        rows.add(row("privacy settings: read", "GET /api/v1/privacy/settings", HttpMethod.GET, privacySettings, null, null, 200));
+        rows.add(signerRow("privacy settings: a signer is refused the read", "GET /api/v1/privacy/settings", HttpMethod.GET, privacySettings, null, null, 403));
+        rows.add(rawJson("privacy settings: masks missing", putPrivacy, HttpMethod.PUT, privacySettings, json(without(privacy, "studentIdMasks")), 400));
+        rows.add(rawJson("privacy settings: domains missing", putPrivacy, HttpMethod.PUT, privacySettings, json(without(privacy, "staffEmailDomains")), 400));
+        rows.add(rawJson("privacy settings: a mask with too few digits", putPrivacy, HttpMethod.PUT, privacySettings, json(with(privacy, "studentIdMasks", List.of("U##"))), 400));
+        rows.add(rawJson("privacy settings: a mask that is a regular expression", putPrivacy, HttpMethod.PUT, privacySettings, json(with(privacy, "studentIdMasks", List.of("(a+)+#####"))), 400));
+        rows.add(rawJson("privacy settings: oversized mask", putPrivacy, HttpMethod.PUT, privacySettings, json(with(privacy, "studentIdMasks", List.of("#".repeat(33)))), 400));
+        rows.add(rawJson("privacy settings: a domain that is not a domain", putPrivacy, HttpMethod.PUT, privacySettings, json(with(privacy, "staffEmailDomains", List.of("not a domain"))), 400));
+        rows.add(rawJson("privacy settings: too many domains", putPrivacy, HttpMethod.PUT, privacySettings,
+                json(with(privacy, "staffEmailDomains", java.util.stream.IntStream.range(0, 51).mapToObj(i -> "d" + i + ".edu").toList())), 400));
+        rows.add(rawJson("privacy settings: body is not JSON", putPrivacy, HttpMethod.PUT, privacySettings, "{not json", 400));
+        rows.add(signerRow("privacy settings: a signer is refused", putPrivacy, HttpMethod.PUT, privacySettings, json(privacy), JSON, 403));
+        for (String action : List.of("confirm-clean", "withdraw")) {
+            String endpoint = "POST /api/v1/documents/{id}/privacy/" + action;
+            rows.add(row("privacy " + action + ": id is not a UUID", endpoint, HttpMethod.POST, "/api/v1/documents/" + BAD_ID + "/privacy/" + action, null, null, 400));
+            rows.add(row("privacy " + action + ": unknown document", endpoint, HttpMethod.POST, "/api/v1/documents/" + ID + "/privacy/" + action, null, null, 404));
+            rows.add(row("privacy " + action + ": a document the screen does not hold", endpoint, HttpMethod.POST, "/api/v1/documents/" + DOCUMENT + "/privacy/" + action, null, null, 409));
+            rows.add(signerRow("privacy " + action + ": a signer is refused", endpoint, HttpMethod.POST, "/api/v1/documents/" + DOCUMENT + "/privacy/" + action, null, null, 403));
+        }
 
         // --- rule version diff ---
         rows.add(row("rule version diff: id is not a UUID", "GET /api/v1/rule-versions/{id}/diff", HttpMethod.GET,

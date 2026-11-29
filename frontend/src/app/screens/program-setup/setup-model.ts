@@ -3,6 +3,7 @@ import {
   Course, CourseVersion, DocumentView, Jurisdiction, NumericField, Pathway, PathwayGroup, Program, ProgramDocument, ProgramFact, RequirementView,
   RuleVersionView, Withdrawal,
 } from '../../core/models';
+import { isHeld } from '../../core/privacy';
 
 /** A document kind as the steps name it: "Degree plan", "Syllabus". */
 export function documentKindLabel(kind: string): string {
@@ -115,7 +116,7 @@ export function addableStates(all: readonly Jurisdiction[], targets: readonly st
  * those rules check is recorded as a program fact. The first three block Run assessment. The last is a warning: without
  * the fact the rules engine reports the requirement as missing evidence, which is correct, and the line says so. A
  * program without courses gets a warning too: there is nothing to cover, and every requirement matched against
- * documents will find nothing. Withdrawn courses and documents are left out, as the assessment leaves them out.
+ * documents will find nothing. Withdrawn courses and documents, and documents the privacy screen holds, are left out, as the assessment leaves them out.
  * `requirements` holds the requirement list of each assessed version by version id.
  */
 export function programReadiness(
@@ -123,7 +124,7 @@ export function programReadiness(
   ruleVersions: readonly RuleVersionView[], requirements: ReadonlyMap<string, readonly RequirementView[]>, today: string,
 ): Readiness {
   const courses = notWithdrawn(allCourses);
-  const documents = allDocuments.filter((d) => !d.document.withdrawn);
+  const documents = allDocuments.filter((d) => !d.document.withdrawn && !isHeld(d.document.privacy));
   const noStates = program.jurisdictions.length === 0;
   const withoutRules = program.jurisdictions.filter((code) => !assessedVersion(ruleVersions, code, program.licenseType, today));
   const readyVersions = new Set(documents.filter((d) => d.state === 'READY').map((d) => d.document.courseVersionId));

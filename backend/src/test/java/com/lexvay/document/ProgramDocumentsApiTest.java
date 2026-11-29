@@ -55,7 +55,7 @@ class ProgramDocumentsApiTest extends AbstractAssessmentTest {
         // Uploaded but not ingested yet: the job has not run, so the document has no pages.
         var upload = mvc.perform(multipart("/api/v1/programs/" + program + "/documents")
                 .file(new MockMultipartFile("file", "handbook.txt", "text/plain", "Fictional handbook.".getBytes(StandardCharsets.UTF_8)))
-                .param("kind", "HANDBOOK").with(user(t.contributor())).with(csrf()));
+                .param("kind", "HANDBOOK").param("attested", "true").with(user(t.contributor())).with(csrf()));
         assertThat(upload).hasStatus(202);
         pending = UUID.fromString(fx.read(upload).get("documentId").asString());
     }
