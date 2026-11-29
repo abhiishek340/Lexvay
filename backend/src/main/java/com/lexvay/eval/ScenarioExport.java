@@ -5,6 +5,7 @@ import com.lexvay.academic.AcademicSourceKind;
 import com.lexvay.academic.AcademicSourceService;
 import com.lexvay.academic.AcademicSync;
 import com.lexvay.academic.CreateAcademicSourceRequest;
+import com.lexvay.common.TenantContext;
 import com.lexvay.document.DocumentService;
 import com.lexvay.job.JobRunner;
 import com.lexvay.seed.SeedManifest;
@@ -48,7 +49,7 @@ final class ScenarioExport implements AutoCloseable {
         this.jobs = jobs;
         this.json = json;
         this.start = start.truncatedTo(ChronoUnit.SECONDS);
-        this.folder = dropRoot.resolve("lab-" + UUID.randomUUID());
+        this.folder = dropRoot.resolve(TenantContext.require().toString()).resolve("lab-" + UUID.randomUUID());
         try {
             Files.createDirectories(folder);
         } catch (IOException e) {

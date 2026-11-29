@@ -96,6 +96,7 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_COOKIE_SECURE` | `true` when users reach the service over HTTPS | false |
 | `LEXVAY_FORWARD_HEADERS` | `native` behind a reverse proxy or load balancer, so client address and scheme come from the proxy headers; leave `none` when the container is reached directly | none |
 | `LEXVAY_RATELIMIT_LOGIN_PER_MINUTE`, `LEXVAY_RATELIMIT_API_PER_MINUTE`, `LEXVAY_RATELIMIT_UPLOAD_PER_MINUTE`, `LEXVAY_UPLOAD_MAX_MB` | Rate limits and upload size (WS-SEC) | 10, 600, 30, 25 |
+| `LEXVAY_PDF_MAX_MEMORY` | What PDFBox may hold while it reads a PDF (a quarter in memory, the rest in temporary files), and, as a quarter of it, how far one compressed stream of a PDF may expand; a PDF over either is refused (SEC-14) | `256MB` |
 | `LEXVAY_REQUEST_MAX_BODY_SIZE` | The largest body of a request that is not an upload (SEC-4); a larger one is answered with 413 before it is read | `2MB` |
 | `LEXVAY_PACKAGE_MAX_BYTES` | Largest evidence package, in bytes; a larger one fails its job with a message and nothing is stored (F15) | 536870912 (512 MB) |
 | `LEXVAY_RULE_SOURCES_ENABLED`, `LEXVAY_RULE_SOURCES_POLL_INTERVAL_MS` | Whether the service queues checks of permitted rule sources on a schedule, and how often it looks for due ones (F12). Off by default. See "Monitoring etiquette" | `false`, 300000 |
@@ -612,13 +613,33 @@ valid. Replace `sourceId` with the id of your source:
 ### Set up a drop folder
 
 1. Set `LEXVAY_ACADEMIC_DROP_ROOT` to a directory the service can read (a mounted volume), for example `/var/lexvay/drop`. The
-   service never writes there. Give the institution's process, or an operator, write access to one folder per source. The root
-   should be a volume of its own that holds nothing else (`docs/SECURITY.md`, section 1.1).
-2. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
-   "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the root and is a folder of its own. Add
-   `"programScope": ["P-CMHC"]` to bring in only those programs of the export (the others are counted as out of scope).
-3. Tell the institution the `id` in the answer: it goes in `sourceId` of every manifest. The institution writes the documents,
+   service never writes there. The root should be a volume of its own that holds nothing else (`docs/SECURITY.md`, section 1.1).
+2. Each organisation has a folder of its own in the root, named by its tenant id: `<root>/<tenant id>/`. The server chooses it and
+   a source cannot name another. Create it and give the institution's process, or an operator, write access to one folder per
+   source inside it. The tenant id is `user.tenantId` in `GET /api/v1/auth/session` for an administrator who is signed in, or
+   `SELECT id, name FROM tenant` as the schema owner.
+3. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
+   "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the organisation's folder and is a folder of its
+   own, so the export is read from `<root>/<tenant id>/northfield/`. Add `"programScope": ["P-CMHC"]` to bring in only those
+   programs of the export (the others are counted as out of scope).
+4. Tell the institution the `id` in the answer: it goes in `sourceId` of every manifest. The institution writes the documents,
    then `manifest.json` last, so a sync never reads a manifest whose files are not there yet.
+
+### Move drop folders under their organisation
+
+Before SEC-14 every organisation's drop folders were directly under the root, and a source could name any of them. A sync of a
+source whose organisation has no folder under the root, or whose folder is a link, now fails with "This organisation has no
+folder ... under the drop root" and reads nothing. To move an installation that has drop folders:
+
+1. As the schema owner, list them: `SELECT tenant_id, drop_path FROM academic_source WHERE kind = 'DROP_FOLDER'`.
+2. For each row, `mkdir -p <root>/<tenant_id>` and `mv <root>/<drop_path> <root>/<tenant_id>/<drop_path>` (the first segment of
+   `drop_path` is the folder to move; a `drop_path` of `a/b` moves `<root>/a` and keeps `b` inside it). Do it between two syncs;
+   the institution's process keeps writing to the same folder name, now under the organisation's folder.
+3. Change the institution's upload path (or its mount) to `<root>/<tenant_id>/<drop_path>`.
+4. Ask for a sync of each source (`POST /api/v1/academic-sources/{id}/sync`); an export that is already the checkpoint is not
+   applied again, and the sync records only its own success.
+
+No database change is needed, and an old export's records keep the source they came from.
 
 ### Set up an SFTP account
 
@@ -774,6 +795,20 @@ health counseling pages (AC-3b, `docs/real-data/AC-3b-utah-catalog.md`): the rea
 groups of courses with their hours and one course description, and cannot supply per-course credits, separate practicum and
 internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
 "SYNTHETIC FIXTURE: not the text of any university catalog").
+
+## Job deadlines
+
+One thread claims and runs the jobs of every organisation, so a job that does not come back would hold all of them. The runner
+gives each job a deadline by type (SEC-14, `lexvay.jobs.deadline` in `application.yml`): 5 minutes for a rule source check, 10 for
+proposing facts from a catalog, 15 for a report, 20 for extracting requirements, 30 for an ingest, an academic sync, an evidence
+package and any type not listed, 60 for an assessment and a rerun. A job still running at its deadline is interrupted and fails
+for good, once: its reason ("The job ran longer than N minutes, the deadline of X jobs, and was stopped") is on the job, in the
+audit trail as `JOB_FAILED`, and the record it worked on is marked failed. What it had written is rolled back, and the next
+job starts at once. The abandoned thread is a daemon that ends when the work it was in does; a handler that never looks at its
+interrupt keeps its database connection until then, so a deadline that fires often is a bug to fix, not a setting to raise. To
+change one, set `lexvay.jobs.deadline.by-type.<TYPE>` (or `lexvay.jobs.deadline.fallback`) in a configuration file or as an
+environment variable such as `LEXVAY_JOBS_DEADLINE_BY_TYPE_CHECK_RULE_SOURCE=10m`; a type with a legitimate longer run needs the
+value raised here, not code changed.
 
 ## Health
 
