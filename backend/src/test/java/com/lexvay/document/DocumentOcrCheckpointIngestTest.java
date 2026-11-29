@@ -64,7 +64,7 @@ class DocumentOcrCheckpointIngestTest extends AbstractDatabaseTest {
     private UUID upload(UUID programId, byte[] pdf) throws Exception {
         var result = mvc.perform(multipart("/api/v1/programs/" + programId + "/documents")
                 .file(new MockMultipartFile("file", "scan.pdf", "application/pdf", pdf))
-                .param("kind", "SYLLABUS").with(user(t.contributor())).with(csrf()));
+                .param("kind", "SYLLABUS").param("attested", "true").with(user(t.contributor())).with(csrf()));
         assertThat(result).hasStatus(202);
         return UUID.fromString(json.readTree(result.getResponse().getContentAsString()).get("documentId").asString());
     }

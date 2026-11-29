@@ -4,6 +4,7 @@ import com.lexvay.document.ExtractedPage;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Knows how one publisher lays out its pages (RG-3, D-577). A profile separates the operative text from the page's
@@ -18,6 +19,21 @@ public interface SourceProfile {
 
     /** Whether the address is one this profile knows. Decided by host and path alone. */
     boolean handles(URI url);
+
+    /**
+     * The file that holds the text, for a source whose address is a shell that only names it (the stable address of a Code
+     * section, which a script fills with the version in force). Empty for every other page, so the page is read as it is.
+     *
+     * @param url  the address of the source
+     * @param html the page the server sent
+     */
+    default Optional<CurrentVersion> currentVersion(URI url, String html) {
+        return Optional.empty();
+    }
+
+    /** The file a shell names as the one in force, and the label the source gives that version. */
+    record CurrentVersion(URI file, String label) {
+    }
 
     /**
      * @param url        the address of the source

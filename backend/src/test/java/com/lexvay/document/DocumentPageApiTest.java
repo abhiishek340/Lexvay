@@ -54,7 +54,7 @@ class DocumentPageApiTest extends AbstractDatabaseTest {
 
     private UUID upload(UUID program, String filename, byte[] bytes, String kind, UUID courseVersion) throws Exception {
         var request = multipart("/api/v1/programs/" + program + "/documents")
-                .file(new MockMultipartFile("file", filename, "application/pdf", bytes)).param("kind", kind)
+                .file(new MockMultipartFile("file", filename, "application/pdf", bytes)).param("kind", kind).param("attested", "true")
                 .with(user(t.contributor())).with(csrf());
         if (courseVersion != null) {
             request.param("courseVersionId", courseVersion.toString());

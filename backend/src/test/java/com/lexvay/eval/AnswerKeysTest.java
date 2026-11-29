@@ -235,16 +235,18 @@ class AnswerKeysTest {
         AnswerKey key = keys().dev().get(1).key();
 
         assertThat(key.requirements()).isEmpty();
-        assertThat(key.scenarios()).hasSize(9);
-        assertThat(key.allRequirements()).hasSize(19);
-        AnswerKey.Scenario repealed = key.scenarios().get(8);
+        assertThat(key.scenarios()).hasSize(10);
+        assertThat(key.allRequirements()).hasSize(21);
+        AnswerKey.Scenario repealed = key.scenarios().get(9);
         assertThat(repealed.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.assess, AnswerKey.StepKind.sign,
                 AnswerKey.StepKind.repeal, AnswerKey.StepKind.assess);
-        AnswerKey.Scenario range = key.scenarios().get(7);
+        AnswerKey.Scenario range = key.scenarios().get(8);
         assertThat(range.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.catalog, AnswerKey.StepKind.assess);
         assertThat(range.steps().get(0).text()).startsWith("SYNTHETIC FIXTURE").contains("Total credits: 60-63");
         assertThat(range.steps().get(1).asOf()).isEqualTo(LocalDate.of(2026, 11, 28));
         assertThat(key.scenarios().get(6).licenseType()).isEqualTo("Fictional counselor license (proposed rules only)");
+        assertThat(key.scenarios().get(7).steps().get(0).anticipated()).as("the proposal that names a day it may become effective")
+                .isEqualTo(LocalDate.of(2026, 7, 1));
         write("safeguards.yml", safeguards.replaceFirst("step: withdraw", "step: delete"));
         assertThatThrownBy(() -> keys().dev()).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("safeguards.yml does not match keys/schema.json").hasMessageContaining("step");
@@ -265,13 +267,13 @@ class AnswerKeysTest {
         var askedDifferently = new AnswerKey.Requirement("R-1", "UT", "title R-1", "another text", RequirementType.SUBJECT, null, List.of(), missing,
                 standard, List.of(), null, null);
         var incomplete = List.of(
-                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.sign, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.repeal, null, null, null, null, null, null, null, null));
+                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.sign, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.repeal, null, null, null, null, null, null, null, null, null));
         AnswerKey base = key(AnswerKey.Split.dev, true, false, List.of());
         AnswerKey key = new AnswerKey(base.split(), base.provenance(), List.of(), List.of(
                 new AnswerKey.Scenario("one", "t", List.of(), null, incomplete, List.of(asked)),

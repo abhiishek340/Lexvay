@@ -9,6 +9,7 @@
       <p-select [options]="targets()" optionLabel="label" optionValue="value" [ngModel]="target()" (ngModelChange)="target.set($event)"
                 ariaLabelledBy="upload-target-label" appendTo="body" class="lx-target-select" data-testid="upload-target" />
     </div>
+    <lx-curriculum-notice />
     <p-fileupload #uploader mode="advanced" [multiple]="true" accept=".pdf,.docx,.txt" [customUpload]="true" [auto]="false" (onSelect)="chosen($event)"
                   styleClass="lx-dropzone">
       <ng-template #header let-choose="chooseCallback">
@@ -54,8 +55,14 @@
           </li>
         }
       </ul>
+      @if (store.queue.waiting().length > 0) {
+        <div class="lx-switch">
+          <input #attest type="checkbox" id="upload-attest" [checked]="attested()" (change)="attested.set(attest.checked)" data-testid="upload-attest" />
+          <label for="upload-attest">I confirm these files are curriculum documents.</label>
+        </div>
+      }
       <div class="lx-actions">
-        <button pButton type="button" [disabled]="store.queue.waiting().length === 0 || store.queue.busy()" [loading]="store.queue.busy()" (click)="upload()">
+        <button pButton type="button" [disabled]="store.queue.waiting().length === 0 || store.queue.busy() || !attested()" [loading]="store.queue.busy()" (click)="upload()">
           <span pButtonLabel>Upload {{ store.queue.waiting().length || '' }} {{ store.queue.waiting().length === 1 ? 'file' : 'files' }}</span>
         </button>
       </div>
@@ -83,13 +90,24 @@
               </th>
             }
             <td>
-              <button type="button" class="lx-doc-open" (click)="open(d.document.id, d.document.filename, $event.target)" [disabled]="d.state !== 'READY'"
+              <button type="button" class="lx-doc-open" (click)="open(d.document.id, d.document.filename, $event.target)" [disabled]="!readable(d.document, d.state)"
                       [attr.aria-label]="'Read ' + d.document.filename">{{ d.document.filename }}</button>
+              @if (d.document.privacy; as pv) {
+                <span class="lx-meta lx-row-note" data-testid="privacy-line" [attr.data-kind]="pv.kind">{{ privacyLine(pv) }}</span>
+                @if (pv.kind === 'SCREEN_FLAGGED' && store.canDecidePrivacy()) {
+                  <span class="lx-row-note lx-privacy-actions">
+                    <button type="button" class="lx-doc-open" (click)="decide(d.document, 'confirm-clean')"
+                            [attr.aria-label]="'Confirm that ' + d.document.filename + ' has no student data'">Confirm clean</button>
+                    <button type="button" class="lx-doc-open" (click)="decide(d.document, 'withdraw')"
+                            [attr.aria-label]="'Withdraw ' + d.document.filename + ', it has student data'">Withdraw</button>
+                  </span>
+                }
+              }
               @if (d.document.withdrawn; as w) { <lx-withdrawn class="lx-row-note" [withdrawal]="w" /> }
               @if (originOf(d.document); as o) { <span class="lx-meta lx-row-note" data-testid="origin">{{ o }}</span> }
             </td>
             <td class="lx-muted">{{ kindLabel(d.document.kind) }}@if (!d.current) { , catalog year {{ d.document.catalogYear }} }</td>
-            <td class="lx-doc-state" [attr.data-state]="d.state">{{ d.state === 'READY' ? documentState.READY.label + ', ' + d.document.pageCount + (d.document.pageCount === 1 ? ' page' : ' pages') : documentState[d.state].label }}</td>
+            <td class="lx-doc-state" [attr.data-state]="d.state">{{ stateLabel(d.document, d.state) }}</td>
           </tr>
         } @empty {
           <tr>

@@ -1,7 +1,7 @@
 # LAW-7 — A cited law that stops being in force reopens the signed determinations that cite it (D-816 to D-823)
 
 Work item LAW-7 in `docs/PANEL-2026-11-28.md`, adjusted by the orchestrator's decisions of the same day. Folded into `DECISIONS.md` by
-the orchestrator when the item merges. Migration V039.
+the orchestrator when the item merges. Migration V040.
 
 **D-816 — Reopening goes through `ChangeService`, as AC-2d does, with a new kind `RULE_STATUS`.** `recordStatus` appended a status row
 and nothing else, so a rule recorded as REPEALED, WITHDRAWN or SUPERSEDED, or whose end date had passed, left the register saying
@@ -30,7 +30,7 @@ whether recording a position needs to ask the database anything. `OutOfForcePari
 and after the day and none, through both forms, and they agree. Rejected: a second hand-written predicate in `ChangeService` (what the
 item forbids), and always asking the database (D-820).
 
-**D-818 — The cause, its date and its row.** V039 adds to `change_event`: `rule_status` (PROPOSED, SUPERSEDED, REPEALED, WITHDRAWN,
+**D-818 — The cause, its date and its row.** V040 adds to `change_event`: `rule_status` (PROPOSED, SUPERSEDED, REPEALED, WITHDRAWN,
 UNKNOWN or EXPIRED), `rule_status_on` (date) and `rule_version_status_id` (a foreign key to the status row the event rests on), widens
 the kind CHECK, and adds two CHECKs: `rule_status` is set exactly for RULE_STATUS, and `rule_status_on` goes with it and the row only
 with it. The word is the recorded status when it is not a final one; EXPIRED when the status is final and the end date has passed. The
@@ -39,13 +39,13 @@ force today, the conservative reading of "when unsure", rule 4; the register say
 row is the version's newest at that moment, null when the version's own creation values carry the end date (no correction was ever
 recorded); the event is not told apart by the row, only described by it. `old_id` and `new_id` are both the rule version, as both are the
 program's for a withdrawal (V036). No index is added: the event is read by its primary key and the status row by it. The table stays
-append-only (V003). The migration is V039 (V036 is AC-2d's, V037 is LAW-1/2's in #88 and V038 is PRIV-1's in #89; the number was checked against
+append-only (V003). The migration is V040 (V036 is AC-2d's, V037 is LAW-1/2's (#88), V038 is PRIV-1's (#89) and V039 is SEC-5's (#90); the number was checked against
 `origin/main` and the open pull requests again before the push).
 
 **D-819 — The nightly job `CHECK_RULE_EXPIRY`.** `RuleExpiryScheduler` (cron `0 30 0 * * *`, UTC, `LEXVAY_RULE_EXPIRY_CRON`; on unless
 `LEXVAY_RULE_EXPIRY_ENABLED=false`, because it touches only this database; the tests, `make seed` and `make eval` turn it off) queues
 one job per tenant through `RuleExpiryRepository.ENQUEUE`: the job's `entity_id` is the tenant, and a tenant with a job queued or
-running is skipped, so several instances may run it. Finding the tenants needs one read across them, so V039 adds the policy
+running is skipped, so several instances may run it. Finding the tenants needs one read across them, so V040 adds the policy
 `worker_due_select ON tenant`, honoured only under the transaction-local worker flag (D-013), like the other schedulers' doors (it opens
 this read and nothing else; `Rule7_EveryTableHasPolicyTest` still holds). `CheckRuleExpiryHandler` runs in the tenant's transaction and
 calls `ChangeService.onRuleExpiryChecked(LocalDate.now(clock))`; the injected `Clock` is the only source of the day, and

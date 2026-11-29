@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,7 +61,7 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
     private List<Map<String, Object>> importedSources() {
         return inLive(() -> jdbc.sql("SELECT id, label, url, authority_class, CAST(allowed_hosts AS text) AS allowed_hosts, "
                 + "CAST(allowed_path_prefixes AS text) AS allowed_path_prefixes, CAST(expected_identifiers AS text) AS expected_identifiers, "
-                + "access_status, access_note, active FROM rule_source ORDER BY label").query().listOfRows());
+                + "access_status, access_note, operative_marker, min_operative_chars, active FROM rule_source ORDER BY label").query().listOfRows());
     }
 
     /** The registry file with one change, as bytes. */
@@ -75,31 +76,42 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
     }
 
     @Test
-    void theRegistryCreatesFiveUnreviewedSourcesAndTheAuditNamesTheCountAndTheFilesHash() {
+    void theRegistryCreatesNineUnreviewedSourcesAndTheAuditNamesTheCountAndTheFilesHash() {
         var result = importAs(live.admin(), file);
 
         assertThat(result).hasStatus(200);
         JsonNode answer = body(result);
         String sha256 = DocumentService.sha256(file);
-        assertThat(answer.get("imported").asInt()).isEqualTo(5);
+        assertThat(answer.get("imported").asInt()).isEqualTo(9);
         assertThat(answer.get("alreadyMonitored").asInt()).isZero();
         assertThat(answer.get("sha256").asString()).isEqualTo(sha256);
 
         List<Map<String, Object>> created = importedSources();
-        assertThat(created).hasSize(5);
-        assertThat(created).extracting(row -> row.get("authority_class")).containsExactlyInAnyOrder("STATUTE", "REGISTER", "REGISTER", "REGISTER", "BOARD_GUIDANCE");
+        assertThat(created).hasSize(9);
+        assertThat(created).extracting(row -> row.get("authority_class")).containsExactlyInAnyOrder("STATUTE", "STATUTE", "STATUTE", "STATUTE", "REGISTER", "REGISTER", "REGISTER", "BOARD_GUIDANCE", "FEDERAL");
         assertThat(created).allSatisfy(row -> {
             assertThat(row.get("access_status")).isEqualTo("UNREVIEWED");
-            assertThat((String) row.get("access_note")).contains("Verified live on 2026-11-28").contains("robots.txt").contains("Recommended: PERMITTED")
-                    .contains("Provenance: Verified live on 2026-11-28");
+            assertThat((String) row.get("access_note")).contains("2026-11-28").contains("robots.txt").containsPattern("Recommended: (PERMITTED|RESTRICTED)")
+                    .contains("DOM-1").contains("Provenance: ");
         });
-        Map<String, Object> statute = created.stream().filter(row -> row.get("authority_class").equals("STATUTE")).findFirst().orElseThrow();
-        assertThat(statute.get("url")).isEqualTo("https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_2026050620260701.html");
+        Map<String, Object> statute = created.stream().filter(row -> row.get("label").equals("Utah Code section 58-60-405")).findFirst().orElseThrow();
+        assertThat(statute.get("url")).as("the stable address, which the monitor follows to the version in force (RG-3c)")
+                .isEqualTo("https://le.utah.gov/xcode/Title58/Chapter60/58-60-S405.html");
         assertThat(statute).containsEntry("allowed_hosts", "{le.utah.gov}").containsEntry("expected_identifiers", "{58-60-405}")
-                .containsEntry("allowed_path_prefixes", "{/xcode/Title58/Chapter60/}");
+                .containsEntry("allowed_path_prefixes", "{/xcode/Title58/Chapter60/}")
+                .containsEntry("operative_marker", "(1)").containsEntry("min_operative_chars", 1500);
+        assertThat(created).filteredOn(row -> row.get("authority_class").equals("STATUTE")).extracting(row -> row.get("label"))
+                .containsExactlyInAnyOrder("Utah Code section 58-60-102", "Utah Code section 58-60-106", "Utah Code section 58-60-117",
+                        "Utah Code section 58-60-405");
+        assertThat(created).filteredOn(row -> row.get("authority_class").equals("FEDERAL")).singleElement()
+                .satisfies(federal -> assertThat((String) federal.get("access_note")).contains("Recommended: RESTRICTED").contains("unblock.federalregister.gov"));
+        assertThat(created).filteredOn(row -> !row.get("authority_class").equals("FEDERAL")).allSatisfy(row -> {
+            assertThat(row.get("operative_marker")).as("what each source's operative text shows, from the pages read").isNotNull();
+            assertThat(row.get("min_operative_chars")).isNotNull();
+        });
 
         var entry = inLive(() -> audit.forEntity(live.tenantId())).stream().filter(e -> e.action().equals("RULE_SOURCES_IMPORTED")).findFirst().orElseThrow();
-        assertThat(entry.detail()).containsEntry("registry", "utah-cmhc").containsEntry("count", 5).containsEntry("sha256", sha256);
+        assertThat(entry.detail()).containsEntry("registry", "utah-cmhc").containsEntry("count", 9).containsEntry("sha256", sha256);
         assertThat(created).allSatisfy(row -> assertThat(inLive(() -> audit.forEntity((UUID) row.get("id"))))
                 .extracting(e -> e.action()).contains("RULE_SOURCE_CREATED"));
     }
@@ -139,12 +151,12 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
 
         assertThat(result).hasStatus(200);
         assertThat(body(result).get("imported").asInt()).isZero();
-        assertThat(body(result).get("alreadyMonitored").asInt()).isEqualTo(5);
+        assertThat(body(result).get("alreadyMonitored").asInt()).isEqualTo(9);
         assertThat(importedSources()).as("not one row changed, the reviewed source is still restricted").isEqualTo(before);
         assertThat(importedSources().stream().filter(row -> row.get("id").equals(reviewed.get("id"))).findFirst().orElseThrow())
                 .containsEntry("access_status", "RESTRICTED");
         var imports = inLive(() -> audit.forEntity(live.tenantId())).stream().filter(e -> e.action().equals("RULE_SOURCES_IMPORTED")).toList();
-        assertThat(imports).extracting(e -> e.detail().get("count")).containsExactlyInAnyOrder(5, 0);
+        assertThat(imports).extracting(e -> e.detail().get("count")).containsExactlyInAnyOrder(9, 0);
     }
 
     @Test
@@ -196,7 +208,7 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
 
         assertThat(result).hasStatus(400);
         assertThat(result).bodyText().contains("Unknown jurisdiction code: ZZ");
-        assertThat(importedSources()).as("the five good ones were rolled back with it").isEmpty();
+        assertThat(importedSources()).as("the nine good ones were rolled back with it").isEmpty();
     }
 
     @Test
@@ -227,14 +239,15 @@ class RuleSourceImportTest extends AbstractRuleSourceTest {
         JsonNode root = json.readTree(file);
         List<String> allowedFields = List.of("jurisdictionCode", "licenseType", "label", "url", "checkIntervalHours", "authorityClass",
                 "allowedHosts", "allowedPathPrefixes", "expectedIdentifiers", "accessStatus", "accessNote", "provenance");
+        List<String> optionalFields = List.of("operativeMarker", "minOperativeChars");
 
         assertThat(root.propertyNames()).containsExactlyInAnyOrder("registry", "sources");
         for (JsonNode source : root.get("sources")) {
-            assertThat(source.propertyNames()).containsExactlyInAnyOrderElementsOf(allowedFields);
+            assertThat(source.propertyNames()).containsAll(allowedFields).isSubsetOf(Stream.concat(allowedFields.stream(), optionalFields.stream()).toList());
             assertThat(source.get("accessStatus").asString()).isEqualTo("UNREVIEWED");
-            assertThat(source.get("accessNote").asString()).contains("Verified live on 2026-11-28").contains("DOM-1");
+            assertThat(source.get("accessNote").asString()).contains("2026-11-28").contains("DOM-1");
             assertThat(source.get("provenance").asString()).as("a note on where an address came from").hasSizeLessThan(1000);
         }
-        assertThat(file.length).as("a registry is a short list of addresses").isLessThan(8 * 1024);
+        assertThat(file.length).as("a registry is a short list of addresses and the notes on them").isLessThan(16 * 1024);
     }
 }

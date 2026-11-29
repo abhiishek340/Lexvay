@@ -103,7 +103,8 @@
                 "asOf": { "$ref": "#/$defs/date" },
                 "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.txt$" },
                 "text": { "type": "string", "minLength": 1 },
-                "status": { "enum": ["PROPOSED", "FINAL_NOT_EFFECTIVE", "IN_FORCE", "SUPERSEDED", "REPEALED", "WITHDRAWN", "UNKNOWN"] }
+                "status": { "enum": ["PROPOSED", "FINAL_NOT_EFFECTIVE", "IN_FORCE", "SUPERSEDED", "REPEALED", "WITHDRAWN", "UNKNOWN"] },
+                "anticipated": { "$ref": "#/$defs/date", "description": "proposeRule: the day the proposal says it MAY become effective, which it says is not the effective date" }
               }
             }
           },

@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { JORDAN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, programIdFromUrl, shoot, test } from './support';
+import { ATTESTATION, CURRICULUM_NOTICE, JORDAN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, programIdFromUrl, shoot, test } from './support';
 
 /*
  * Program setup (F2) against the seeded Northfield tenant: a contributor creates a fictional program for two states
@@ -135,6 +135,10 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   await expect(queue.locator('li')).toHaveCount(2);
   await expect(queue.getByRole('combobox', { name: 'Course of schc501-syllabus.pdf' })).toContainText('SCHC 501, 2026-27');
   await expect(queue.getByRole('combobox', { name: 'Kind of schc520-syllabus.docx' })).toContainText('Syllabus');
+  // The notice says what belongs here, and nothing is sent until the uploader has attested to it (PRIV-1).
+  await expect(page.getByTestId('curriculum-notice')).toHaveText(CURRICULUM_NOTICE);
+  await expect(page.getByRole('button', { name: 'Upload 2 files' })).toBeDisabled();
+  await page.getByLabel(ATTESTATION).check();
   await expectAccessible(page, 'Documents, files chosen');
   await page.getByRole('button', { name: 'Upload 2 files' }).click();
   for (const file of ['schc501-syllabus.pdf', 'schc520-syllabus.docx']) {
@@ -148,6 +152,7 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   // Chromium logs the 409 that refuses the copy.
   allowConsoleErrors(page, /status of 409.*\/api\/v1\/programs\/[^/]+\/documents\?kind=SYLLABUS/);
   await files.setInputFiles('e2e/fixtures/schc520-syllabus.docx');
+  await page.getByLabel(ATTESTATION).check();
   await page.getByRole('button', { name: 'Upload 1 file' }).click();
   await expect(queue.locator('li[data-state="DUPLICATE"]')).toContainText('Already uploaded');
   await queue.locator('li[data-state="DUPLICATE"]').getByRole('button', { name: 'Open schc520-syllabus.docx' }).click();

@@ -50,7 +50,7 @@ class DocumentFileApiTest extends AbstractDatabaseTest {
 
     private UUID uploadPdf(String filename, byte[] bytes) {
         var result = mvc.perform(multipart("/api/v1/programs/" + program + "/documents")
-                .file(new MockMultipartFile("file", filename, "application/pdf", bytes)).param("kind", "SYLLABUS")
+                .file(new MockMultipartFile("file", filename, "application/pdf", bytes)).param("kind", "SYLLABUS").param("attested", "true")
                 .with(user(t.contributor())).with(csrf()));
         assertThat(result).hasStatus(202);
         return UUID.fromString(fx.read(result).get("documentId").asString());
@@ -93,7 +93,7 @@ class DocumentFileApiTest extends AbstractDatabaseTest {
         var result = mvc.perform(multipart("/api/v1/programs/" + program + "/documents")
                 .file(new MockMultipartFile("file", "handbook.docx", "application/octet-stream",
                         TestDocuments.docx(List.of("Fictional handbook."))))
-                .param("kind", "HANDBOOK").with(user(t.contributor())).with(csrf()));
+                .param("kind", "HANDBOOK").param("attested", "true").with(user(t.contributor())).with(csrf()));
         UUID document = UUID.fromString(fx.read(result).get("documentId").asString());
         assertThat(mvc.get().uri(uri(document)).with(user(t.reviewer())).exchange().getResponse().getContentType())
                 .isEqualTo("application/vnd.openxmlformats-officedocument.wordprocessingml.document");

@@ -55,7 +55,10 @@ class Rule9_AuditCoverageTest extends AbstractDatabaseTest {
             "POST /api/v1/users/{id}/setup-code",                 // UserAdminApiTest.aNewCodeClosesTheEarlierOnesAndIsAudited
             "PUT /api/v1/users/{id}/role",                        // UserAdminApiTest.aRoleChangeIsAuditedWithTheOldAndNewRole
             "PUT /api/v1/users/{id}/active",                      // UserAdminApiTest.deactivationAndReactivationAreAudited
-            "POST /api/v1/auth/setup"                             // PasswordSetupApiTest.aValidCodeSetsThePasswordOnceAndIsAuditedAsThePerson
+            "POST /api/v1/auth/setup",                            // PasswordSetupApiTest.aValidCodeSetsThePasswordOnceAndIsAuditedAsThePerson
+            "PUT /api/v1/privacy/settings",                       // PrivacyApiTest.anAdministratorChangesTheSettingsAndTheAuditNamesBeforeAndAfter
+            "POST /api/v1/documents/{id}/privacy/confirm-clean",  // PrivacyApiTest.anAdministratorConfirmsAHeldDocumentCleanAndItIsAuditedAndSearchable
+            "POST /api/v1/documents/{id}/privacy/withdraw"        // PrivacyApiTest.anAdministratorWithdrawsAHeldDocumentAndItStaysOutAndIsAudited
     );
 
     /**

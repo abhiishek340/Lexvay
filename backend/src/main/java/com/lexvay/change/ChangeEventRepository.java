@@ -1,5 +1,6 @@
 package com.lexvay.change;
 
+import com.lexvay.privacy.DocumentPrivacy;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -82,7 +83,7 @@ public class ChangeEventRepository {
     /**
      * The event of a rule version that is out of force while signed determinations cite it; both ids name the version. {@code cause}
      * is the recorded legal status that is not final, or EXPIRED, {@code on} the date it applies from, and {@code statusRowId} the
-     * status row it rests on, null when the version's creation values carry the date (V039).
+     * status row it rests on, null when the version's creation values carry the date (V040).
      */
     public UUID insertRuleStatus(UUID tenantId, UUID ruleVersionId, String cause, LocalDate on, UUID statusRowId, UUID createdBy) {
         UUID id = UUID.randomUUID();
@@ -133,7 +134,7 @@ public class ChangeEventRepository {
                        (rn.requirements_approved_at IS NOT NULL) AS approved,
                        c.code AS course_code, co.catalog_year AS old_year, cn.catalog_year AS new_year,
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
-                               WHERE d.course_version_id = cn.id) AS has_doc,
+                               WHERE d.course_version_id = cn.id AND %s) AS has_doc,
                        pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change, ce.export_id,
                        ce.rule_status, ce.rule_status_on,
                        (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
@@ -170,7 +171,7 @@ public class ChangeEventRepository {
                 LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
                 LEFT JOIN academic_sync sy ON ce.kind = 'WITHDRAWAL' AND sy.id = ce.academic_sync_id
                 LEFT JOIN program pr ON pr.id = CASE WHEN ce.kind = 'WITHDRAWAL' THEN ce.new_id ELSE pg.program_id END
-                """ + where + " ORDER BY ce.created_at DESC, ce.id DESC");
+                """.formatted(DocumentPrivacy.released("d")) + where + " ORDER BY ce.created_at DESC, ce.id DESC");
         params.forEach(spec::param);
         return spec.query(VIEW).list();
     }
