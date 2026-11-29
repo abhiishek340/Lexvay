@@ -58,3 +58,34 @@ focus that now returns to a dialog's opener.
   - `viewer.spec.ts` types the range offsets key by key, as the two other range tests do. PrimeNG's InputNumber updates its
     model on keys and on blur; `fill()` sends neither, and the test passed only because PrimeNG's dialog moved focus to the
     first field when its opening animation ended, after the fill, which blurred the second field.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=1 make e2e`) ran on the base of this branch (LIB-0's tip, an
+exported copy of the tree) and on this branch after the last change. The 404 PNGs the second run wrote were compared pixel
+by pixel with the first run's (8-bit RGB decoded with zlib, the largest channel delta per pixel; a delta of 1 or 2 is
+counted apart, since a blurred shadow rasterizes a level differently from run to run). Where a region differed, the after
+image was also compared at shifts of up to 3 px, which tells a moved box from changed content.
+- **166 are identical.** Among them the work queue, the account menu, the shell, both Coverage cards (at 1440 and, after the
+  fix below, at 400 px) and every tooltip-bearing screen.
+- **No dialog, sheet, popover or tooltip moved.** At zero shift every overlay's edges, borders, hairlines and text lie on the
+  same pixels; the shadows differ by one level at most.
+- **51 differ only by the close button's glyph** (47 to 57 pixels in its 10 px square): every form dialog, the approve and
+  signing dialogs and the sheets. It is now Phosphor's X at 16 px, the design system's icon set, where PrimeNG drew its own.
+- **Focus that now returns** (D-740), seen in three: the fact sheet shows the ring on "Select passage by character range"
+  after the range dialog closed; New catalog year sits over a page scrolled to the Add course button, which got focus back
+  from the dialog before it; and the role change shows the ring on its New role select, its first control (D-740's focus
+  order), where PrimeNG's ConfirmDialog left focus on the dialog.
+- **Text antialiasing without movement:** Help's popover (the panel's box, rules and key frames on the same pixels; the glyphs
+  rasterize at another sub-pixel phase because CDK and PrimeNG round the anchor's fractional left differently), and the
+  command palette's result rows, which the first run caught at about 95 % of CommandMenu's own fade (the input row above
+  them is identical).
+- **Run-to-run content**, as LIB-0 found: the runs crossed midnight, so created and asked dates read 29 Nov instead of 28 Nov;
+  times in Changes, Audit trail, Register, Sources and the signatures; versions hashes and report fingerprints (the report
+  check results); the setup link's code and expiry; a toast caught or not; and Add source on Rules, whose License type is
+  filled in this run because the program had loaded before the click (one message fewer, so the dialog is 24 px shorter and
+  still centred).
+- **Fixed during the comparison:** at 400 px Coverage's card ran off the right edge; the popover now applies PrimeNG's rule
+  (D-743) and both Coverage card screenshots at 400 px are identical.
+
+The screenshots are not committed: nothing is meant to look different.
