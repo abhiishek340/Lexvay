@@ -406,7 +406,7 @@ motion table at no bundle cost). Work items UI2-0 to UI2-4 with id ranges D-301 
 `docs/decisions/<item>.md` with a reserved id range, so parallel branches never edit the same lines here.
 This file keeps the cross-cutting decisions and this index: WS-UI D-080–089, WS-SEC D-090–099, WS-EVAL
 D-100–109, WS-PERF D-110–119, F3a D-120–129, F4a D-130–139, F6 D-140–149, F9 D-150–159, F11 D-160–169,
-F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c (V035 reserved for AC-2d); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
+F7 D-170–179, F12 D-180–189, F13 D-190–199, FIX-2 D-200–209, F3 D-210–219, F1 D-220–229, FIX-1 D-230–239, OPS-1 D-240–244, F3b D-245–249, F7c D-250–259, F4 D-260–269, F8 D-270–279, TEST-1 D-280–284, F2 D-285–294, PERF-FE-1 D-295–299, design v2 D-300, UI2-0 D-301–319, UI2-1 D-320–329, UI2-2 D-330–339, UI2-3 D-340–349, UI2-4 D-350–359, FIX-3 D-360–369, F5a D-370–379, FIX-4 D-380–389, F10a D-390–399, SEC-2 D-400–409, FIX-5 D-410–415, F10b D-416–425, F5b D-426–435, FIX-6 D-436–441, F12b D-442–449, FIX-7 D-450–452, F14 D-453–462, INFRA-2 D-463–470, FIX-8 D-471–474, design v3 D-479, UI3-0 D-480–499, UI3-1 D-500–509, UI3-2 D-510–519, UI3-3 D-520–529, SEC-3 D-530–537, F15 D-540–549, real-data track D-550, RG-1 D-551–559, MODE-1 D-560–565, RG-2 D-566–575, RG-3 D-576–585, AC-1 D-586–595, AC-2 D-596–605, AC-3 D-606–615, EV-1 D-616–620, EV-2 D-621–630, UX-1 D-631–640, OPS-2 D-641–643, OPS-3 D-644–646, OPS-2b D-647 (supersedes D-642's mkdir mutex: the mutex is a noclobber file), FIX-9 D-648–650, FIX-10 D-651–653, AC-2b D-654–660, FIX-11 D-661–662, AC-1b D-663–670. Once an item merges its file is folded into the section at the end of this file and deleted. Migration number V006 is intentionally unused (D-073 workflow); V008 WS-PERF, V009 F11, V010 F6, V011 F12, V012 FIX-1, V013 FIX-2, V014 F7c (F13 needed no migration), V015 F5a, V016 FIX-4, V017 FIX-6, V018 F14, V020 F15, V022 MODE-1, then by merge order: V023 SEC-3 (was V019), V025 RG-1 (was V021); AC-1 renumbers to V026 (V025 merged first), V027 RG-2, V028 EV-2, V029 AC-2, V030 RG-3, V031 AC-2b, V032 AC-1b, V033 AC-3, V034 AC-2c, V035 JOB-1 (V036 reserved for AC-2d); later items likewise (SEC-2 needed none: it found `audit_log_newest_idx` already in V001). Numbers follow merge order; a branch renumbers before merge if a lower number is still unmerged.
 
 ## Spec concerns (section 13, item 5)
 
@@ -7021,3 +7021,46 @@ no further request, because an upload accepts no HTML. D-720 names Lexvay's own 
 sources and cannot store a page as a program document; this deviation is reported to the owner.
 The handbooks are on three hosts under paths that moved, one old URL redirecting to a broken address, and the 2025-26 PDF
 reads fine through PDFBox with no OCR (43 pages, about 93 000 characters); see the report's section on the handbooks.
+
+### JOB-1 — A job's view carries a typed result; the Catalog step uses it (D-716 to D-719)
+
+Work item JOB-1 in `docs/ROADMAP.md` ("Follow-ups recorded from reviews", raised by D-695). Folded into `DECISIONS.md` by the
+orchestrator when the item merges. Migration V035.
+
+**D-716 — The result is a nullable `jsonb` column of the job row, written by the statement that completes the job.** `job.result`
+is null until a job succeeds and stays null for a job whose type has no result and for any job that fails. `JobRepository.markDone`
+sets `status = 'DONE'`, clears `error` and sets `result` in one `UPDATE`, so a reader never sees a DONE job whose result has not
+arrived yet, and a retried or failed attempt never leaves one behind. The handler's own work still commits in its transaction first,
+as before; the job row is a separate statement, as `markDone` always was. The table constraint `job_result_shape` keeps the column
+honest: a result is a JSON object with a `type` and exists only on a DONE job. Job rows are updatable by design (status, attempts,
+lock, error: the worker policies of D-013), so no immutability trigger is added and the existing pattern is followed; the table's
+row-level security is unchanged (the same four policies, `FORCE ROW LEVEL SECURITY`), and a result is as invisible to another
+tenant as the rest of the row. The column is not in `job_claim_idx` or `job_entity_idx`: nothing queries by result. A job that
+finished before V035 has a null result; no backfill, because the numbers were never kept anywhere but the audit entry.
+
+**D-717 — `JobResult` is a sealed interface with one record per job type that has a result.** The first is
+`ProposeFactsResult(int proposed, int dropped)` for `PROPOSE_ACADEMIC_FACTS`. Jackson's `@JsonTypeInfo` (property `type`, names by
+`@JsonTypeName`) writes and reads it with the application's existing `ObjectMapper`, so the stored column and the API answer are the
+same JSON: `{"type":"PROPOSE_ACADEMIC_FACTS","proposed":8,"dropped":0}`. The name is the job type's name, so the discriminator and
+`JobView.type` agree; a test pins it. A new job type with a result adds a record to the `permits` list and to `@JsonSubTypes`, and
+the compiler then shows every `switch` over results. `GET /jobs/{id}` returns `result` as that object or null (the property is
+always present). The audit entry `ACADEMIC_FACTS_PROPOSED` stays the record, with the same two numbers beside the person who asked
+(rule 9); the result is for screens. This replaces the mechanism of D-695, not its wording.
+
+**D-718 — `JobHandler.handle` returns `Optional<JobResult>`.** The result has to travel from the handler to the statement that
+marks the job done, in the runner. A return value is the only way that is typed, needs no shared state and cannot be forgotten by a
+handler that has one (it will not compile without a return). The cost is that the eight other handlers change their signature and
+return `Optional.empty()`; the change is mechanical, with no change of behaviour, and it is called out in the pull request because it
+touches files of other work items. A side channel (a recorder the handler calls, a thread-local) would have written the result in the handler's transaction, apart from the statement that completes the job (D-716); it was not used.
+
+**D-719 — The Catalog step reads `job.result`, and the sentence of a refusal ends with a full stop.** The poller already reads
+`GET /jobs/{id}` every two seconds for the job's status; when the job is DONE it takes the counts from the same answer and no longer
+calls `GET /audit`. `CatalogApi.readingCounts` is removed; `readingCounts(job)` in `catalog-model.ts` is a pure function of the job,
+unit tested with a result, a result of zero and none. A DONE job without a result (a reading from before V035) still says "Read. What
+it found is listed below." as D-695 had it. The 409 sentences of `ProposalApplier` (a fact that differs from the recorded one, a group
+that already holds exactly these courses, a course with other credits) now end with a full stop, as the other messages of the product
+do; `ProposalApiTest` and `catalog.spec.ts` assert the whole sentence. Tests: the result round-trips through the repository, the
+column and the API; a failed job and a job with no result answer null; the CHECK refuses a result on a job that is not DONE, an array
+and an object without a type; the job table's policies are exactly the four of D-013 and another tenant finds neither the job nor its
+result; the reading's job carries `proposed` and `dropped` equal to the audit entry's; the end-to-end suite reads the same job answer,
+checks that the step makes no request to `/api/v1/audit` and that the row's count is the job's.
