@@ -32,7 +32,7 @@ async function openSources(page: Page): Promise<void> {
 }
 
 /**
- * UX-1 screenshots, light and dark at 1440 and 400 px, into docs/progress/ux-1; then back to the size the test runs at.
+ * UX-1 screenshots, light and dark at 1440 and 400 px, into docs/screens/ux-1; then back to the size the test runs at.
  * The shell's main region scrolls on its own, so a full-page shot ends at the window: `target` is scrolled into view
  * first at 400 px, where the version detail sits below the version list.
  */
@@ -46,7 +46,7 @@ async function capture(page: Page, name: string, target?: Locator): Promise<void
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       await page.mouse.move(0, 0);
       await page.waitForTimeout(600);
-      await page.screenshot({ path: `../docs/progress/ux-1/${name}-${width}-${theme}.png`, fullPage: true });
+      await page.screenshot({ path: `../docs/screens/ux-1/${name}-${width}-${theme}.png`, fullPage: true });
     }
   }
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
