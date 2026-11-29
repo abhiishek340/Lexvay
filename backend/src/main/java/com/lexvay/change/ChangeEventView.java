@@ -10,7 +10,7 @@ import java.util.UUID;
  * COURSE_ADDED, the codes of the courses the new group has over the one it replaced are set for a PATHWAY event only. A
  * WITHDRAWAL event has the program, the export that withdrew and the codes and file names of what it withdrew that the
  * program's signed determinations cited ({@code withdrawnRecords}). A RULE_STATUS event is about one rule version: its jurisdiction and
- * label (as both the old and the new one), the word for why it is out of force ({@code ruleStatus}, V037) and the date that applies from.
+ * label (as both the old and the new one), the word for why it is out of force ({@code ruleStatus}, V038) and the date that applies from.
  */
 public record ChangeEventView(UUID id, ChangeKind kind, UUID oldId, UUID newId, ChangeStatus status, OffsetDateTime createdAt,
                               String jurisdiction, String oldLabel, String newLabel, boolean newApproved,

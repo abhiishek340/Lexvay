@@ -28,7 +28,7 @@ public class RuleExpiryRepository {
 
     /**
      * Queues the check of every tenant, under the transaction-local worker flag that opens the read of the tenant table and the
-     * insert into the job table and nothing else (D-013, V037). Returns how many jobs were queued.
+     * insert into the job table and nothing else (D-013, V038). Returns how many jobs were queued.
      */
     @Transactional
     public int enqueueDue() {
