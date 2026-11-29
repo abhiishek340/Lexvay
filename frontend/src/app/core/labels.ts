@@ -1,4 +1,4 @@
-import { DecisionKind, DeterminationStatus, Finding, LegalStatus, NumericField, NumericOperator, Outcome, RequirementType, Role } from './models';
+import { DecisionKind, DeterminationStatus, Finding, LegalStatus, NumericField, NumericOperator, Outcome, RequirementScope, RequirementType, Role } from './models';
 
 /** Plain wording (spec section 9): the two phrases the spec forbids never appear anywhere in the UI. */
 export const FINDING_LABEL: Record<Finding, string> = {
@@ -37,6 +37,14 @@ export const REQUIREMENT_TYPE_LABEL: Record<RequirementType, string> = {
   SUBJECT: 'Subject',
   ACCREDITATION: 'Accreditation',
   JURISDICTION_SPECIFIC: 'Jurisdiction specific',
+};
+
+/** A requirement's scope in words (LAW-3), in the order the list editor offers them. */
+export const REQUIREMENT_SCOPE_LABEL: Record<RequirementScope, string> = {
+  PROGRAM_EDUCATION: 'Program education',
+  APPLICANT_CONDITION: 'Applicant condition',
+  POST_DEGREE: 'After the degree',
+  OUTSIDE_EVIDENCE_SCOPE: 'Outside what evidence can show',
 };
 
 /** The types whose requirement is a number the rules engine checks (field, operator, value). */

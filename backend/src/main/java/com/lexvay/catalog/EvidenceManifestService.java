@@ -34,7 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The missing-evidence manifest (AC-3, D-612): for each target state's approved rule in force, which of its requirements
- * the program's stored documents and accepted facts leave without evidence, and why. Everything is read in one
+ * the program's stored documents and accepted facts leave without evidence, and why. Only assessed requirements are
+ * listed (LAW-3): a condition after the degree is not something a program's documents could supply. Everything is read in one
  * transaction and nothing is stored. An entry exists only when it blocks at least one requirement.
  */
 @Service
@@ -78,7 +79,8 @@ public class EvidenceManifestService {
             RuleVersion version = inForce.get(target.id());
             if (version != null) {
                 rules.add(new RuleRef(target.code(), version.label()));
-                requirements.getOrDefault(version.id(), List.of()).forEach(r -> needed.add(new Needed(target.code(), r)));
+                requirements.getOrDefault(version.id(), List.of()).stream().filter(Requirement::assessed)
+                        .forEach(r -> needed.add(new Needed(target.code(), r)));
             }
         }
         Set<NumericField> recorded = facts.currentFacts(programId).stream().map(ProgramFact::key).collect(Collectors.toSet());

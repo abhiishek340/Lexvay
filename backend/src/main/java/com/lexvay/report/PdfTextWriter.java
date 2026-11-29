@@ -20,6 +20,9 @@ final class PdfTextWriter {
     private static final float HEADING = 14f;
     private static final float LEADING = 14f;
     private static final int WRAP = 100;
+    static final String NOT_ASSESSED_HEADING = "Not assessed by this determination";
+    static final String NOT_ASSESSED_NOTE = "The rule version also states the requirements below. A program's curriculum documents cannot show them, "
+            + "so no evidence was sought for them and this determination says nothing about them.";
 
     private final PDDocument document = new PDDocument();
     private final PDType1Font regular = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
@@ -54,6 +57,16 @@ final class PdfTextWriter {
         for (int i = 0; i < lines.size(); i++) {
             ensureRoom(1);
             line(lines.get(i), i == 0 ? first : rest, BODY);
+        }
+    }
+
+    private void items(List<ReportContent.Item> items) throws IOException {
+        for (ReportContent.Item item : items) {
+            paragraph(item.heading(), bold, bold);
+            for (String line : item.lines()) {
+                paragraph(line);
+            }
+            blank();
         }
     }
 
@@ -135,12 +148,13 @@ final class PdfTextWriter {
                 w.label(entry[0], entry[1]);
             }
             w.blank();
-            for (ReportContent.Item item : report.items()) {
-                w.paragraph(item.heading(), w.bold, w.bold);
-                for (String line : item.lines()) {
-                    w.paragraph(line);
-                }
+            w.items(report.items());
+            if (!report.notAssessed().isEmpty()) {
                 w.blank();
+                w.heading(NOT_ASSESSED_HEADING);
+                w.paragraph(NOT_ASSESSED_NOTE);
+                w.blank();
+                w.items(report.notAssessed());
             }
             w.blank();
             w.paragraph(report.footer());

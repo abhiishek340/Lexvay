@@ -238,6 +238,8 @@ public class AssessmentFixtures {
             m.put("numeric_operator", item.get("numeric_operator"));
             m.put("numeric_value", item.get("numeric_value"));
             m.put("search_terms", item.getOrDefault("search_terms", List.of()));
+            m.put("scope", item.getOrDefault("scope", "PROGRAM_EDUCATION"));
+            m.put("scope_basis", item.getOrDefault("scope_basis", "Test fixture: a requirement of the degree"));
             list.add(m);
         }
         return json.writeValueAsString(Map.of("requirements", list));
@@ -254,6 +256,14 @@ public class AssessmentFixtures {
     public static Map<String, Object> withTerms(Map<String, Object> requirement, String... terms) {
         var m = new HashMap<>(requirement);
         m.put("search_terms", List.of(terms));
+        return m;
+    }
+
+    /** The same requirement placed in another scope than program education (LAW-3), with the citation that places it there. */
+    public static Map<String, Object> scoped(Map<String, Object> requirement, String scope, String basis) {
+        var m = new HashMap<>(requirement);
+        m.put("scope", scope);
+        m.put("scope_basis", basis);
         return m;
     }
 

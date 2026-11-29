@@ -78,11 +78,14 @@ class RequirementOrderApiTest extends AbstractAssessmentTest {
         String replacement = """
                 {"requirements":[
                   {"ref":"CO-3","title":"Third","text":"coursework in the third subject","type":"SUBJECT",
-                   "numeric_field":null,"numeric_operator":null,"numeric_value":null},
+                   "numeric_field":null,"numeric_operator":null,"numeric_value":null,
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"Test: part of the degree"},
                   {"ref":"CO-1","title":"First","text":"coursework in the first subject","type":"SUBJECT",
-                   "numeric_field":null,"numeric_operator":null,"numeric_value":null},
+                   "numeric_field":null,"numeric_operator":null,"numeric_value":null,
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"Test: part of the degree"},
                   {"ref":"CO-10","title":"Tenth","text":"coursework in the tenth subject","type":"SUBJECT",
-                   "numeric_field":null,"numeric_operator":null,"numeric_value":null}
+                   "numeric_field":null,"numeric_operator":null,"numeric_value":null,
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"Test: part of the degree"}
                 ]}""";
 
         var replaced = mvc.put().uri("/api/v1/rule-versions/" + id + "/requirements").with(user(t.reviewer())).with(csrf())

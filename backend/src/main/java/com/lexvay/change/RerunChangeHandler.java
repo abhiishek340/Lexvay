@@ -82,7 +82,10 @@ public class RerunChangeHandler implements JobHandler {
         return Optional.empty();
     }
 
-    /** New requirements: carry over unchanged ones with their decision, evaluate changed or new ones afresh. */
+    /**
+     * New requirements: carry over unchanged ones with their decision, evaluate changed or new ones afresh. Only assessed
+     * requirements (LAW-3) get a mapping: one that left program education has none in the new version, and one that entered it is new.
+     */
     private Map<String, Object> rerunRuleVersion(ChangeEvent event) {
         RuleVersion oldVersion = ruleVersions.findById(event.oldId()).orElseThrow(() -> new PermanentJobFailure("Old rule version missing"));
         RuleVersion newVersion = ruleVersions.findById(event.newId()).orElseThrow(() -> new PermanentJobFailure("New rule version missing"));
@@ -93,7 +96,7 @@ public class RerunChangeHandler implements JobHandler {
         for (Requirement r : ruleVersions.requirements(oldVersion.id())) {
             oldByRef.put(r.ref(), r);
         }
-        List<Requirement> newRequirements = ruleVersions.requirements(newVersion.id());
+        List<Requirement> newRequirements = ruleVersions.requirements(newVersion.id()).stream().filter(Requirement::assessed).toList();
         UUID tenantId = TenantContext.require();
         int carried = 0;
         int reevaluated = 0;

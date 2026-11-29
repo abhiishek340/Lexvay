@@ -26,8 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Pipeline stages 3 to 5 for one assessment. Each requirement is persisted in its own transaction so a
- * crash keeps the finished work and a retry continues where it stopped (D-052). Rules-engine
- * requirements never reach the model. Before the first requirement it records the pathway groups that the whole
+ * crash keeps the finished work and a retry continues where it stopped (D-052). Only requirements of program education
+ * are assessed; the others get no mapping (LAW-3). Rules-engine requirements never reach the model. Before the first requirement it records the pathway groups that the whole
  * run evaluates against (D-664).
  */
 @Component
@@ -90,7 +90,7 @@ public class RunAssessmentHandler implements JobHandler {
                     throw new PermanentJobFailure("No rule in force on " + assessment.assessmentAsOf() + " for "
                             + jurisdiction.code() + " and license type " + program.licenseType());
                 }
-                List<Requirement> requirements = ruleVersions.requirements(ruleVersion.id());
+                List<Requirement> requirements = ruleVersions.requirements(ruleVersion.id()).stream().filter(Requirement::assessed).toList();
                 for (Requirement requirement : requirements) {
                     if (mappings.exists(assessmentId, requirement.id())) {
                         continue;

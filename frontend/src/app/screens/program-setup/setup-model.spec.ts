@@ -16,7 +16,7 @@ function version(id: string, jurisdiction: string, over: Partial<RuleVersionView
   };
 }
 function requirement(ref: string, over: Partial<RequirementView> = {}): RequirementView {
-  return { id: ref, ref, title: ref, text: ref, type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [], ...over };
+  return { id: ref, ref, title: ref, text: ref, type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [], scope: 'PROGRAM_EDUCATION', scopeBasis: 'Basis', ...over };
 }
 const credits = requirement('AZ-1', { type: 'NUMERIC', numericField: 'TOTAL_CREDITS', numericOperator: '>=', numericValue: 60 });
 const internship = requirement('AZ-5', { type: 'SUPERVISED_HOURS', numericField: 'INTERNSHIP_HOURS', numericOperator: '>=', numericValue: 600 });

@@ -3,6 +3,7 @@ package com.lexvay.eval;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.lexvay.assessment.Finding;
 import com.lexvay.rule.LegalStatus;
+import com.lexvay.rule.RequirementScope;
 import com.lexvay.rule.RequirementType;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -129,10 +130,11 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
      * revision is added and re-run; {@code catalog} the page {@code file} and its {@code text}, read and every proposal accepted;
      * {@code proposeRule} a rule version of {@code state} with legal {@code status} and, when {@code anticipated} is given, the
      * text of an agency's proposal that says it MAY become effective on that day and that the day is not the effective date
-     * (LAW-1); {@code approveRule} an attempt to approve it.
+     * (LAW-1), or, when {@code text} and {@code label} are given, a rule version of that text that the scripted model extracts under
+     * that label, for a situation the seeded rules do not hold (LAW-3); {@code approveRule} an attempt to approve it.
      */
     public record Step(StepKind step, List<String> courses, List<String> documents, String state, String ref, LocalDate asOf,
-                       String file, String text, LegalStatus status, LocalDate anticipated) {
+                       String file, String text, LegalStatus status, LocalDate anticipated, String label) {
 
         public Step {
             courses = courses == null ? List.of() : courses;
@@ -149,11 +151,17 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
 
     public record Requirement(String ref, String jurisdiction, String title, String text, RequirementType type,
                               Golden.Numeric numeric, List<String> searchTerms, Expected expected, Severity severity,
-                              List<Span> spans, String notes, Adjudication adjudication) implements RequirementList.Item {
+                              List<Span> spans, String notes, Adjudication adjudication, RequirementScope scope,
+                              String scopeBasis) implements RequirementList.Item {
 
+        /** A label that sets no scope is program education, as every requirement of the seeded rules is. */
         public Requirement {
             searchTerms = searchTerms == null ? List.of() : searchTerms;
             spans = spans == null ? List.of() : spans;
+            if (scope == null) {
+                scope = RequirementScope.PROGRAM_EDUCATION;
+                scopeBasis = scopeBasis == null ? RequirementList.DEFAULT_SCOPE_BASIS : scopeBasis;
+            }
         }
 
         public String key() {
@@ -214,7 +222,8 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     }
 
     private static boolean sameQuestion(Requirement a, Requirement b) {
-        return a.text().equals(b.text()) && a.type() == b.type() && Objects.equals(a.numeric(), b.numeric());
+        return a.text().equals(b.text()) && a.type() == b.type() && Objects.equals(a.numeric(), b.numeric())
+                && Objects.equals(a.scope(), b.scope());
     }
 
     private static List<String> stepProblems(String where, Step step) {
@@ -243,6 +252,9 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         if (step.step() == StepKind.proposeRule && step.status() == null) {
             out.add(where + "a proposeRule step needs a legal status");
         }
+        if (step.step() == StepKind.proposeRule && (step.text() == null) != (step.label() == null)) {
+            out.add(where + "a proposeRule step gives its own rule text and its label together, or neither");
+        }
         return out;
     }
 
@@ -256,6 +268,12 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
             }
             if (r.type().isNumeric() != (r.numeric() != null)) {
                 out.add(where + (r.type().isNumeric() ? " is numeric but has no numeric rule" : " is not numeric but has a numeric rule"));
+            }
+            if (r.scopeBasis() == null) {
+                out.add(where + " has a scope but no citation for it");
+            }
+            if (r.scope() != RequirementScope.PROGRAM_EDUCATION && r.expected() != Expected.NOT_APPLICABLE) {
+                out.add(where + " is " + r.scope() + ", which the system does not assess, so its label can only be NOT_APPLICABLE");
             }
             boolean mustHaveSpan = r.expected() == Expected.EVIDENCE_FOUND;
             boolean mustHaveNone = r.expected() == Expected.EVIDENCE_MISSING || r.expected() == Expected.NOT_APPLICABLE;

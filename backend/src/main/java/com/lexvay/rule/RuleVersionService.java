@@ -232,13 +232,31 @@ public class RuleVersionService {
             throw new ConflictException("The effective date is not recorded. Record it, with where it comes from, before approving the requirements");
         }
         realData.require(version);
+        List<Requirement> requirements = ruleVersions.requirements(id);
+        requireScopes(requirements);
         UUID actor = CurrentUser.require().id();
         ruleVersions.approve(id, actor);
         ruleVersions.insertStatus(TenantContext.require(), id, legal, actor);
         Map<String, Object> detail = new LinkedHashMap<>(describe(legal));
         detail.put("requirementCount", count);
+        detail.put("assessedCount", requirements.stream().filter(Requirement::assessed).count());
         audit.record("REQUIREMENTS_APPROVED", "rule_version", id, detail);
         return view(id);
+    }
+
+    /**
+     * A list is approved only when every requirement has the scope a person confirmed and the citation that places it there, and at
+     * least one is program education: a list with none leaves nothing to assess, so no determination could ever rest on it (LAW-3).
+     */
+    private static void requireScopes(List<Requirement> requirements) {
+        List<String> unscoped = requirements.stream().filter(r -> r.scope() == null || r.scopeBasis() == null).map(Requirement::ref).toList();
+        if (!unscoped.isEmpty()) {
+            throw new ConflictException("Every requirement needs a scope and the citation that places it there before the list is approved. "
+                    + "Missing for: " + String.join(", ", unscoped));
+        }
+        if (requirements.stream().noneMatch(Requirement::assessed)) {
+            throw new ConflictException("No requirement of this list is program education, so there would be nothing to assess");
+        }
     }
 
     /** A person's correction of the legal status and dates; appended as a new row, never an edit (D-552). */
@@ -295,7 +313,8 @@ public class RuleVersionService {
                 "numericField", r.numericField() == null ? "" : r.numericField().name(),
                 "numericOperator", r.numericOperator() == null ? "" : r.numericOperator(),
                 "numericValue", r.numericValue() == null ? "" : r.numericValue().toPlainString(),
-                "searchTerms", r.searchTerms())).toList();
+                "searchTerms", r.searchTerms(), "scope", r.scope() == null ? "" : r.scope().name(),
+                "scopeBasis", r.scopeBasis() == null ? "" : r.scopeBasis())).toList();
     }
 
     public static String slug(String label) {

@@ -8,6 +8,7 @@ import com.lexvay.pathway.PathwayCoverage;
 import com.lexvay.program.CreditUnit;
 import com.lexvay.rule.NumericField;
 import com.lexvay.rule.Requirement;
+import com.lexvay.rule.RequirementScope;
 import com.lexvay.rule.RequirementType;
 import java.math.BigDecimal;
 import java.util.List;
@@ -24,7 +25,7 @@ class RulesEngineTest {
 
     static Requirement numeric(NumericField field, String operator, String value) {
         return new Requirement(UUID.randomUUID(), UUID.randomUUID(), "X-1", "Credits", "At least " + value + " hours",
-                RequirementType.NUMERIC, field, operator, new BigDecimal(value), 1, List.of());
+                RequirementType.NUMERIC, field, operator, new BigDecimal(value), 1, List.of(), RequirementScope.PROGRAM_EDUCATION, "Basis");
     }
 
     static Requirement numeric(String operator, String value) {
@@ -74,7 +75,7 @@ class RulesEngineTest {
     @Test
     void nonNumericTypesAreRefused() {
         var subject = new Requirement(UUID.randomUUID(), UUID.randomUUID(), "X-2", "Ethics", "Ethics coursework",
-                RequirementType.SUBJECT, null, null, null, 1, List.of());
+                RequirementType.SUBJECT, null, null, null, 1, List.of(), RequirementScope.PROGRAM_EDUCATION, "Basis");
         assertThatThrownBy(() -> RulesEngine.evaluate(subject, Map.of(), UNKNOWN_MINIMUM)).isInstanceOf(IllegalArgumentException.class);
     }
 

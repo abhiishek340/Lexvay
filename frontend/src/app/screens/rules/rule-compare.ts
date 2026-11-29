@@ -7,7 +7,7 @@ import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
+import { REQUIREMENT_SCOPE_LABEL, REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
 import { DiffRow, DiffSegment, DiffStatus, RuleVersionDiff, RuleVersionView } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { comparableVersions, effectiveText } from '../../core/rules';
@@ -121,5 +121,11 @@ export class RuleCompare {
   typeOf(row: DiffRow, side: 'before' | 'after'): string {
     const r = row[side];
     return r ? REQUIREMENT_TYPE_LABEL[r.type] : '';
+  }
+
+  /** The scope in words (LAW-3), or "no scope" for a side that has none. */
+  scopeOf(row: DiffRow, side: 'before' | 'after'): string {
+    const scope = row[side]?.scope;
+    return scope ? REQUIREMENT_SCOPE_LABEL[scope] : 'no scope';
   }
 }

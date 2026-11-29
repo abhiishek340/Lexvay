@@ -26,6 +26,7 @@
 .lx-hash { word-break: break-all; }
 
 .lx-requirements { margin-top: var(--lx-space-7); }
+.lx-sheet-not-assessed:not(:empty) { display: block; margin-top: var(--lx-space-7); }
 .lx-requirements h3 { font-size: 15px; line-height: 24px; font-weight: 600; letter-spacing: -0.004em; margin-bottom: var(--lx-space-2); }
 
 /* Each requirement: ref, title and one status on a line, then the quote in Document type on a left rule, then its source. */

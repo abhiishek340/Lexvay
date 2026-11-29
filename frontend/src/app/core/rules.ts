@@ -1,4 +1,4 @@
-import { RuleVersionView } from './models';
+import { RequirementScope, RuleVersionView } from './models';
 
 export type RuleVersionStatus = 'EXTRACTING' | 'EXTRACTION_FAILED' | 'NEEDS_APPROVAL' | 'APPROVED' | 'SUPERSEDED';
 
@@ -91,4 +91,12 @@ export function openingVersion(groups: readonly RuleVersionGroup[]): string | nu
   const rows = groups.flatMap((g) => g.rows);
   const waiting = rows.find((r) => r.status === 'NEEDS_APPROVAL' || r.status === 'EXTRACTION_FAILED');
   return (waiting ?? rows.find((r) => r.status === 'APPROVED') ?? rows[0])?.view.id ?? null;
+}
+
+/**
+ * Whether a requirement with this scope is assessed (LAW-3): only program education is mapped to evidence and counted by the
+ * signing gate. The server decides it (Requirement.assessed); this is its one reading on the screens.
+ */
+export function isAssessed(scope: RequirementScope | null): boolean {
+  return scope === 'PROGRAM_EDUCATION';
 }

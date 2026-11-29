@@ -64,6 +64,13 @@ class Rule5_ApprovedRequirementsRejectEditsTest extends AbstractDatabaseTest {
                 .as("the search terms are part of the locked row (F7c)")
                 .hasMessageContaining("approved rule version are immutable");
         assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () ->
+                jdbc.sql("UPDATE requirement SET scope = 'POST_DEGREE' WHERE rule_version_id = :id").param("id", id).update()))
+                .as("the scope and its citation are part of the locked row (LAW-3)")
+                .hasMessageContaining("approved rule version are immutable");
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () ->
+                jdbc.sql("UPDATE requirement SET scope_basis = 'tampered' WHERE rule_version_id = :id").param("id", id).update()))
+                .hasMessageContaining("approved rule version are immutable");
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () ->
                 jdbc.sql("DELETE FROM requirement WHERE rule_version_id = :id").param("id", id).update()))
                 .hasMessageContaining("approved rule version are immutable");
         Long count = TenantContext.runAs(t.tenantId(), () ->

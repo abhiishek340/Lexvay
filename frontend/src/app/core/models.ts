@@ -82,13 +82,19 @@ export interface AssessmentView { id: string; programId: string; status: 'QUEUED
 export type RequirementType = 'NUMERIC' | 'SUBJECT' | 'SUPERVISED_HOURS' | 'ACCREDITATION' | 'JURISDICTION_SPECIFIC';
 export type NumericField = 'TOTAL_CREDITS' | 'PRACTICUM_HOURS' | 'INTERNSHIP_HOURS';
 export type NumericOperator = '>=' | '<=' | '=' | '>' | '<';
-export interface RequirementView { id: string; ref: string; title: string; text: string; type: RequirementType; numericField: NumericField | null; numericOperator: NumericOperator | null; numericValue: number | null; searchTerms: string[]; }
+/** What kind of condition a requirement is (LAW-3); only program education is assessed. */
+export type RequirementScope = 'PROGRAM_EDUCATION' | 'APPLICANT_CONDITION' | 'POST_DEGREE' | 'OUTSIDE_EVIDENCE_SCOPE';
+export interface RequirementView { id: string; ref: string; title: string; text: string; type: RequirementType; numericField: NumericField | null; numericOperator: NumericOperator | null; numericValue: number | null; searchTerms: string[];
+  /** Both are set on every requirement of an approved list; null while a list nobody has approved lacks them (LAW-3). */
+  scope: RequirementScope | null; scopeBasis: string | null; }
 export interface Evidence { spanId: string; documentId: string; filename: string; kind: string; courseVersionId: string | null; courseCode: string | null; courseRequired: boolean | null; pageNumber: number; charStart: number; charEnd: number; quote: string; textSource: TextSource; ocrConfidence: number | null; }
 export interface Decision { kind: DecisionKind; note: string | null; userId: string; userDisplayName: string | null; at: string; }
 export interface Mapping { id: string; assessmentId: string; jurisdictionId: string; jurisdiction: string; ruleVersionId: string; requirement: RequirementView; finding: Finding; method: 'RULES_ENGINE' | 'MATCH'; rationale: string; stale: boolean; evidence: Evidence | null; decision: Decision | null;
   /** How many times a person answered an evidence request on this requirement (F4); stays after a decision. */
   responseCount: number; }
-export interface MappingsView { assessmentId: string; jurisdiction: string | null; mappings: Mapping[]; }
+/** A requirement of the rule version that the determination does not assess, with its scope in words and the citation a person gave (LAW-3). */
+export interface NotAssessedRequirement { jurisdiction: string; ref: string; title: string; text: string; scope: RequirementScope; scopeLabel: string; scopeBasis: string; }
+export interface MappingsView { assessmentId: string; jurisdiction: string | null; mappings: Mapping[]; notAssessed: NotAssessedRequirement[]; }
 
 export interface Determination { id: string; programId: string; jurisdiction: string; ruleVersionId: string; ruleVersionLabel: string; assessmentId: string; outcome: Outcome; signedBy: string; signedByName: string; signedAt: string; status: 'SIGNED' | 'REOPENED'; versionsHash: string; courseVersionIds: string[];
   /** Its newest READY evidence report, null until one has been generated (D-515). */
@@ -191,13 +197,18 @@ export interface RequirementDraft {
   numeric_field: NumericField | null; numeric_operator: NumericOperator | null; numeric_value: number | null;
   /** The vocabulary a syllabus would use for the requirement (F7c), at most 12 terms; absent means none. */
   search_terms: string[];
+  /** The scope a person sets, with the citation that places the requirement there; null while neither is set (LAW-3). */
+  scope: RequirementScope | null; scope_basis: string | null;
 }
 
 export type DiffOp = 'EQUAL' | 'DELETE' | 'INSERT';
 export interface DiffSegment { op: DiffOp; text: string; }
 export type DiffStatus = 'ADDED' | 'REMOVED' | 'CHANGED' | 'UNCHANGED';
-/** SEARCH_TERMS: the terms changed; it never makes a requirement a different one for evaluation (D-254). */
-export type DiffAspect = 'TITLE' | 'TEXT' | 'TYPE' | 'NUMERIC' | 'SEARCH_TERMS';
+/**
+ * SEARCH_TERMS: the terms changed; it never makes a requirement a different one for evaluation (D-254). SCOPE: whether the
+ * requirement is assessed changed; SCOPE_BASIS: only the citation for the scope did (LAW-3).
+ */
+export type DiffAspect = 'TITLE' | 'TEXT' | 'TYPE' | 'NUMERIC' | 'SEARCH_TERMS' | 'SCOPE' | 'SCOPE_BASIS';
 export interface DiffRow { status: DiffStatus; refChanged: boolean; before: RequirementView | null; after: RequirementView | null; changes: DiffAspect[]; textDiff: DiffSegment[] | null; }
 export interface RuleVersionDiff {
   from: { id: string; label: string; effectiveFrom: string | null }; to: { id: string; label: string; effectiveFrom: string | null };

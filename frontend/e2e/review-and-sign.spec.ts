@@ -257,6 +257,39 @@ test('at 400 px the review screen fits without horizontal page scroll', async ({
   await expectAccessible(page, 'Review at 400 px');
 });
 
+test('what a determination does not assess is listed beside the requirements, in Review and in the report', async ({ page }) => {
+  // The seed's rules are all program education, so the server's answer gains one requirement of a condition after the degree here;
+  // the server's own listing (scope, citation, report, package) is covered by the backend tests (LAW-3).
+  await page.route('**/assessments/*/mappings*', async (route) => {
+    const response = await route.fetch();
+    const view = await response.json();
+    view.notAssessed = [{ jurisdiction: 'CA', ref: 'CA-9', title: 'Examination', text: 'a passing score on the national counselor examination',
+      scope: 'POST_DEGREE', scopeLabel: 'After the degree', scopeBasis: 'Section 5: taken after the degree' }];
+    await route.fulfill({ response, json: view });
+  });
+  await signIn(page, PRIYA);
+  await goTo(page, 'Review');
+  await stateTab(page, 'CA').click();
+  const review = page.getByRole('region', { name: 'Requirements' }).getByTestId('not-assessed');
+  await expect(review.getByText('Not assessed by this determination')).toBeVisible();
+  await expect(review.getByText('a passing score on the national counselor examination')).toBeHidden();
+  await review.getByText('Not assessed by this determination').click();
+  await expect(review).toContainText('CA-9');
+  await expect(review).toContainText('After the degree');
+  await expect(review).toContainText('Basis: Section 5: taken after the degree');
+  await expect(page.getByTestId('progress')).toHaveText(/of 8 decided/);
+  await expectAccessible(page, 'Review with what is not assessed');
+
+  await goTo(page, 'Evidence report');
+  await stateTab(page, 'CA').click();
+  const report = page.getByRole('region', { name: 'Not assessed by this determination' });
+  await expect(report.getByRole('heading', { level: 3, name: 'Not assessed by this determination' })).toBeVisible();
+  await expect(report).toContainText('CA-9');
+  await expect(report).toContainText('a passing score on the national counselor examination');
+  await expect(page.getByRole('list', { name: '8 requirements assessed' }).getByRole('listitem')).toHaveCount(8);
+  await expectAccessible(page, 'Evidence report with what is not assessed');
+});
+
 test('the Changes log lists the seeded changes and re-runs matching from the course row', async ({ page }) => {
   await signIn(page, PRIYA);
   await goTo(page, 'Changes');

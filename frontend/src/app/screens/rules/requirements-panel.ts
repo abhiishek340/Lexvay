@@ -14,10 +14,10 @@ import { TableModule } from 'primeng/table';
 import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { NUMERIC_FIELD_LABEL, NUMERIC_OPERATORS, NUMERIC_TYPES, REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
-import { NumericField, RequirementType, RequirementView, RequirementsView, RuleVersionView } from '../../core/models';
+import { NUMERIC_FIELD_LABEL, NUMERIC_OPERATORS, NUMERIC_TYPES, REQUIREMENT_SCOPE_LABEL, REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
+import { NumericField, RequirementScope, RequirementType, RequirementView, RequirementsView, RuleVersionView } from '../../core/models';
 import { problemDetail } from '../../core/problem';
-import { RuleVersionStatus } from '../../core/rules';
+import { RuleVersionStatus, isAssessed } from '../../core/rules';
 import { SessionService } from '../../core/session.service';
 import { Clamp } from '../../ui/clamp';
 import { EditableRequirement, RequirementListEditor } from './requirement-list-editor';
@@ -52,6 +52,7 @@ export class RequirementsPanel {
   readonly types = (Object.keys(REQUIREMENT_TYPE_LABEL) as RequirementType[]).map((value) => ({ value, label: REQUIREMENT_TYPE_LABEL[value] }));
   readonly fields = (Object.keys(NUMERIC_FIELD_LABEL) as NumericField[]).map((value) => ({ value, label: NUMERIC_FIELD_LABEL[value] }));
   readonly operators = NUMERIC_OPERATORS.map((value) => ({ value, label: value }));
+  readonly scopes = (Object.keys(REQUIREMENT_SCOPE_LABEL) as RequirementScope[]).map((value) => ({ value, label: REQUIREMENT_SCOPE_LABEL[value] }));
   readonly maxTerms = MAX_TERMS;
   /** Rows keep their DOM (and the focused control) while their content changes. */
   readonly trackRow = (_: number, row: EditableRequirement): number => row.key;
@@ -69,6 +70,10 @@ export class RequirementsPanel {
   /** Correcting and approving belong to reviewers, signers and administrators, and only before approval. */
   readonly canChange = computed(() => this.session.canReview() && !this.approved() && this.requirements() !== null && this.status() !== 'EXTRACTING');
   readonly canApprove = computed(() => this.canChange() && !this.editing() && (this.requirements()?.length ?? 0) > 0);
+  /** The list as the server holds it: how many requirements are assessed (program education), how many are not, and how many still lack a scope or its citation (LAW-3). */
+  readonly assessedCount = computed(() => (this.requirements() ?? []).filter((r) => isAssessed(r.scope)).length);
+  readonly notAssessedCount = computed(() => (this.requirements() ?? []).filter((r) => r.scope !== null && !isAssessed(r.scope)).length);
+  readonly unscoped = computed(() => (this.requirements() ?? []).filter((r) => r.scope === null || r.scopeBasis === null).length);
   readonly rowLabels = computed(() => new Map(this.editor.rows().map((r, i) => [r.key, r.ref.trim() || `Row ${i + 1}`])));
   /** Per row: the search term chips as a named list of items, not PrimeNG's unnamed listbox of options holding controls. */
   readonly termsPt = computed(() => new Map([...this.rowLabels()].map(([key, label]) => [key, {
@@ -92,6 +97,10 @@ export class RequirementsPanel {
 
   typeName(r: RequirementView): string {
     return REQUIREMENT_TYPE_LABEL[r.type];
+  }
+
+  scopeName(r: RequirementView): string {
+    return r.scope ? REQUIREMENT_SCOPE_LABEL[r.scope] : 'No scope yet';
   }
 
   isNumeric(type: RequirementType | null): boolean {

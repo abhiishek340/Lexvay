@@ -77,6 +77,14 @@
                   @let ty = replaced(typeOf(row, 'before'), typeOf(row, 'after'));
                   <p class="lx-aspect"><span class="lx-aspect-name">Type</span><span class="lx-aspect-value"><lx-diff-text [segments]="ty.before" /><span class="lx-sr-only"> becomes </span> <lx-diff-text [segments]="ty.after" /></span></p>
                 }
+                @if (row.changes.includes('SCOPE')) {
+                  @let sc = replaced(scopeOf(row, 'before'), scopeOf(row, 'after'));
+                  <p class="lx-aspect" data-testid="scope-change"><span class="lx-aspect-name">Scope</span><span class="lx-aspect-value"><lx-diff-text [segments]="sc.before" /><span class="lx-sr-only"> becomes </span> <lx-diff-text [segments]="sc.after" /></span></p>
+                }
+                @if (row.changes.includes('SCOPE_BASIS')) {
+                  @let sb = replaced(row.before?.scopeBasis, row.after?.scopeBasis);
+                  <p class="lx-aspect"><span class="lx-aspect-name">Citation for the scope</span><span class="lx-aspect-value"><lx-diff-text [segments]="sb.before" /><span class="lx-sr-only"> becomes </span> <lx-diff-text [segments]="sb.after" /></span></p>
+                }
                 @if (row.changes.includes('NUMERIC')) {
                   @let n = replaced(check(row, 'before'), check(row, 'after'));
                   <p class="lx-aspect" data-testid="numeric-change"><span class="lx-aspect-name">Check</span><span class="lx-aspect-value"><lx-diff-text [segments]="n.before" /><span class="lx-sr-only"> becomes </span> <lx-diff-text [segments]="n.after" /></span></p>

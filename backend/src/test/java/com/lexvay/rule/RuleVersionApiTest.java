@@ -56,15 +56,19 @@ public class RuleVersionApiTest extends AbstractDatabaseTest {
         return """
                 {"requirements":[
                   {"ref":"%1$s-1","title":"Credit hours","text":"graduate degree of at least 60 semester hours","type":"NUMERIC",
-                   "numeric_field":"TOTAL_CREDITS","numeric_operator":">=","numeric_value":60,"search_terms":[]},
+                   "numeric_field":"TOTAL_CREDITS","numeric_operator":">=","numeric_value":60,"search_terms":[],
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"R156-60-302(1): the degree"},
                   {"ref":"%1$s-2","title":"Professional ethics","text":"coursework in professional ethics","type":"SUBJECT",
                    "numeric_field":null,"numeric_operator":null,"numeric_value":null,
-                   "search_terms":["Code of Ethics","confidentiality","informed consent"]},
+                   "search_terms":["Code of Ethics","confidentiality","informed consent"],
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"R156-60-302(2): coursework in the degree"},
                   {"ref":"%1$s-3","title":"Human growth","text":"coursework in human growth and development","type":"SUBJECT",
                    "numeric_field":null,"numeric_operator":null,"numeric_value":null,
-                   "search_terms":["lifespan development","aging"]},
+                   "search_terms":["lifespan development","aging"],
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"R156-60-302(2): coursework in the degree"},
                   {"ref":"%1$s-4","title":"Internship hours","text":"at least 600 hours of supervised internship","type":"SUPERVISED_HOURS",
-                   "numeric_field":"INTERNSHIP_HOURS","numeric_operator":">=","numeric_value":600,"search_terms":["fieldwork"]}
+                   "numeric_field":"INTERNSHIP_HOURS","numeric_operator":">=","numeric_value":600,"search_terms":["fieldwork"],
+                   "scope":"PROGRAM_EDUCATION","scope_basis":"R156-60-302(3): internship in the degree"}
                 ]}""".formatted(prefix);
     }
 
@@ -164,8 +168,8 @@ public class RuleVersionApiTest extends AbstractDatabaseTest {
         assertThat(entries).extracting(e -> e.action()).containsExactlyInAnyOrder("RULE_VERSION_CREATED", "REQUIREMENTS_EXTRACTED");
         var extracted = entries.stream().filter(e -> e.action().equals("REQUIREMENTS_EXTRACTED")).findFirst().orElseThrow();
         assertThat(extracted.detail().get("jobId")).isEqualTo(jobId.toString());
-        assertThat(extracted.detail().get("promptVersion")).as("the prompt that asks for search terms").isEqualTo("extract-v2");
-        assertThat(call.systemPrompt()).contains("search_terms");
+        assertThat(extracted.detail().get("promptVersion")).as("the prompt that asks for search terms and a proposed scope").isEqualTo("extract-v3");
+        assertThat(call.systemPrompt()).contains("search_terms", "scope_basis");
     }
 
     @Test

@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { numericCheck } from '../../core/labels';
-import { DecisionKind, Evidence, EvidenceResponse, Finding, JurisdictionSummary, Mapping } from '../../core/models';
+import { DecisionKind, Evidence, EvidenceResponse, Finding, JurisdictionSummary, Mapping, NotAssessedRequirement } from '../../core/models';
 import type { MeterSegment } from '../../ui/meter';
 import type { StateProgress } from '../../ui/state-tabs';
 
@@ -134,6 +134,8 @@ export function evidenceView(m: Mapping, responses: ReadonlyMap<string, readonly
  */
 export class ReviewWorkspace {
   readonly mappings = signal<Mapping[]>([]);
+  /** The requirements of the same rule version that the determination does not assess (LAW-3): listed beside the list, never in it. */
+  readonly notAssessed = signal<readonly NotAssessedRequirement[]>([]);
   readonly filter = signal<ReviewFilter>('ALL');
   readonly selectedId = signal<string | null>(null);
   /**
@@ -173,8 +175,9 @@ export class ReviewWorkspace {
   }));
 
   /** A new list (a jurisdiction was opened): start at the first requirement that still needs a decision. */
-  load(mappings: Mapping[]): void {
+  load(mappings: Mapping[], notAssessed: readonly NotAssessedRequirement[] = []): void {
     this.mappings.set(mappings);
+    this.notAssessed.set(notAssessed);
     this.filter.set('ALL');
     this.landed.set(null);
     this.selectedId.set((mappings.find((m) => !isDecided(m)) ?? mappings[0])?.id ?? null);

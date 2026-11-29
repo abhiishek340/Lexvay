@@ -199,7 +199,7 @@ export class Review {
     try {
       const view = await firstValueFrom(this.api.mappings(assessment.id, code));
       if (this.jurisdiction() === code) {
-        this.workspace.load(view.mappings);
+        this.workspace.load(view.mappings, view.notAssessed);
         this.resetNote();
         this.selectRequested();
       }

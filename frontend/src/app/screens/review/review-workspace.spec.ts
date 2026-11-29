@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Decision, Evidence, EvidenceResponse, Finding, Mapping } from '../../core/models';
+import { Decision, Evidence, EvidenceResponse, Finding, Mapping, NotAssessedRequirement } from '../../core/models';
 import { REVIEW_FILTERS, ReviewWorkspace, checkMethod, decidedLabel, decisionBlocker, evidenceView, isDecided, shortcutFor, stateProgress } from './review-workspace';
 
 const decision: Decision = { kind: 'ACCEPTED', note: null, userId: 'u', userDisplayName: 'Dana', at: '2026-11-26T10:00:00Z' };
@@ -7,7 +7,7 @@ const decision: Decision = { kind: 'ACCEPTED', note: null, userId: 'u', userDisp
 function mapping(id: string, finding: Finding, decided = false, stale = false): Mapping {
   return {
     id, assessmentId: 'a', jurisdictionId: 'j', jurisdiction: 'CA', ruleVersionId: 'r',
-    requirement: { id: 'req-' + id, ref: 'CA-' + id, title: 'T' + id, text: '', type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [] },
+    requirement: { id: 'req-' + id, ref: 'CA-' + id, title: 'T' + id, text: '', type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [], scope: 'PROGRAM_EDUCATION', scopeBasis: 'Basis' },
     finding, method: 'MATCH', rationale: '', stale, evidence: null, decision: decided ? decision : null, responseCount: 0,
   };
 }
@@ -35,6 +35,18 @@ describe('ReviewWorkspace progress', () => {
 
   it('counts every filter tab', () => {
     expect(workspace().counts()).toEqual({ ALL: 5, NEEDS_REVIEW: 4, EVIDENCE_FOUND: 3, AMBIGUOUS: 1, EVIDENCE_MISSING: 1 });
+  });
+
+  it('keeps what the determination does not assess beside the list: it is never counted, filtered or selected (LAW-3)', () => {
+    const w = new ReviewWorkspace();
+    const exam: NotAssessedRequirement = { jurisdiction: 'CA', ref: 'CA-9', title: 'Examination', text: 'a passing score', scope: 'POST_DEGREE', scopeLabel: 'After the degree', scopeBasis: 'Section 3' };
+    w.load([mapping('1', 'EVIDENCE_FOUND', true)], [exam]);
+    expect(w.notAssessed()).toEqual([exam]);
+    expect(w.total()).toBe(1);
+    expect(w.allDecided()).toBe(true);
+    expect(w.counts().ALL).toBe(1);
+    w.load([mapping('1', 'EVIDENCE_FOUND')]);
+    expect(w.notAssessed()).toEqual([]);
   });
 
   it('is never all decided when the list is empty', () => {
