@@ -1,0 +1,4 @@
+Fictional. Prototype data. COUN 650 Section A.
+Student   Grade   Hours completed
+Jennifer Alvarez   A   120
+Samuel Okafor   A-   118

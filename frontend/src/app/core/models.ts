@@ -64,6 +64,8 @@ export interface ProgramFact {
 }
 /** POST /programs/{id}/facts: the server verifies the quote against the stored page (product rule 2). */
 export interface NewProgramFact { key: NumericField; value: number; documentId: string; pageNumber: number; quote: string; }
+/** The newest privacy event of a document (PRIV-1): held when flagged or withdrawn; `reasons` are the screen's rule codes, never the matched text. */
+export interface PrivacyState { kind: 'SCREEN_FLAGGED' | 'CONFIRMED_CLEAN' | 'WITHDRAWN'; reasons: string[]; }
 export type DocumentKind = 'SYLLABUS' | 'DEGREE_PLAN' | 'HANDBOOK' | 'ACCREDITATION';
 /** POST /programs/{id}/documents (202): the document is stored and read by an ingest job. */
 export interface UploadResult { documentId: string; jobId: string; }
@@ -277,6 +279,7 @@ export interface DocumentPage { documentId: string; filename: string; kind: stri
 export interface ProgramDocument {
   id: string; filename: string; kind: string; courseVersionId: string | null; courseCode: string | null; courseTitle: string | null;
   catalogYear: string | null; courseRequired: boolean | null; pageCount: number; current: boolean; createdAt: string; withdrawn: Withdrawal | null; origin: Origin | null;
+  privacy: PrivacyState | null;
 }
 
 /** AC-3: what a fact a catalog page appears to state is about. */

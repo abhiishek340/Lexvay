@@ -130,6 +130,10 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
     const base = pages ? `${actor} extracted the text of ${pages}` : `${actor} extracted the text of a document`;
     return ocr ? `${base}, ${ocr} by OCR` : base;
   },
+  DOCUMENT_PRIVACY_FLAGGED: ({ actor }) => `${actor} held a document for privacy review`,
+  DOCUMENT_PRIVACY_CONFIRMED_CLEAN: ({ actor }) => `${actor} confirmed that a held document has no student data`,
+  DOCUMENT_PRIVACY_WITHDRAWN: ({ actor }) => `${actor} withdrew a held document because it has student data`,
+  PRIVACY_SETTINGS_CHANGED: ({ actor }) => `${actor} changed the privacy settings`,
   PROGRAM_FACT_RECORDED: ({ actor, detail }) => {
     const field = NUMERIC_FIELD_LABEL[detail['key'] as NumericField];
     const value = text(detail, 'value');
@@ -284,6 +288,10 @@ export const ACTION_LABEL: Record<string, string> = {
   PATHWAY_GROUP_RETIRED: 'Graduation group retired',
   DOCUMENT_UPLOADED: 'Document uploaded',
   DOCUMENT_INGESTED: 'Document text extracted',
+  DOCUMENT_PRIVACY_FLAGGED: 'Document held for privacy review',
+  DOCUMENT_PRIVACY_CONFIRMED_CLEAN: 'Held document confirmed clean',
+  DOCUMENT_PRIVACY_WITHDRAWN: 'Held document withdrawn',
+  PRIVACY_SETTINGS_CHANGED: 'Privacy settings changed',
   PROGRAM_FACT_RECORDED: 'Program fact recorded',
   RULE_VERSION_CREATED: 'Rule version entered',
   REQUIREMENTS_EXTRACTED: 'Requirements extracted',

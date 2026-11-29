@@ -1,5 +1,6 @@
 import { humanize } from '../../core/labels';
 import { ProgramDocument } from '../../core/models';
+import { isHeld } from '../../core/privacy';
 
 export interface DocumentOption {
   id: string;
@@ -18,13 +19,14 @@ export const NO_TEXT_YET = 'No text available yet';
 
 /**
  * The picker's groups: program-level documents first, then one group per course in the server's order (course
- * code, then the newest catalog year). Rule text never appears: it belongs to no program. Earlier catalog years
+ * code, then the newest catalog year). Rule text never appears: it belongs to no program, and a document the privacy
+ * screen holds never appears either: it cannot be cited (PRIV-1). Earlier catalog years
  * are left out unless asked for. A document without pages cannot be quoted, so it is listed but disabled.
  */
 export function documentGroups(documents: readonly ProgramDocument[], includeEarlier: boolean): DocumentGroup[] {
   const groups = new Map<string, DocumentGroup>();
   for (const d of documents) {
-    if (!d.current && !includeEarlier) { continue; }
+    if ((!d.current && !includeEarlier) || isHeld(d.privacy)) { continue; }
     const key = d.courseCode ?? '';
     const label = d.courseCode ? (d.courseTitle ? `${d.courseCode} ${d.courseTitle}` : d.courseCode) : PROGRAM_DOCUMENTS;
     const group = groups.get(key) ?? { label, items: [] };

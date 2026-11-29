@@ -68,6 +68,8 @@ export class SetupStore {
   readonly today = localToday();
 
   readonly canEdit = computed(() => this.session.canSetUp());
+  /** Only an administrator decides a document the privacy screen holds (PRIV-1). */
+  readonly canDecidePrivacy = computed(() => this.session.isAdmin());
   /** Starting an assessment, as F2 lists it: contributors, administrators and reviewers. */
   readonly canRun = computed(() => ['CONTRIBUTOR', 'ADMIN', 'REVIEWER'].includes(this.session.user()?.role ?? ''));
   /** The program's target states with their names, in the program's order (the States and Readiness steps list them). */
@@ -173,6 +175,12 @@ export class SetupStore {
         });
       }
     }
+    await this.refreshDocuments();
+  }
+
+  /** An administrator's decision on a held document: the screen found no student data, or the document is withdrawn. */
+  async decidePrivacy(documentId: string, decision: 'confirm-clean' | 'withdraw'): Promise<void> {
+    await firstValueFrom(this.api.decidePrivacy(documentId, decision));
     await this.refreshDocuments();
   }
 

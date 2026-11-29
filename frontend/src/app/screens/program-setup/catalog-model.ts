@@ -1,6 +1,7 @@
 import { formatDate } from '@angular/common';
 import { ReadingCounts } from '../../core/catalog-api';
 import { ManifestEntry, ManifestKind, Proposal, ProposalKind, ProposedMember, Quantity, Role } from '../../core/models';
+import { isHeld } from '../../core/privacy';
 import { MarkShape } from '../../ui/mark-shape';
 import { MarkTone } from '../../ui/status-mark';
 import { SetupDocument } from './setup-model';
@@ -13,9 +14,9 @@ export function canActOnCatalog(role: Role | null): boolean {
   return role === 'ADMIN' || role === 'REVIEWER';
 }
 
-/** The program's degree plans and handbooks the reader can be asked to read; an export's withdrawals are left out. */
+/** The program's degree plans and handbooks the reader can be asked to read; an export's withdrawals and held documents (PRIV-1) are left out. */
 export function catalogDocuments(documents: readonly SetupDocument[]): SetupDocument[] {
-  return documents.filter((d) => CATALOG_KINDS.includes(d.document.kind) && !d.document.withdrawn);
+  return documents.filter((d) => CATALOG_KINDS.includes(d.document.kind) && !d.document.withdrawn && !isHeld(d.document.privacy));
 }
 
 /** The proposals in the order the step lists them, one heading per kind of fact, empty headings left out. */

@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
 import {
-  ADMIN, CATALOG_PROGRAM, JORDAN, PRIYA, SCREENSHOTS, allowConsoleErrors, apiPost, expect, expectAccessible, expectNoSidewaysScroll, openSetupStep, signInAs,
+  ADMIN, ATTESTATION, CATALOG_PROGRAM, JORDAN, PRIYA, SCREENSHOTS, allowConsoleErrors, apiPost, expect, expectAccessible, expectNoSidewaysScroll, openSetupStep, signInAs,
   tabTo, test,
 } from './support';
 
@@ -79,6 +79,7 @@ test('a reviewer reads a catalog, accepts and rejects what it proposes, and sees
   const queue = page.getByRole('list', { name: 'Files to upload' });
   await queue.getByRole('combobox', { name: `Kind of ${FILE}` }).click();
   await page.getByRole('option', { name: 'Degree plan' }).click();
+  await page.getByLabel(ATTESTATION).check();
   await page.getByRole('button', { name: 'Upload 1 file' }).click();
   await expect(queue.locator(`li[data-file="${FILE}"]`).getByTestId('upload-state')).toContainText('Ready (1 page)', { timeout: 30_000 });
 
