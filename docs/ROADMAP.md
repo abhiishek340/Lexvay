@@ -33,13 +33,13 @@ runs, sandbox, authorized real data or production.
 | MODE-1 | Persisted tenant data mode (DEMO/LIVE) and the spend gate for paid providers | — | Sonnet 5.5 | V022 | merged (#51) |
 | RG-2 | Source registry governance: allowed hosts and paths, authority class, rights and access state, owner, expected identifiers, conditional GET, per-host throttle, robots, block-page detection | RG-1 | Sonnet 5.5 | V027 | merged (#65) |
 | RG-3 | Utah official-source adapter (DOPL, R156-60e, Utah Code 58-60-405, State Bulletin): source profiles, proposed dates with verified quotes, registry import, fixture replay and an observed-change test | RG-2 | Sonnet 5.5 | V030 | merged (#72) |
-| RG-3b | Live replay of the Utah sources and their archived versions | RG-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
+| RG-3b | Live replay of the Utah sources and their archived versions | RG-3, DOM-1 | Sonnet 5.5 | — | approved (D-720), in progress |
 | AC-1 | Academic pathway model: catalog version, credits, choice groups, substitutions, and "every valid graduation path" evaluated with three-valued logic | — | Sonnet 5.5 | V026 | merged (#61) |
 | AC-2 | Governed export ingestion: manifest v1, local drop folder and read-only SFTP (Apache MINA SSHD), full and delta, tombstones, checkpoints | AC-1 | Sonnet 5.5 | V029 | merged (#66) |
 | AC-1b | A signed determination names its pathway groups: assessment snapshot, sign check, versions hash, reopening on group change (rule 6) | AC-1 | Sonnet 5.5 | V032 | merged (#71) |
 | AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | V031 | merged (#70) |
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | V033 | merged (#73) |
-| AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
+| AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | approved (D-720), in progress |
 | EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | merged (#59) |
 | EV-3 | Safeguards answer key: withdrawals, unsatisfiable pathways, no rule in force, proposed-only status, credit ranges; zero severe false assurance as a hard gate | EV-2, AC-2b, AC-3 | Sonnet 5.5 | — | in progress |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |

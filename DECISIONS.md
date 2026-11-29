@@ -6702,3 +6702,18 @@ no longer names states. The endpoint is called through `core/program-states-api.
 the program is read again through `ProgramContext.refreshAfterChange`. The end-to-end stack sets `LEXVAY_ACADEMIC_DROP_ROOT` to a
 folder under its temporary file store (`scripts/e2e.sh`), the test writes the sample export there with Node `fs`, and the spec runs
 last (`academic` project), because the export adds a program to the tenant.
+
+### Owner approval of 2026-11-28 (D-720)
+**D-720 Live public fetches and an advisory expert panel are approved.** On 2026-11-28 the owner wrote "i approve you to
+do anything just complete" and asked for agents acting from several professional perspectives. The orchestrator reads
+this as the founder approval that RG-3b and AC-3b were blocked on, within the rules that still bind everything:
+- **Fetching:** only public pages, through Lexvay's own polite fetcher (RG-2 etiquette: contact URL, robots.txt,
+  per-host throttle, allowed hosts). No logins, CAPTCHAs, paid services or institution systems.
+- **Storage:** live data goes into a local LIVE-mode tenant only. No real legal or university text is committed to the
+  repository; only structural findings and synthetic fixtures that mirror real structure.
+- **The expert panel is advisory.** AI perspectives (licensure attorney, program director and registrar, accreditation
+  specialist, privacy counsel, security auditor, design director) review the product and real public sources and
+  propose roadmap items. They are not credentialed people: DOM-1 (a qualified human licensure expert) stays open, and
+  product rule 1 is unchanged.
+- **Still the owner's:** the PrimeUI license key, which means registering or paying in the owner's name, and SP-1,
+  which needs a SharePoint tenant.
