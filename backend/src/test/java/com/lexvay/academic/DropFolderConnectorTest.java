@@ -7,7 +7,10 @@ import com.lexvay.common.TenantContext;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -168,6 +171,37 @@ class DropFolderConnectorTest {
         Files.createSymbolicLink(root.resolve(tenant.toString()), outside);
 
         assertThatThrownBy(() -> open("northfield")).isInstanceOf(ExportRejected.class).hasMessageContaining("is a link");
+    }
+
+    /** SEC-14: a directory swapped for a link, or a file for another, after the path was checked is seen when the read is done. */
+    @Test
+    void aDirectorySwappedForALinkAfterTheCheckIsSeenAfterTheRead() throws IOException {
+        Path folder = folder("northfield");
+        Path docs = Files.createDirectories(folder.resolve("docs"));
+        Files.writeString(docs.resolve("a.txt"), "Fictional text");
+        Files.writeString(outside.resolve("a.txt"), "Fictional secret outside the drop root");
+        Path file = docs.resolve("a.txt");
+        Object identity = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).fileKey();
+        DropFolderConnector.requireUnchanged(file, identity, "docs/a.txt");
+
+        Files.move(docs, folder.resolve("docs-away"));
+        Files.createSymbolicLink(folder.resolve("docs"), outside);
+
+        assertThatThrownBy(() -> DropFolderConnector.requireUnchanged(file, identity, "docs/a.txt"))
+                .isInstanceOf(ExportRejected.class).hasMessageContaining("changed while it was read");
+    }
+
+    @Test
+    void aFileReplacedByAnotherAfterTheCheckIsSeenAfterTheRead() throws IOException {
+        Path folder = folder("northfield");
+        Path file = folder.resolve("a.txt");
+        Files.writeString(file, "Fictional text");
+        Files.writeString(folder.resolve("other.txt"), "Fictional replacement");
+        Object identity = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).fileKey();
+
+        Files.move(folder.resolve("other.txt"), file, StandardCopyOption.REPLACE_EXISTING);
+
+        assertThatThrownBy(() -> DropFolderConnector.requireUnchanged(file, identity, "a.txt")).isInstanceOf(ExportRejected.class);
     }
 
     @Test

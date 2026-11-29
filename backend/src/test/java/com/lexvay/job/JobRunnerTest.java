@@ -10,10 +10,13 @@ import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import com.lexvay.observability.LexvayMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +35,7 @@ import tools.jackson.databind.ObjectMapper;
 class JobRunnerTest extends AbstractDatabaseTest {
 
     @Autowired JobRepository jobs;
+    @Autowired JobDeadlines deadlines;
     @Autowired JobRunner runner;
     @Autowired TestTenants tenants;
     @Autowired TransactionTemplate transaction;
@@ -85,7 +89,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
     }
 
     private JobRunner runnerWith(ProbeHandler probe) {
-        return new JobRunner(jobs, List.of(probe), transaction, json, auditService(), metrics, 3);
+        return new JobRunner(jobs, List.of(probe), transaction, json, auditService(), metrics, 3, deadlines);
     }
 
     private com.lexvay.audit.AuditService auditService() {
@@ -216,7 +220,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
     void jobWithoutHandlerFailsCleanly() {
         var t = tenants.create("jobs");
         UUID jobId = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.RERUN_CHANGE, UUID.randomUUID(), Map.of()));
-        new JobRunner(jobs, List.of(), transaction, json, auditService(), metrics, 3).runPending();
+        new JobRunner(jobs, List.of(), transaction, json, auditService(), metrics, 3, deadlines).runPending();
         Job job = TenantContext.runAs(t.tenantId(), () -> jobs.findById(jobId)).orElseThrow();
         assertThat(job.status()).isEqualTo(JobStatus.FAILED);
         assertThat(job.error()).contains("No handler registered");
@@ -319,5 +323,118 @@ class JobRunnerTest extends AbstractDatabaseTest {
         var own = mvc.get().uri("/api/v1/jobs/" + jobId).with(user(a.admin())).exchange();
         assertThat(own).hasStatus(200);
         assertThat(json.readTree(own.getResponse().getContentAsString()).get("status").asString()).isEqualTo("QUEUED");
+    }
+
+    private JobRunner runnerWithDeadline(JobHandler handler, Duration deadline) {
+        return new JobRunner(jobs, List.of(handler), transaction, json, auditService(), metrics, 3, new JobDeadlines(deadline, Map.of()));
+    }
+
+    /** A handler that writes a row, as a job does, and then does not come back until told to, or for as long as it chooses. */
+    private final class StuckHandler implements JobHandler {
+        final AtomicInteger failedForGood = new AtomicInteger();
+        final CountDownLatch finished = new CountDownLatch(1);
+        volatile boolean ignoreInterrupt;
+        volatile long stuckMillis = 60_000;
+        volatile UUID entity;
+
+        @Override public JobType type() { return JobType.GENERATE_REPORT; }
+
+        @Override public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
+            entity = jobs.enqueue(JobType.EXTRACT_REQUIREMENTS, UUID.randomUUID(), Map.of());
+            long until = System.nanoTime() + stuckMillis * 1_000_000;
+            try {
+                while (System.nanoTime() < until) {
+                    try {
+                        Thread.sleep(20);
+                    } catch (InterruptedException e) {
+                        if (!ignoreInterrupt) {
+                            throw new IllegalStateException(e);
+                        }
+                    }
+                }
+                return Optional.empty();
+            } finally {
+                finished.countDown();
+            }
+        }
+
+        @Override public void onFailed(Job job) {
+            failedForGood.incrementAndGet();
+        }
+    }
+
+    private long queued(UUID tenantId, JobType type) {
+        return TenantContext.runAs(tenantId, () -> jdbc.sql("SELECT count(*) FROM job WHERE type = :type AND status = 'QUEUED'")
+                .param("type", type.name()).query(Long.class).single());
+    }
+
+    /** SEC-14: one thread runs the jobs of every tenant, so a job that does not return must not keep it. */
+    @Test
+    void aJobThatRunsPastItsDeadlineFailsForGoodAndTheRunnerIsFreeAtOnce() throws Exception {
+        var t = tenants.create("jobs");
+        var stuck = new StuckHandler();
+        UUID jobId = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+        long before = queued(t.tenantId(), JobType.EXTRACT_REQUIREMENTS);
+
+        long started = System.nanoTime();
+        runnerWithDeadline(stuck, Duration.ofMillis(300)).runPending();
+        long tookMillis = (System.nanoTime() - started) / 1_000_000;
+
+        assertThat(tookMillis).as("the runner did not wait for the handler's 60 seconds").isLessThan(10_000);
+        Job job = TenantContext.runAs(t.tenantId(), () -> jobs.findById(jobId)).orElseThrow();
+        assertThat(job.status()).isEqualTo(JobStatus.FAILED);
+        assertThat(job.error()).contains("ran longer than").contains("GENERATE_REPORT");
+        assertThat(job.attempts()).as("a job that took too long is not run again").isEqualTo(1);
+        assertThat(stuck.failedForGood.get()).isEqualTo(1);
+        assertThat(stuck.finished.await(5, TimeUnit.SECONDS)).as("the abandoned handler was interrupted").isTrue();
+        assertThat(queued(t.tenantId(), JobType.EXTRACT_REQUIREMENTS)).as("what it wrote was rolled back").isEqualTo(before);
+        var failed = TenantContext.runAs(t.tenantId(), () -> audit.forEntity(jobId));
+        assertThat(failed).extracting(e -> e.action()).contains("JOB_FAILED");
+    }
+
+    @Test
+    void whatAHandlerThatIgnoresTheInterruptDoesAfterTheDeadlineIsNotCommitted() throws Exception {
+        var t = tenants.create("jobs");
+        var stuck = new StuckHandler();
+        stuck.ignoreInterrupt = true;
+        stuck.stuckMillis = 1_200;
+        UUID jobId = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+        long before = queued(t.tenantId(), JobType.EXTRACT_REQUIREMENTS);
+
+        runnerWithDeadline(stuck, Duration.ofMillis(300)).runPending();
+        assertThat(stuck.finished.await(10, TimeUnit.SECONDS)).isTrue();
+        Thread.sleep(300);
+
+        assertThat(TenantContext.runAs(t.tenantId(), () -> jobs.findById(jobId)).orElseThrow().status()).isEqualTo(JobStatus.FAILED);
+        assertThat(queued(t.tenantId(), JobType.EXTRACT_REQUIREMENTS)).as("it came back late; its transaction was rolled back").isEqualTo(before);
+    }
+
+    @Test
+    void aTypeWithItsOwnDeadlineUsesIt() {
+        var deadlines = new JobDeadlines(Duration.ofMinutes(30), Map.of(JobType.CHECK_RULE_SOURCE, Duration.ofMinutes(5)));
+
+        assertThat(deadlines.of(JobType.CHECK_RULE_SOURCE)).isEqualTo(Duration.ofMinutes(5));
+        assertThat(deadlines.of(JobType.GENERATE_REPORT)).isEqualTo(Duration.ofMinutes(30));
+    }
+
+    @Test
+    void theDeadlinesOfTheShippedConfigurationCoverEveryJobType() {
+        for (JobType type : JobType.values()) {
+            assertThat(this.deadlines.of(type)).as(type.name()).isPositive().isLessThanOrEqualTo(Duration.ofHours(1));
+        }
+    }
+
+    @Test
+    void aJobThatFinishesInTimeIsUntouchedAndAThreadWithoutAJobHasNoDeadline() {
+        JobDeadline.check();
+        assertThat(JobDeadline.runWithin(Duration.ofMinutes(1), () -> {
+            JobDeadline.check();
+            return "done";
+        })).isEqualTo("done");
+        assertThatThrownBy(() -> JobDeadline.runWithin(Duration.ofNanos(-1), () -> {
+            JobDeadline.check();
+            return null;
+        })).isInstanceOf(JobDeadline.Exceeded.class);
+        JobDeadline.check();
     }
 }

@@ -8,6 +8,7 @@ import com.lexvay.common.ConflictException;
 import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.TextExtractor;
+import com.lexvay.job.JobDeadlines;
 import com.lexvay.job.JobRunner;
 import com.lexvay.job.JobStatus;
 import com.lexvay.job.JobType;
@@ -35,6 +36,7 @@ class MonitorContactRequiredTest extends AbstractRuleSourceTest {
     private static final MonitorSettings NO_CONTACT = new MonitorSettings("", 0, "test");
 
     @Autowired RuleSourceRepository sources;
+    @Autowired JobDeadlines deadlines;
     @Autowired JurisdictionRepository jurisdictions;
     @Autowired AppUserRepository users;
     @Autowired UrlPolicy urlPolicy;
@@ -73,7 +75,7 @@ class MonitorContactRequiredTest extends AbstractRuleSourceTest {
         var admission = new HostAdmission(hosts, fetcher, NO_CONTACT);
         var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
                 profiles, fetcher, admission, NO_CONTACT, auditService);
-        var anonymous = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
+        var anonymous = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3, deadlines);
 
         anonymous.runOne();
 

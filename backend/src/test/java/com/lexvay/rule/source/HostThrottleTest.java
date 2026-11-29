@@ -6,6 +6,7 @@ import com.lexvay.audit.AuditService;
 import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.TextExtractor;
+import com.lexvay.job.JobDeadlines;
 import com.lexvay.job.JobRunner;
 import com.lexvay.job.JobStatus;
 import com.lexvay.job.JobType;
@@ -40,6 +41,7 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     private static final MonitorSettings THIRTY_SECONDS = new MonitorSettings("https://monitor.example.test/about", 30, "test");
 
     @Autowired SourceHostRepository hosts;
+    @Autowired JobDeadlines deadlines;
     @Autowired RuleSourceRepository sources;
     @Autowired RuleVersionRepository ruleVersions;
     @Autowired RuleVersionService ruleVersionService;
@@ -61,7 +63,7 @@ class HostThrottleTest extends AbstractRuleSourceTest {
         var admission = new HostAdmission(hosts, fetcher, THIRTY_SECONDS);
         var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
                 profiles, fetcher, admission, THIRTY_SECONDS, auditService);
-        throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
+        throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3, deadlines);
     }
 
     /** Whatever is still waiting is released and run, so that no job of this test is claimed by a later test. */
