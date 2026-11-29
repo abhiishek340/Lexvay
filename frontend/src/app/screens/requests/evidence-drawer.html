@@ -51,6 +51,7 @@
         <label for="evidence-comment" class="lx-numbered"><span class="lx-numbered-n" aria-hidden="true">3</span>Comment <span class="lx-muted">(optional)</span></label>
         <textarea class="lx-input" id="evidence-comment" rows="4" [maxlength]="commentMax" [ngModel]="comment()" (ngModelChange)="comment.set($event)"
                   aria-describedby="comment-count"></textarea>
+        <lx-curriculum-notice />
         <p id="comment-count" class="lx-meta">{{ comment().length }} of {{ commentMax }} characters</p>
       </div>
 

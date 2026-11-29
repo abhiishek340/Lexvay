@@ -1,5 +1,7 @@
 package com.lexvay.document;
 
+import com.lexvay.privacy.DocumentPrivacy;
+import com.lexvay.privacy.PrivacyState;
 import com.lexvay.program.CourseRepository;
 import com.lexvay.program.Origin;
 import com.lexvay.program.Withdrawal;
@@ -14,8 +16,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class DocumentRepository {
 
-    /** Both are null for a document that no export created or withdrew. */
-    public record Provenance(Withdrawal withdrawn, Origin origin) {
+    /** The first two are null for a document that no export created or withdrew; {@code privacy} for one that never had a privacy event. */
+    public record Provenance(Withdrawal withdrawn, Origin origin, PrivacyState privacy) {
     }
 
     private static final String COLUMNS = "id, program_id, course_version_id, filename, sha256, storage_key, kind, created_at, created_by";
@@ -83,31 +85,34 @@ public class DocumentRepository {
                 SELECT d.id, d.filename, d.kind, d.course_version_id, c.code AS course_code, c.title AS course_title,
                        cv.catalog_year, cv.required AS course_required, d.created_at,
                        (SELECT count(*) FROM document_page p WHERE p.document_id = d.id) AS page_count,
-                       (cv.id IS NULL OR NOT %s) AS current, %s, %s
+                       (cv.id IS NULL OR NOT %s) AS current, %s, %s, %s
                 FROM document d
+                %s
                 %s
                 %s
                 LEFT JOIN course_version cv ON cv.id = d.course_version_id
                 LEFT JOIN course c ON c.id = cv.course_id
                 WHERE d.program_id = :programId
                 ORDER BY c.code NULLS FIRST, cv.catalog_year DESC NULLS FIRST, d.filename, d.id
-                """.formatted(CourseRepository.SUPERSEDED, Withdrawal.columns("w"), Origin.columns("o"),
-                Withdrawal.join("DOCUMENT", "d.id", "w"), Origin.join("DOCUMENT", "d.id", "o")))
+                """.formatted(CourseRepository.SUPERSEDED, Withdrawal.columns("w"), Origin.columns("o"), DocumentPrivacy.columns("pv"),
+                Withdrawal.join("DOCUMENT", "d.id", "w"), Origin.join("DOCUMENT", "d.id", "o"), DocumentPrivacy.join("d", "pv")))
                 .param("programId", programId)
                 .query((rs, i) -> new DocumentService.ProgramDocumentView(rs.getObject("id", UUID.class), rs.getString("filename"),
                         DocumentKind.valueOf(rs.getString("kind")), rs.getObject("course_version_id", UUID.class),
                         rs.getString("course_code"), rs.getString("course_title"), rs.getString("catalog_year"),
                         rs.getObject("course_required", Boolean.class), rs.getInt("page_count"), rs.getBoolean("current"),
-                        rs.getObject("created_at", java.time.OffsetDateTime.class), Withdrawal.read(rs, "w"), Origin.read(rs, "o")))
+                        rs.getObject("created_at", java.time.OffsetDateTime.class), Withdrawal.read(rs, "w"), Origin.read(rs, "o"),
+                        DocumentPrivacy.read(rs, "pv")))
                 .list();
     }
 
     /** What an academic export did to the document and where it came from, in one statement from the two entity indexes. */
     public Provenance provenance(UUID documentId) {
-        return jdbc.sql("SELECT " + Withdrawal.columns("w") + ", " + Origin.columns("o") + " FROM document d "
-                        + Withdrawal.join("DOCUMENT", "d.id", "w") + " " + Origin.join("DOCUMENT", "d.id", "o") + " WHERE d.id = :id")
+        return jdbc.sql("SELECT " + Withdrawal.columns("w") + ", " + Origin.columns("o") + ", " + DocumentPrivacy.columns("pv") + " FROM document d "
+                        + Withdrawal.join("DOCUMENT", "d.id", "w") + " " + Origin.join("DOCUMENT", "d.id", "o") + " "
+                        + DocumentPrivacy.join("d", "pv") + " WHERE d.id = :id")
                 .param("id", documentId)
-                .query((rs, i) -> new Provenance(Withdrawal.read(rs, "w"), Origin.read(rs, "o")))
+                .query((rs, i) -> new Provenance(Withdrawal.read(rs, "w"), Origin.read(rs, "o"), DocumentPrivacy.read(rs, "pv")))
                 .single();
     }
 
@@ -166,14 +171,15 @@ public class DocumentRepository {
         return jdbc.sql("""
                 SELECT d.id, d.filename, d.kind, d.sha256, c.code AS course_code, cv.required AS course_required,
                        p.page_number, p.text, p.text_source, CAST(p.ocr_confidence AS double precision) AS ocr_confidence,
+                       %s AS held,
                        (SELECT count(*) FROM document_page pc WHERE pc.document_id = d.id) AS page_count
                 FROM document d
                 JOIN document_page p ON p.document_id = d.id AND p.page_number = :pageNumber
                 LEFT JOIN course_version cv ON cv.id = d.course_version_id
                 LEFT JOIN course c ON c.id = cv.course_id
                 WHERE d.id = :documentId
-                """).param("documentId", documentId).param("pageNumber", pageNumber)
-                .query((rs, i) -> new PageWithContext(rs.getString("sha256"), new DocumentService.PageView(
+                """.formatted(DocumentPrivacy.held("d"))).param("documentId", documentId).param("pageNumber", pageNumber)
+                .query((rs, i) -> new PageWithContext(rs.getString("sha256"), rs.getBoolean("held"), new DocumentService.PageView(
                         rs.getObject("id", UUID.class), rs.getString("filename"), DocumentKind.valueOf(rs.getString("kind")),
                         rs.getString("course_code"), rs.getObject("course_required", Boolean.class), rs.getInt("page_number"),
                         rs.getInt("page_count"), rs.getString("text"), TextSource.valueOf(rs.getString("text_source")),
@@ -181,8 +187,8 @@ public class DocumentRepository {
                 .optional();
     }
 
-    /** The page as served, plus the document hash that identifies it for caching. */
-    public record PageWithContext(String documentSha256, DocumentService.PageView view) {
+    /** The page as served, plus the document hash that identifies it for caching and whether the privacy screen holds the document. */
+    public record PageWithContext(String documentSha256, boolean held, DocumentService.PageView view) {
     }
 
     public Optional<DocumentPage> page(UUID documentId, int pageNumber) {

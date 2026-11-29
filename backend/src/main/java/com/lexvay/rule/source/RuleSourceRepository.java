@@ -61,7 +61,7 @@ public class RuleSourceRepository {
 
     private static final String GOVERNANCE_COLUMNS = """
             rs.authority_class, rs.allowed_hosts, rs.allowed_path_prefixes, rs.expected_identifiers, rs.access_status,
-            rs.access_note, rs.owner_user_id""";
+            rs.access_note, rs.owner_user_id, rs.operative_marker, rs.min_operative_chars""";
 
     private static final String SELECT_SOURCE = """
             SELECT rs.id, rs.jurisdiction_id, j.code AS jurisdiction_code, rs.license_type, rs.label, rs.url,
@@ -92,7 +92,7 @@ public class RuleSourceRepository {
         return new SourceGovernance(AuthorityClass.valueOf(rs.getString("authority_class")), strings(rs, "allowed_hosts"),
                 strings(rs, "allowed_path_prefixes"), strings(rs, "expected_identifiers"),
                 AccessStatus.valueOf(rs.getString("access_status")), rs.getString("access_note"),
-                rs.getObject("owner_user_id", UUID.class));
+                rs.getObject("owner_user_id", UUID.class), rs.getString("operative_marker"), rs.getObject("min_operative_chars", Integer.class));
     }
 
     private static List<String> strings(ResultSet rs, String column) throws SQLException {
@@ -110,10 +110,10 @@ public class RuleSourceRepository {
                        int checkIntervalHours, SourceGovernance governance, UUID createdBy) {
         jdbc.sql("INSERT INTO rule_source (id, tenant_id, jurisdiction_id, license_type, label, url, check_interval_hours, "
                         + "authority_class, allowed_hosts, allowed_path_prefixes, expected_identifiers, access_status, access_note, "
-                        + "owner_user_id, created_by) "
+                        + "owner_user_id, operative_marker, min_operative_chars, created_by) "
                         + "VALUES (:id, :tenantId, :jurisdictionId, :licenseType, :label, :url, :interval, :authorityClass, "
                         + "CAST(:allowedHosts AS text[]), CAST(:allowedPathPrefixes AS text[]), CAST(:expectedIdentifiers AS text[]), "
-                        + ":accessStatus, :accessNote, :ownerUserId, :createdBy)")
+                        + ":accessStatus, :accessNote, :ownerUserId, :operativeMarker, :minOperativeChars, :createdBy)")
                 .param("id", id).param("tenantId", tenantId).param("jurisdictionId", jurisdictionId)
                 .param("licenseType", licenseType).param("label", label).param("url", url)
                 .param("interval", checkIntervalHours).param("authorityClass", governance.authorityClass().name())
@@ -121,7 +121,8 @@ public class RuleSourceRepository {
                 .param("allowedPathPrefixes", governance.allowedPathPrefixes().toArray(String[]::new))
                 .param("expectedIdentifiers", governance.expectedIdentifiers().toArray(String[]::new))
                 .param("accessStatus", governance.accessStatus().name()).param("accessNote", governance.accessNote())
-                .param("ownerUserId", governance.ownerUserId()).param("createdBy", createdBy).update();
+                .param("ownerUserId", governance.ownerUserId()).param("operativeMarker", governance.operativeMarker())
+                .param("minOperativeChars", governance.minOperativeChars()).param("createdBy", createdBy).update();
     }
 
     /** A source's jurisdiction (by code) and address, the pair a registry import is idempotent on. */
@@ -148,14 +149,16 @@ public class RuleSourceRepository {
         jdbc.sql("UPDATE rule_source SET authority_class = :authorityClass, allowed_hosts = CAST(:allowedHosts AS text[]), "
                         + "allowed_path_prefixes = CAST(:allowedPathPrefixes AS text[]), "
                         + "expected_identifiers = CAST(:expectedIdentifiers AS text[]), access_status = :accessStatus, "
-                        + "access_note = :accessNote, owner_user_id = :ownerUserId, last_etag = NULL, last_modified = NULL "
+                        + "access_note = :accessNote, owner_user_id = :ownerUserId, operative_marker = :operativeMarker, "
+                        + "min_operative_chars = :minOperativeChars, last_etag = NULL, last_modified = NULL "
                         + "WHERE id = :id")
                 .param("authorityClass", governance.authorityClass().name())
                 .param("allowedHosts", governance.allowedHosts().toArray(String[]::new))
                 .param("allowedPathPrefixes", governance.allowedPathPrefixes().toArray(String[]::new))
                 .param("expectedIdentifiers", governance.expectedIdentifiers().toArray(String[]::new))
                 .param("accessStatus", governance.accessStatus().name()).param("accessNote", governance.accessNote())
-                .param("ownerUserId", governance.ownerUserId()).param("id", id).update();
+                .param("ownerUserId", governance.ownerUserId()).param("operativeMarker", governance.operativeMarker())
+                .param("minOperativeChars", governance.minOperativeChars()).param("id", id).update();
     }
 
     /** Every source with its latest check and its health at {@code now}, in one statement. */

@@ -59,6 +59,26 @@ final class ContentValidator {
         return Optional.empty();
     }
 
+    /**
+     * The reason the operative text is not what the source says its operative text is, or empty when the source states
+     * nothing to look for or the text shows it. The marker is looked for as written, after white space is collapsed.
+     * A shell whose title names the section passes the identifier check; without this it would be reported as unchanged
+     * for as long as the law changed behind it (LAW-2, D-802).
+     */
+    static Optional<String> operativeSuspicion(RuleSource source, String operativeText) {
+        String text = QuoteVerifier.normalizeWhitespace(operativeText);
+        String marker = source.governance().operativeMarker();
+        if (marker != null && !text.contains(QuoteVerifier.normalizeWhitespace(marker))) {
+            return Optional.of("The operative text does not contain the marker \"" + marker + "\" that the source's operative text always has; "
+                    + "the page may be a shell or an error page that names the rule");
+        }
+        Integer least = source.governance().minOperativeChars();
+        if (least != null && text.length() < least) {
+            return Optional.of("The operative text is " + text.length() + " characters; at least " + least + " are expected of this source");
+        }
+        return Optional.empty();
+    }
+
     /** A source whose address ends in a document extension is expected to serve that format; an HTML page in its place is a block page. */
     private static Optional<String> formatMismatch(URI url, FileType actual) {
         String path = FetchScope.path(url).toLowerCase(Locale.ROOT);

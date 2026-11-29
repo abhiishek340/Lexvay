@@ -64,6 +64,7 @@ class UploadSizeLimitTest extends AbstractDatabaseTest {
     private org.springframework.http.ResponseEntity<String> upload(byte[] bytes) {
         var parts = file("notes.txt", bytes);
         parts.add("kind", "HANDBOOK");
+        parts.add("attested", "true");
         return post("/api/v1/programs/" + programId + "/documents", parts);
     }
 
