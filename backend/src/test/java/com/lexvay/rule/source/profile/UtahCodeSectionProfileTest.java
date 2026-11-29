@@ -124,4 +124,35 @@ class UtahCodeSectionProfileTest {
         String stored = UtahFixtures.storedText(pages);
         assertThat(profiled.hints()).allSatisfy(hint -> assertThat(stored.substring(hint.startOffset(), hint.endOffset())).isEqualTo(hint.quote()));
     }
+
+    @Test
+    void theShellAtTheStableAddressNamesTheFileInForceAndItsVersionLabel() {
+        var version = profile.currentVersion(URI.create(SECTION), UtahFixtures.html("code-shell.html"));
+
+        assertThat(version).hasValueSatisfying(named -> {
+            assertThat(named.file()).isEqualTo(URI.create("https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_2099010120990701.html"));
+            assertThat(named.label()).isEqualTo("2099010120990701");
+        });
+    }
+
+    @Test
+    void aVersionFileAnotherPageOrAShellThatNamesNothingFollowsNothing() {
+        String shell = UtahFixtures.html("code-shell.html");
+
+        assertThat(profile.currentVersion(URI.create("https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_2099010120990701.html"), shell))
+                .as("a version file is the text itself").isEmpty();
+        assertThat(profile.currentVersion(URI.create("https://le.utah.gov/xcode/Title58/Chapter60/58-60-S405.pdf"), shell)).isEmpty();
+        assertThat(profile.currentVersion(URI.create(SECTION), UtahFixtures.html("code-section.html")))
+                .as("a page with the text in it names no other file").isEmpty();
+        assertThat(profile.currentVersion(URI.create(SECTION), shell.replace("versionDefault=", "somethingElse="))).isEmpty();
+    }
+
+    @Test
+    void aVersionNameThatLeavesTheFolderOrIsNotAVersionOfASectionIsNotFollowed() {
+        for (String named : List.of("C../../bills/HB0001_20990101", "Cx/y_20990101", "bills_20990101", "C58-60-S405_x")) {
+            String shell = UtahFixtures.html("code-shell.html").replace("C58-60-S405_2099010120990701\";", named + "\";");
+
+            assertThat(profile.currentVersion(URI.create(SECTION), shell)).as(named).isEmpty();
+        }
+    }
 }

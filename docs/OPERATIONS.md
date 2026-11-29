@@ -344,7 +344,7 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | `accept` (`state`, `ref`) | A reviewer accepts that finding of the last assessment. |
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
 | `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
-| `proposeRule` (`state`, `status`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. |
+| `proposeRule` (`state`, `status`, `anticipated`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. With `anticipated`, the text is an agency's proposal that says it MAY become effective on that day and that the day is not the effective date, and the version carries no legal date of its own (LAW-1). |
 
 The answers are read from the program's last assessment. A scenario that never got one (no rule in force on the date, only a
 proposed rule) has no answers, and a label of `NOT_APPLICABLE` makes that the right outcome: nothing assessed counts as correct
@@ -533,6 +533,16 @@ of date, never that they did not change. Nothing here fetches a real site until 
 - **Content that is not the rule.** After extraction a text without every expected identifier, a page with a form and no
   expected identifier, a short page worded like a challenge or block page, and an address that ends in `.pdf` that
   answers with HTML are `SUSPECT_CONTENT`: no draft is made and the baseline does not move.
+- **Operative text.** A source can say what its operative text shows (LAW-2, D-802): an `operativeMarker`, text that occurs
+  only in the operative text (a subsection marker such as `(1)`), and a `minOperativeChars`, the least length it has. After
+  the profile has separated the operative text, a text without the marker or shorter than the minimum is `SUSPECT_CONTENT`,
+  never `UNCHANGED`: a shell that names the section passes the identifier check, and would report "no change" for as long
+  as the law changed behind it. Both are set in the governance request and in a registry file. A governance request that
+  does not mention them leaves them as they are (an empty marker and a minimum of 0 remove them).
+- **A shell that names the file.** The stable address of a Code section is a page whose script names the version file in
+  force. The monitor reads that file in a job of its own (so the host's interval separates the two requests, and every hop
+  stays within the allowed hosts and paths), records only that check, and sends no conditions for it: a new version of
+  the section is a change (RG-3c, D-806). A shell that names no file is `SUSPECT_CONTENT` when the source has a marker.
 - **No circumvention.** The monitor never solves a CAPTCHA, signs in, rotates addresses or changes its identity to get
   past a refusal. A source that blocks it is marked `RESTRICTED` or `BLOCKED` and found another way: write to the board
   and ask, or have a person enter the rule by hand.
@@ -663,9 +673,12 @@ is tried again at the next schedule. The reasons name ids, paths and counts, nev
 
 ### Importing a real-data source registry
 
-`seed/real/utah-cmhc/sources.json` lists the five official sources of the Utah clinical mental health counseling pathway
-that a monitor can read: the versioned file of Code section 58-60-405, three State Bulletin filings of rule R156-60e on
-`commerce.utah.gov` and the licensing page. It holds addresses and governance only, never rule text, and it is kept apart
+`seed/real/utah-cmhc/sources.json` lists the nine official sources of the Utah clinical mental health counseling pathway:
+Code sections 58-60-405, 58-60-102, 58-60-106 and 58-60-117 (at their stable addresses, which the monitor follows to the
+version in force), three State Bulletin filings of rule R156-60e on `commerce.utah.gov`, the licensing page, and 34 CFR
+Part 668 under the class `FEDERAL`, which an automated request cannot reach (recommended `RESTRICTED`). Each source states
+its `operativeMarker` and `minOperativeChars` from the page as it was read. The instrument list is the expert panel's;
+DOM-1 confirms it before a real institution relies on it. It holds addresses and governance only, never rule text, and it is kept apart
 from the fictional demo seed. Each entry's `accessNote` and `provenance` record what was read on 2026-11-28 (robots.txt, the
 terms of use, the HTTP result) and recommend `PERMITTED`; the codified rule at `adminrules.utah.gov` has no entry because
 the site draws its rules with JavaScript (RG-3b, `docs/real-data/RG-3b-utah-sources.md`).
@@ -693,7 +706,12 @@ Utah sources are read by profiles chosen by their address (D-577): the page's na
 part of the text that is compared, so a footer that changes is not a change of the rule. Dates the text states
 ("Effective 7/1/2026", a Notice of Effective Date) are kept beside the observation as proposals, each with its exact
 quote, and appear in the rule version's `datesProposed`. A reviewer records the status and dates, with their basis,
-through `POST /api/v1/rule-versions/{id}/status`; nothing is applied by the monitor.
+through `POST /api/v1/rule-versions/{id}/status`; nothing is applied by the monitor. The day a proposed rule's own form says it
+MAY become effective is kept as `ANTICIPATED_EFFECTIVE`, shown as "Agency's anticipated date (not an effective date)": it has no
+`datesBasis` to pre-fill, and recording it as the effective date is refused with 409 unless a notice of effective date
+observed for the version states that day as effective (LAW-1, D-800). A version recorded as proposed whose publication is 120 or
+more days old, with no notice of effective date among its observations, carries `attention`, "Check for a notice of effective
+date or lapse (R15-4-5a)", worked out on every read and never stored (D-801).
 ### Assessing an exported program
 
 An export names no target state (D-599, D-654), so a program it brings in cannot be assessed until an administrator adds

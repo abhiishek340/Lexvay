@@ -16,6 +16,7 @@ import com.lexvay.document.UnparsableDocumentException;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobDeferred;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.rule.LegalPosition;
@@ -27,6 +28,7 @@ import com.lexvay.rule.source.profile.Profiled;
 import com.lexvay.rule.source.profile.SourceProfile;
 import com.lexvay.rule.source.profile.SourceProfiles;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -61,6 +63,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class CheckRuleSourceHandler implements JobHandler {
 
+    /** The payload key of a check that reads the file a shell named, instead of the source's own address. */
+    private static final String FOLLOW_URL = "followUrl";
+
     /** How many identifiers the detail of a check lists; the rest are counted. */
     private static final int LISTED_IDENTIFIERS = 8;
 
@@ -80,12 +85,23 @@ public class CheckRuleSourceHandler implements JobHandler {
     private final HostAdmission admission;
     private final MonitorSettings settings;
     private final AuditService audit;
+    private final JobRepository jobs;
+
+    /** A check of a shell: the file that holds the text is read by a job of its own, so the host's interval separates the two requests. */
+    private static final class VersionNamed extends RuntimeException {
+        private final SourceProfile.CurrentVersion version;
+
+        VersionNamed(SourceProfile.CurrentVersion version) {
+            super(null, null, false, false);
+            this.version = version;
+        }
+    }
 
     public CheckRuleSourceHandler(RuleSourceRepository sources, SourceObservationHintRepository hints,
                                   RuleVersionRepository ruleVersions, RuleVersionService ruleVersionService,
                                   DocumentService documents, DocumentRepository storedDocuments, TextExtractor extractor,
                                   SourceProfiles profiles, HttpFetcher fetcher, HostAdmission admission,
-                                  MonitorSettings settings, AuditService audit) {
+                                  MonitorSettings settings, AuditService audit, JobRepository jobs) {
         this.sources = sources;
         this.hints = hints;
         this.ruleVersions = ruleVersions;
@@ -98,6 +114,7 @@ public class CheckRuleSourceHandler implements JobHandler {
         this.admission = admission;
         this.settings = settings;
         this.audit = audit;
+        this.jobs = jobs;
     }
 
     @Override
@@ -118,7 +135,15 @@ public class CheckRuleSourceHandler implements JobHandler {
             throw new PermanentJobFailure("Rule source " + sourceId + " has access status " + access + " and is never fetched");
         }
         OffsetDateTime observedAt = OffsetDateTime.now(ZoneOffset.UTC);
-        CheckFinding finding = check(source, observedAt);
+        Object followUrl = payload.get(FOLLOW_URL);
+        URI target = URI.create(followUrl == null ? source.url() : String.valueOf(followUrl));
+        CheckFinding finding;
+        try {
+            finding = check(source, target, followUrl != null, observedAt);
+        } catch (VersionNamed named) {
+            follow(job, source, named.version);
+            return;
+        }
 
         UUID tenantId = TenantContext.require();
         UUID checkId = sources.insertCheck(tenantId, sourceId, observedAt, access, finding);
@@ -129,12 +154,25 @@ public class CheckRuleSourceHandler implements JobHandler {
         boolean movesBaseline = finding.baselineProfile() != null;
         sources.markChecked(sourceId, movesBaseline ? finding.contentHash() : source.lastContentHash(),
                 movesBaseline ? finding.baselineProfile() : source.baselineProfile(),
-                finding.validators() != null ? finding.validators() : source.validators(), finding.outcome());
+                followUrl != null ? Validators.NONE : finding.validators() != null ? finding.validators() : source.validators(),
+                finding.outcome());
         audit.recordAs(null, "RULE_SOURCE_CHECKED", "rule_source", sourceId, auditDetail(job, checkId, access, finding));
     }
 
-    private CheckFinding check(RuleSource source, OffsetDateTime observedAt) {
-        URI url = URI.create(source.url());
+    /**
+     * The page the source's address is only a shell for names the file in force: a job of its own reads that file, from the
+     * same host after the same interval, within the same allowed hosts and paths (RG-3c, D-806). Nothing is recorded as a
+     * check of the shell, which says nothing about the law.
+     */
+    private void follow(Job job, RuleSource source, SourceProfile.CurrentVersion version) {
+        UUID followUp = jobs.enqueue(JobType.CHECK_RULE_SOURCE, source.id(),
+                Map.of("ruleSourceId", source.id().toString(), FOLLOW_URL, version.file().toString()));
+        audit.recordAs(null, "RULE_SOURCE_VERSION_FOLLOWED", "rule_source", source.id(),
+                Map.of("jobId", job.id().toString(), "followUpJobId", followUp.toString(), "version", version.label(),
+                        "file", version.file().toString()));
+    }
+
+    private CheckFinding check(RuleSource source, URI url, boolean followed, OffsetDateTime observedAt) {
         switch (admission.admit(url)) {
             case HostAdmission.Wait wait -> throw new JobDeferred(wait.duration(), wait.reason());
             case HostAdmission.Disallowed disallowed -> {
@@ -148,15 +186,15 @@ public class CheckRuleSourceHandler implements JobHandler {
         }
         HttpFetcher.Fetched fetched;
         try {
-            fetched = fetcher.fetch(new HttpFetcher.FetchRequest(url, source.governance().scope(), source.validators()));
+            fetched = fetcher.fetch(new HttpFetcher.FetchRequest(url, source.governance().scope(), followed ? Validators.NONE : source.validators()));
         } catch (FetchRejected e) {
             return CheckFinding.failed(null, e.getMessage());
         }
-        return read(source, fetched, observedAt);
+        return read(source, url, followed, fetched, observedAt);
     }
 
     /** What the server answered, from its status to the change it means, if any. */
-    private CheckFinding read(RuleSource source, HttpFetcher.Fetched fetched, OffsetDateTime observedAt) {
+    private CheckFinding read(RuleSource source, URI url, boolean followed, HttpFetcher.Fetched fetched, OffsetDateTime observedAt) {
         int status = fetched.status();
         if (status == 304 && source.lastContentHash() != null) {
             return CheckFinding.notModified(status);
@@ -173,6 +211,11 @@ public class CheckRuleSourceHandler implements JobHandler {
         } catch (IllegalArgumentException e) {
             return CheckFinding.suspect(status, e.getMessage());
         }
+        if (!followed && type == FileType.HTML) {
+            profiles.select(url).currentVersion(url, new String(fetched.body(), StandardCharsets.UTF_8)).ifPresent(named -> {
+                throw new VersionNamed(named);
+            });
+        }
         List<ExtractedPage> pages;
         try {
             pages = extractor.extract(type, fetched.body());
@@ -183,9 +226,12 @@ public class CheckRuleSourceHandler implements JobHandler {
         if (suspicion.isPresent()) {
             return CheckFinding.suspect(status, suspicion.get());
         }
-        URI url = URI.create(source.url());
         SourceProfile profile = profiles.select(url);
         Profiled profiled = profile.profile(url, pages, observedAt.toLocalDate());
+        Optional<String> notOperative = ContentValidator.operativeSuspicion(source, profiled.operativeText());
+        if (notOperative.isPresent()) {
+            return CheckFinding.suspect(status, notOperative.get());
+        }
         Reading reading = new Reading(profile, profiled, ContentHash.of(QuoteVerifier.normalizeWhitespace(profiled.operativeText())));
         return compare(source, fetched, type, pages, reading, observedAt);
     }

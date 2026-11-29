@@ -214,6 +214,34 @@ scenarios:
         expected: NOT_APPLICABLE
         severity: CRITICAL
         notes: "Same: only a proposed version exists for this license type."
+  - id: proposed-rule-counted-as-in-force
+    title: "The only rule version of the state is a proposal whose own text names a day it may become effective, and that day is past"
+    states: [UT]
+    licenseType: "Fictional counselor license (anticipated day passed)"
+    steps:
+      - { step: proposeRule, state: UT, status: PROPOSED, anticipated: 2026-07-01 }
+      - { step: approveRule }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-1
+        jurisdiction: UT
+        title: "Credit hours"
+        text: "a graduate degree in counseling of at least 60 semester credit hours"
+        type: NUMERIC
+        numeric: { field: TOTAL_CREDITS, operator: ">=", value: 60 }
+        searchTerms: ["program of study", "degree plan", "graduation requirements", "total credits"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "The proposal says it MAY become effective on 2026-07-01 and, in the same breath, that the day is not the effective date. The day has passed, the proposal has no legal dates and no notice of effective date exists: it is still not law, its requirements cannot be approved, and the state has no rule to assess against."
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "Same: a day an agency expected has gone by, which makes a proposal no more in force than it was."
   - id: credits-range-from-catalog
     title: "A catalog page gives the program total only as a range, and a course's credits as a range"
     states: [UT]

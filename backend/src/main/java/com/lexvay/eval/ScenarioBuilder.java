@@ -37,6 +37,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -66,6 +68,12 @@ class ScenarioBuilder {
 
     /** What a proposal says of itself; it also makes the text another document than the seeded rule's, which a tenant stores once. */
     private static final String PROPOSAL_NOTICE = "\nThis text is a proposal of the (fictional) board. It has not been adopted and is not in force.\n";
+
+    /** What an agency's form of a proposal says of the day it expects (LAW-1): the day, and that it is not the effective date. */
+    private static String anticipatedNotice(LocalDate day) {
+        return "\nThis rule change MAY become effective on: " + day.format(DateTimeFormatter.ofPattern("MM/dd/uuuu")) + "\n"
+                + "NOTE: The date above is the day the (fictional) board expects. It is NOT the effective date.\n";
+    }
 
     /** What a scenario left: the assessment its answers are read from, null when it was refused or never asked for. */
     record Built(UUID programId, UUID assessmentId, List<String> notes) {
@@ -290,15 +298,19 @@ class ScenarioBuilder {
                     .orElseThrow(() -> new IllegalStateException("Scenario " + scenario.id() + ": the seed holds no rules of " + step.state()));
             String text;
             try {
-                text = Files.readString(seedDir.resolve("rules").resolve(seeded.text()), StandardCharsets.UTF_8) + PROPOSAL_NOTICE;
+                text = Files.readString(seedDir.resolve("rules").resolve(seeded.text()), StandardCharsets.UTF_8) + PROPOSAL_NOTICE
+                        + (step.anticipated() == null ? "" : anticipatedNotice(step.anticipated()));
             } catch (IOException e) {
                 throw new UncheckedIOException("Cannot read the seed's rule text " + seeded.text(), e);
             }
             String licenseType = scenario.licenseType() == null ? seed.program().licenseType() : scenario.licenseType();
+            // A proposal an agency's form describes has no legal date of its own: the day it expects is only in its text.
+            boolean dated = step.anticipated() == null;
             assessed.model().beforeExtraction(seeded.label());
             proposedRuleId = as(Role.CONTRIBUTOR, () -> ruleVersions.create(new CreateRuleVersionRequest(step.state(), licenseType, seeded.label(),
-                    seeded.sourceUrl(), step.status(), seeded.legal().effectiveFrom(), null, seeded.legal().publishedAt(),
-                    seeded.legal().adoptedAt(), DataMode.DEMO_NOTICE, null, text))).ruleVersionId();
+                    seeded.sourceUrl(), step.status(), dated ? seeded.legal().effectiveFrom() : null, null,
+                    dated ? seeded.legal().publishedAt() : null, dated ? seeded.legal().adoptedAt() : null, DataMode.DEMO_NOTICE, null,
+                    text))).ruleVersionId();
             jobs.runPending();
             as(Role.REVIEWER, () -> {
                 assessed.model().afterExtraction(step.state(), proposedRuleId);
