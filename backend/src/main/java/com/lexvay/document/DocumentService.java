@@ -38,9 +38,18 @@ public class DocumentService {
                               Double ocrConfidence) {
     }
 
-    /** A single page of extracted text with where it belongs. Pages never change once ingested. */
+    /**
+     * A single page of extracted text with where it belongs. Pages never change once ingested. {@code hiddenSpans} are the runs of
+     * the text that a person looking at the page cannot see (SEC-11), as page-relative offsets.
+     */
     public record PageView(UUID documentId, String filename, DocumentKind kind, String courseCode, Boolean courseRequired,
-                           int pageNumber, int pageCount, String text, TextSource textSource, Double ocrConfidence) {
+                           int pageNumber, int pageCount, String text, TextSource textSource, Double ocrConfidence,
+                           List<HiddenSpan> hiddenSpans) {
+
+        PageView withHiddenSpans(List<HiddenSpan> spans) {
+            return new PageView(documentId, filename, kind, courseCode, courseRequired, pageNumber, pageCount, text, textSource,
+                    ocrConfidence, spans);
+        }
     }
 
     public record IngestStatus(UUID jobId, String status, String error) {
@@ -216,7 +225,7 @@ public class DocumentService {
         if (!PrivacyService.readable(page.held())) {
             throw new NotFoundException("Document page not found");
         }
-        return page;
+        return page.withHiddenSpans(documents.hiddenSpans(id, pageNumber));
     }
 
     /** A file that is not empty and whose name can be stored; the checks that come before its type is detected. */

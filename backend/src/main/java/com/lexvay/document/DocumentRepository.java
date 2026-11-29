@@ -123,9 +123,14 @@ public class DocumentRepository {
                 .param("cv", courseVersionId).query(DOCUMENT).list();
     }
 
-    /** Idempotent: a retried ingest does not duplicate or overwrite pages. */
+    /**
+     * Idempotent: a retried ingest does not duplicate or overwrite pages, and a page's hidden spans (SEC-11) are written
+     * beside it, once. A span is stored only for a page whose stored text is the text it was found in.
+     *
+     * @return the pages inserted: 0 or 1
+     */
     public int insertPage(UUID tenantId, UUID documentId, ExtractedPage page, UUID createdBy) {
-        return jdbc.sql("INSERT INTO document_page (tenant_id, document_id, page_number, text, char_start, char_end, text_source, ocr_confidence, created_by) "
+        int inserted = jdbc.sql("INSERT INTO document_page (tenant_id, document_id, page_number, text, char_start, char_end, text_source, ocr_confidence, created_by) "
                         + "VALUES (:tenantId, :documentId, :pageNumber, :text, :charStart, :charEnd, :textSource, :ocrConfidence, :createdBy) "
                         + "ON CONFLICT (document_id, page_number) DO NOTHING")
                 .param("tenantId", tenantId).param("documentId", documentId).param("pageNumber", page.pageNumber())
@@ -133,6 +138,43 @@ public class DocumentRepository {
                 .param("textSource", page.textSource().name()).param("ocrConfidence", page.ocrConfidence())
                 .param("createdBy", createdBy)
                 .update();
+        if (!page.hiddenSpans().isEmpty()) {
+            insertHiddenSpans(tenantId, documentId, page);
+        }
+        return inserted;
+    }
+
+    private void insertHiddenSpans(UUID tenantId, UUID documentId, ExtractedPage page) {
+        List<HiddenSpan> spans = page.hiddenSpans();
+        jdbc.sql("""
+                INSERT INTO document_page_hidden_span (tenant_id, document_page_id, char_start, char_end, reason)
+                SELECT :tenantId, p.id, s.char_start, s.char_end, s.reason
+                FROM document_page p
+                CROSS JOIN unnest(CAST(:starts AS integer[]), CAST(:ends AS integer[]), CAST(:reasons AS text[]))
+                           AS s(char_start, char_end, reason)
+                WHERE p.document_id = :documentId AND p.page_number = :pageNumber AND p.text = :text
+                ON CONFLICT (document_page_id, char_start, char_end, reason) DO NOTHING
+                """)
+                .param("tenantId", tenantId).param("documentId", documentId).param("pageNumber", page.pageNumber())
+                .param("text", page.text())
+                .param("starts", spans.stream().mapToInt(HiddenSpan::charStart).toArray())
+                .param("ends", spans.stream().mapToInt(HiddenSpan::charEnd).toArray())
+                .param("reasons", spans.stream().map(span -> span.reason().name()).toArray(String[]::new))
+                .update();
+    }
+
+    /** The runs of a page's text that a person cannot see, in page order; one statement served by the unique key. */
+    public List<HiddenSpan> hiddenSpans(UUID documentId, int pageNumber) {
+        return jdbc.sql("""
+                SELECT s.char_start, s.char_end, s.reason
+                FROM document_page p
+                JOIN document_page_hidden_span s ON s.document_page_id = p.id
+                WHERE p.document_id = :documentId AND p.page_number = :pageNumber
+                ORDER BY s.char_start, s.char_end, s.reason
+                """).param("documentId", documentId).param("pageNumber", pageNumber)
+                .query((rs, i) -> new HiddenSpan(rs.getInt("char_start"), rs.getInt("char_end"),
+                        HiddenSpan.Reason.valueOf(rs.getString("reason"))))
+                .list();
     }
 
     /** A page's OCR result as it was checkpointed, with the DPI it was rendered at. */
@@ -183,12 +225,16 @@ public class DocumentRepository {
                         rs.getObject("id", UUID.class), rs.getString("filename"), DocumentKind.valueOf(rs.getString("kind")),
                         rs.getString("course_code"), rs.getObject("course_required", Boolean.class), rs.getInt("page_number"),
                         rs.getInt("page_count"), rs.getString("text"), TextSource.valueOf(rs.getString("text_source")),
-                        rs.getObject("ocr_confidence", Double.class))))
+                        rs.getObject("ocr_confidence", Double.class), List.of())))
                 .optional();
     }
 
     /** The page as served, plus the document hash that identifies it for caching and whether the privacy screen holds the document. */
     public record PageWithContext(String documentSha256, boolean held, DocumentService.PageView view) {
+
+        PageWithContext withHiddenSpans(List<HiddenSpan> spans) {
+            return new PageWithContext(documentSha256, held, view.withHiddenSpans(spans));
+        }
     }
 
     public Optional<DocumentPage> page(UUID documentId, int pageNumber) {

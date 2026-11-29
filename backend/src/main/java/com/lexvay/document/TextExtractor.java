@@ -15,7 +15,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +33,9 @@ import org.springframework.stereotype.Component;
  * (D-164). A document whose pages all have a blank text layer after that is rejected. A scanned page that declares an
  * image beyond {@link ContentLimits#MAX_PDF_IMAGE_PIXELS} is not rendered and rejects the document (SEC-4).
  *
+ * <p>A PDF page that keeps its text layer also keeps the runs of it that a person looking at the page cannot see
+ * ({@link HiddenSpan}, {@link PdfTextLayer}, SEC-11); DOCX, TXT, HTML and OCR pages have none.
+ *
  * <p>Every page sent to the engine is handed to {@link OcrCheckpoints} before the next one starts, so a retried
  * ingest reuses the results of the pages that were already read (FIX-6).
  */
@@ -45,10 +47,10 @@ public class TextExtractor {
     static final long MAX_OCR_PIXELS = 25_000_000L;
     private static final double POINTS_PER_INCH = 72.0;
 
-    private record PageText(String text, TextSource source, Double confidence) {
+    private record PageText(String text, TextSource source, Double confidence, List<HiddenSpan> hidden) {
 
         static PageText textLayer(String text) {
-            return new PageText(text, TextSource.TEXT_LAYER, null);
+            return new PageText(text, TextSource.TEXT_LAYER, null, List.of());
         }
     }
 
@@ -83,7 +85,7 @@ public class TextExtractor {
                 offset += 1;
             }
             result.add(new ExtractedPage(i + 1, page.text(), offset, offset + page.text().length(), page.source(),
-                    page.confidence()));
+                    page.confidence(), page.hidden()));
             offset += page.text().length();
         }
         return result;
@@ -92,28 +94,24 @@ public class TextExtractor {
     private List<PageText> pdfPages(byte[] bytes, OcrCheckpoints checkpoints) {
         try (PDDocument document = Loader.loadPDF(bytes)) {
             ContentLimits.requirePdfPages(document.getNumberOfPages());
-            PDFTextStripper stripper = new PDFTextStripper();
-            List<String> layers = new ArrayList<>();
+            List<PdfTextLayer.Page> layers = new ArrayList<>();
             for (int page = 1; page <= document.getNumberOfPages(); page++) {
-                stripper.setStartPage(page);
-                stripper.setEndPage(page);
-                layers.add(normalize(stripper.getText(document)));
+                layers.add(PdfTextLayer.read(document, page));
             }
             boolean recognise = ocr.available();
-            long scanned = layers.stream().filter(layer -> !hasEnoughText(layer)).count();
+            long scanned = layers.stream().filter(layer -> !hasEnoughText(layer.text())).count();
             if (recognise && scanned > maxOcrPages) {
                 throw new TooManyScannedPagesException((int) scanned, maxOcrPages);
             }
             PDFRenderer renderer = new PDFRenderer(document);
             List<PageText> pages = new ArrayList<>(layers.size());
             for (int i = 0; i < layers.size(); i++) {
-                String layer = layers.get(i);
-                if (hasEnoughText(layer)) {
-                    pages.add(PageText.textLayer(layer));
-                } else if (recognise) {
-                    pages.add(recogniseScan(renderer, document.getPage(i), i, checkpoints).orElseGet(() -> PageText.textLayer(layer)));
+                PdfTextLayer.Page layer = layers.get(i);
+                PageText kept = new PageText(layer.text(), TextSource.TEXT_LAYER, null, layer.hidden());
+                if (hasEnoughText(layer.text()) || !recognise) {
+                    pages.add(kept);
                 } else {
-                    pages.add(PageText.textLayer(layer));
+                    pages.add(recogniseScan(renderer, document.getPage(i), i, checkpoints).orElse(kept));
                 }
             }
             return pages;
@@ -145,7 +143,7 @@ public class TextExtractor {
             checkpoints.save(pageNumber, recognised, dpi);
         }
         return Optional.of(recognised).filter(p -> hasEnoughText(p.text()))
-                .map(p -> new PageText(p.text(), TextSource.OCR, p.meanConfidence()));
+                .map(p -> new PageText(p.text(), TextSource.OCR, p.meanConfidence(), List.of()));
     }
 
     /** 300 DPI, or lower for a page so large that its image would exceed {@link #MAX_OCR_PIXELS}. */
