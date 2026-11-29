@@ -8,7 +8,7 @@ const rule: ChangeEvent = {
   id: 'c1', kind: 'RULE_VERSION', oldId: 'r1', newId: 'r2', status: 'OPEN', createdAt: '2026-11-26T10:00:00Z',
   jurisdiction: 'CO', oldLabel: 'Demo rule set - Colorado (fictional) 2026', newLabel: 'Demo rule set - Colorado (fictional) 2026 revision 2',
   newApproved: false, courseCode: null, oldCatalogYear: null, newCatalogYear: null, newVersionHasDocument: false,
-  programName: null, groupLabel: null, addedCourses: null, pathwayChange: null, reopenedDeterminationIds: ['d1'],
+  programName: null, groupLabel: null, addedCourses: null, pathwayChange: null, exportId: null, withdrawnRecords: null, reopenedDeterminationIds: ['d1'],
 };
 const course: ChangeEvent = {
   ...rule, id: 'c2', kind: 'COURSE_VERSION', status: 'HANDLED', createdAt: '2026-11-27T09:00:00Z', jurisdiction: null, oldLabel: null, newLabel: null,
@@ -17,6 +17,10 @@ const course: ChangeEvent = {
 const pathway: ChangeEvent = {
   ...rule, id: 'c3', kind: 'PATHWAY', createdAt: '2026-11-28T08:00:00Z', jurisdiction: null, oldLabel: null, newLabel: null, newApproved: false,
   programName: 'M.S. Counseling', groupLabel: 'Electives', pathwayChange: 'ADDED', reopenedDeterminationIds: ['d1'],
+};
+const withdrawal: ChangeEvent = {
+  ...rule, id: 'c4', kind: 'WITHDRAWAL', createdAt: '2026-11-28T09:00:00Z', jurisdiction: null, oldLabel: null, newLabel: null,
+  programName: 'M.S. Counseling', exportId: 'export-2', withdrawnRecords: 'COUN 650, coun605.txt', reopenedDeterminationIds: ['d1'],
 };
 const determination = (id: string, jurisdiction: string): Determination => ({
   id, programId: 'p', jurisdiction, ruleVersionId: 'r1', ruleVersionLabel: 'x', assessmentId: 'a', outcome: 'MEETS', signedBy: 'u',
@@ -71,6 +75,15 @@ describe('change row', () => {
     const joined = changeRow({ ...pathway, pathwayChange: 'COURSE_ADDED', addedCourses: 'COUN 650' }, names, []);
     expect(joined.subject + joined.rest).toBe('M.S. Counseling pathway changed: Electives, COUN 650 added');
     expect(joined).toMatchObject({ name: 'M.S. Counseling pathway, Electives, COUN 650 added', fromFull: 'Electives', toFull: 'Electives, COUN 650 added' });
+  });
+
+  it('says a withdrawal by program, the codes or file names and the export', () => {
+    const row = changeRow(withdrawal, names, [determination('d1', 'CO')]);
+    expect(row.subject + row.rest).toBe('M.S. Counseling: COUN 650, coun605.txt withdrawn by export export-2');
+    expect(row).toMatchObject({
+      name: 'M.S. Counseling withdrawal, COUN 650, coun605.txt', open: true, action: 'Re-run assessment', blocker: null, affects: 'Colorado',
+      versionNoun: 'Withdrawn record', fromFull: 'COUN 650, coun605.txt', toFull: 'Withdrawn by export export-2',
+    });
   });
 
   it('stays one plain sentence when a version has no name', () => {

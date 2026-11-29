@@ -95,9 +95,9 @@
               "additionalProperties": false,
               "required": ["step"],
               "properties": {
-                "step": { "enum": ["withdraw", "assess", "accept", "supersede", "rerun", "catalog", "proposeRule", "approveRule"] },
+                "step": { "enum": ["withdraw", "newVersion", "assess", "accept", "supersede", "rerun", "catalog", "proposeRule", "approveRule"] },
                 "courses": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw: course codes" },
-                "documents": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw: file names of seed documents" },
+                "documents": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "withdraw, newVersion: file names of seed documents" },
                 "state": { "type": "string", "pattern": "^[A-Z]{2}$" },
                 "ref": { "type": "string", "minLength": 1 },
                 "asOf": { "$ref": "#/$defs/date" },

@@ -11,6 +11,7 @@ import com.lexvay.job.JobRunner;
 import com.lexvay.seed.SeedManifest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -96,6 +97,32 @@ final class ScenarioExport implements AutoCloseable {
         }
         manifest.put("courses", courses);
         manifest.put("pathwayGroups", groups(seed, catalogYear));
+        manifest.put("documents", documents);
+        write(manifest);
+    }
+
+    /**
+     * A later export that gives each of these seed documents a second version: another file, whose text says only that the
+     * course schedule changed, listed under the same id of the institution as the first (so the first stays beside it, rule 5).
+     */
+    void newVersion(SeedManifest.Tenant seed, List<String> files) {
+        Map<String, Object> manifest = manifest("DELTA");
+        List<Map<String, Object>> documents = new ArrayList<>();
+        for (String file : files) {
+            String relativePath = "docs/" + file.replace(".pdf", "") + "-v2.txt";
+            byte[] bytes = ("SYNTHETIC FIXTURE: a later version of " + file + ". Only the meeting times of the course changed.\n")
+                    .getBytes(StandardCharsets.UTF_8);
+            put(relativePath, bytes);
+            Map<String, Object> document = new LinkedHashMap<>();
+            document.put("id", documentId(file));
+            document.put("version", 2);
+            document.put("sha256", DocumentService.sha256(bytes));
+            document.put("relativePath", relativePath);
+            document.put("type", "SYLLABUS");
+            document.put("courseId", courseId(seed.courses().stream().filter(c -> file.equals(c.syllabus())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("The seed holds no course with the syllabus " + file)).code()));
+            documents.add(document);
+        }
         manifest.put("documents", documents);
         write(manifest);
     }

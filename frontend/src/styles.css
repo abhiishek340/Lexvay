@@ -1,7 +1,11 @@
-/* Lexvay global styles (docs/DESIGN.md v3 "Ledger"). Colours and the overlay elevation come from the LexvayPreset tokens
-   (--p-lx-*, src/app/theme/tokens.ts and lexvay-preset.ts); no colour is written here. PrimeNG sits in its own cascade
-   layer so these rules refine it without !important. */
+/* Lexvay global styles (docs/DESIGN.md v3 "Ledger"). Colours and the overlay elevation are the Ledger tokens (--lx-*,
+   app/theme/tokens.css); no colour is written here. PrimeNG sits in its own cascade layer so these rules refine it
+   without !important. */
 @layer primeng, lexvay;
+
+/* The Ledger tokens and the theme's color-scheme (D-733), then their PrimeNG-era names until LIB-12 (D-734). */
+@import './app/theme/tokens.css';
+@import './app/theme/primeng-aliases.css';
 
 /* IBM Plex Mono for hashes and document offsets (latin and latin-ext, D-084). */
 @import '@fontsource/ibm-plex-mono/latin-400.css';
@@ -60,8 +64,6 @@
 
   --lx-topbar: 48px;
 }
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
 
 html, body { margin: 0; }
 /* Body type (DESIGN.md "Typography"): Inter 14/20 400, its single-storey a (cv11) and open digits (ss01), and tabular
@@ -71,8 +73,8 @@ body {
   font-size: 14px; line-height: 20px; font-weight: 400;
   font-feature-settings: 'cv11', 'ss01';
   font-variant-numeric: tabular-nums;
-  background: var(--p-lx-paper);
-  color: var(--p-lx-ink);
+  background: var(--lx-paper);
+  color: var(--lx-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -84,25 +86,25 @@ h2 { font-size: 15px; line-height: 24px; font-weight: 600; letter-spacing: -0.00
 h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 /* Focus moves to the page title after navigation without drawing a ring; a keyboard user who tabs to it still sees one. */
 :focus:not(:focus-visible) { outline: none; }
-:focus-visible { outline: 2px solid var(--p-lx-accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--lx-accent); outline-offset: 2px; }
 /* Link buttons (<a pButton>) take their colours from the button, which sits in a cascade layer these rules would beat. */
-a:not(.p-button) { color: var(--p-lx-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-::selection { background: var(--p-lx-accent-wash); color: var(--p-lx-ink); }
-* { scrollbar-width: thin; scrollbar-color: var(--p-lx-line-strong) transparent; }
+a:not(.p-button) { color: var(--lx-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+::selection { background: var(--lx-accent-wash); color: var(--lx-ink); }
+* { scrollbar-width: thin; scrollbar-color: var(--lx-line-strong) transparent; }
 /* A key in running text (the shortcuts list, the command palette's footer); never inside a button. */
 kbd {
   font-family: var(--lx-font-sans); font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums;
   min-width: 20px; padding: 1px 5px; box-sizing: border-box; display: inline-block; text-align: center;
-  border: 1px solid var(--p-lx-line-strong); border-radius: 4px; color: var(--p-lx-ink-2); background: var(--p-lx-surface);
+  border: 1px solid var(--lx-line-strong); border-radius: 4px; color: var(--lx-ink-2); background: var(--lx-surface);
 }
 
 /* Type roles (DESIGN.md "Typography"): no other sizes. */
-.lx-meta { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-meta { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--lx-ink-2); }
 .lx-ui { font-size: 13px; line-height: 20px; font-weight: 500; }
 .lx-figure { font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .lx-doc { font-family: var(--lx-font-serif); font-size: 16px; line-height: 26px; font-weight: 400; }
 .lx-mono { font-family: var(--lx-font-mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.lx-muted { color: var(--p-lx-ink-2); }
+.lx-muted { color: var(--lx-ink-2); }
 
 /* Shared vocabulary for every screen. */
 .lx-sr-only {
@@ -113,7 +115,7 @@ kbd {
 .lx-page { padding: var(--lx-gutter) var(--lx-gutter) var(--lx-space-8); max-width: calc(var(--lx-content-max) + 2 * var(--lx-gutter)); box-sizing: border-box; }
 /* The title row: the title and its meta line on the left, the screen's actions (and its one Help) on the right. */
 .lx-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--lx-space-4); flex-wrap: wrap; margin-bottom: var(--lx-space-5); }
-.lx-page-header p { color: var(--p-lx-ink-2); margin-top: var(--lx-space-1); max-width: 72ch; }
+.lx-page-header p { color: var(--lx-ink-2); margin-top: var(--lx-space-1); max-width: 72ch; }
 /* The title and its meta line take the room the actions leave, so a long meta line wraps under the title rather than
    pushing the actions (and the one Help) onto a line of their own. */
 .lx-page-header > :first-child { flex: 1 1 16rem; min-width: 0; }
@@ -122,53 +124,53 @@ kbd {
 /* The right end of a title row: the screen's actions, then its one Help. */
 .lx-title-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 0 1 auto; min-width: 0; }
 /* A section of a page: 40 px from the one before, a hairline between them. */
-.lx-section { margin-top: var(--lx-space-7); padding-top: var(--lx-space-7); border-top: 1px solid var(--p-lx-line); }
+.lx-section { margin-top: var(--lx-space-7); padding-top: var(--lx-space-7); border-top: 1px solid var(--lx-line); }
 .lx-section > h2 { margin-bottom: var(--lx-space-3); }
 .lx-inline { display: inline-flex; align-items: center; gap: 6px; }
 /* The polite live region under a page header (data-testid="message"). */
-.lx-status-line { min-height: 20px; margin-bottom: var(--lx-space-3); color: var(--p-lx-ink-2); }
-.lx-help { font-size: 13px; line-height: 20px; color: var(--p-lx-ink-2); }
+.lx-status-line { min-height: 20px; margin-bottom: var(--lx-space-3); color: var(--lx-ink-2); }
+.lx-help { font-size: 13px; line-height: 20px; color: var(--lx-ink-2); }
 /* A page title with the screen's one Help beside it. */
 .lx-title-row { display: flex; align-items: center; gap: var(--lx-space-2); }
 /* A term inside the page explained in its tooltip (DESIGN.md "Help"): a dotted underline, reachable by keyboard. */
-.lx-term { text-decoration: underline dotted var(--p-lx-ink-3); text-underline-offset: 3px; cursor: help; border-radius: 2px; }
+.lx-term { text-decoration: underline dotted var(--lx-ink-3); text-underline-offset: 3px; cursor: help; border-radius: 2px; }
 /* Empty state: one sentence in ink-2 and at most one action, no illustration or icon. */
-.lx-empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lx-space-3); padding: var(--lx-space-5) 0; color: var(--p-lx-ink-2); }
+.lx-empty-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lx-space-3); padding: var(--lx-space-5) 0; color: var(--lx-ink-2); }
 /* A numbered part of a form in a sheet (1 Document, 2 Passage, 3 Comment): the number in tabular ink-2, no disc. */
 .lx-numbered { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 24px; font-weight: 600; }
-.lx-numbered-n { flex: none; min-width: 12px; font-size: 13px; font-weight: 500; color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; }
+.lx-numbered-n { flex: none; min-width: 12px; font-size: 13px; font-weight: 500; color: var(--lx-ink-2); font-variant-numeric: tabular-nums; }
 /* A passage a person selected on a page, in Document type on a left rule, before it is sent. */
 .lx-passage {
-  font-family: var(--lx-font-serif); font-size: 16px; line-height: 26px; padding-left: 16px; border-left: 2px solid var(--p-lx-accent);
+  font-family: var(--lx-font-serif); font-size: 16px; line-height: 26px; padding-left: 16px; border-left: 2px solid var(--lx-accent);
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 /* Where a document will appear once one is chosen: a dashed frame and one sentence. */
 .lx-placeholder {
   min-height: 16rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px;
-  border: 1px dashed var(--p-lx-line-strong); border-radius: var(--lx-r-control); color: var(--p-lx-ink-2); text-align: center;
+  border: 1px dashed var(--lx-line-strong); border-radius: var(--lx-r-control); color: var(--lx-ink-2); text-align: center;
 }
 /* A state's two-letter code beside its name, in tabular meta type. */
-.lx-state-code { display: inline-block; min-width: 20px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.02em; color: var(--p-lx-ink-2); font-variant-numeric: tabular-nums; }
+.lx-state-code { display: inline-block; min-width: 20px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.02em; color: var(--lx-ink-2); font-variant-numeric: tabular-nums; }
 /* Three lines until opened (the lxClamp directive). */
 .lx-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 /* A document frame: stored page text or a quoted passage, with its file name and position in mono. It is physically a
    document, so it is the one bordered panel a page may hold. */
-.lx-document { margin: 0; background: var(--p-lx-surface); border: 1px solid var(--p-lx-line); border-radius: var(--lx-r-control); }
-.lx-document-head { padding: 12px 16px; border-bottom: 1px solid var(--p-lx-line); display: flex; flex-direction: column; gap: 4px; }
+.lx-document { margin: 0; background: var(--lx-surface); border: 1px solid var(--lx-line); border-radius: var(--lx-r-control); }
+.lx-document-head { padding: 12px 16px; border-bottom: 1px solid var(--lx-line); display: flex; flex-direction: column; gap: 4px; }
 .lx-document-name { display: flex; gap: 6px; align-items: center; font-weight: 500; word-break: break-word; }
-.lx-document-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--p-lx-ink-2); }
+.lx-document-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; line-height: 16px; color: var(--lx-ink-2); }
 .lx-document-meta div { display: flex; gap: 4px; }
-.lx-document-meta dd { color: var(--p-lx-ink); }
+.lx-document-meta dd { color: var(--lx-ink); }
 
 /* A static table (DESIGN.md "Tables") where no sorting or paging is needed: 40 px rows, a line between rows, no outer
    card, the header in meta type over a line-strong rule, numbers right aligned in tabular figures. Its first and last
    columns sit on the content's edges. DataTable draws the same rows from its tokens (theme/datatable-tokens.ts). */
 .lx-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
-.lx-table th, .lx-table td { height: 40px; box-sizing: border-box; padding: 0 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--p-lx-line); }
+.lx-table th, .lx-table td { height: 40px; box-sizing: border-box; padding: 0 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--lx-line); }
 .lx-table thead th {
-  height: 40px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2);
-  border-bottom-color: var(--p-lx-line-strong); white-space: nowrap;
+  height: 40px; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--lx-ink-2);
+  border-bottom-color: var(--lx-line-strong); white-space: nowrap;
 }
 .lx-table tbody th { font-weight: 500; }
 .lx-table tr > :first-child { padding-left: 0; }
@@ -177,11 +179,11 @@ kbd {
 /* A row's one text action (Review, Sign, Report): accent words, underlined under the pointer. */
 .lx-row-action {
   padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; line-height: 20px; font-weight: 500;
-  color: var(--p-lx-accent); text-decoration: none; white-space: nowrap;
+  color: var(--lx-accent); text-decoration: none; white-space: nowrap;
 }
 a.lx-row-action:not(.p-button) { text-decoration: none; }
 .lx-row-action:hover, a.lx-row-action:not(.p-button):hover { text-decoration: underline; }
-.lx-row-action:disabled { color: var(--p-lx-ink-2); cursor: default; text-decoration: none; }
+.lx-row-action:disabled { color: var(--lx-ink-2); cursor: default; text-decoration: none; }
 
 /* A log (DESIGN.md "Changes, Audit trail"): entries grouped by day under a meta heading on a line-strong rule, one
    sentence per 40 px row in Body with the time in meta at the right, the detail opening below its row. The sentence is
@@ -192,30 +194,30 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
        <dl class="lx-log-details">…</dl></li></ul></section> */
 .lx-log-day + .lx-log-day { margin-top: var(--lx-space-6); }
 .lx-log-heading {
-  height: 40px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px solid var(--p-lx-line-strong);
-  font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2);
+  height: 40px; box-sizing: border-box; display: flex; align-items: center; border-bottom: 1px solid var(--lx-line-strong);
+  font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--lx-ink-2);
 }
 .lx-log-rows { list-style: none; margin: 0; padding: 0; }
-.lx-log-row { border-bottom: 1px solid var(--p-lx-line); }
+.lx-log-row { border-bottom: 1px solid var(--lx-line); }
 .lx-log-line {
   position: relative; display: flex; align-items: baseline; gap: var(--lx-space-4); min-height: 40px; box-sizing: border-box;
   margin: 0 calc(-1 * var(--lx-space-3)); padding: 10px var(--lx-space-3); transition: background-color var(--lx-t-fast) var(--lx-ease);
 }
-.lx-log-line:hover { background: var(--p-lx-sunken); }
+.lx-log-line:hover { background: var(--lx-sunken); }
 .lx-log-toggle {
   flex: 1; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
-  font: inherit; font-size: 14px; line-height: 20px; color: var(--p-lx-ink); overflow-wrap: anywhere;
+  font: inherit; font-size: 14px; line-height: 20px; color: var(--lx-ink); overflow-wrap: anywhere;
 }
 .lx-log-toggle::after { content: ''; position: absolute; inset: 0; }
 .lx-log-toggle strong { font-weight: 500; }
 .lx-log-line > :not(.lx-log-toggle) { position: relative; flex: none; }
-.lx-log-time { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); white-space: nowrap; }
+.lx-log-time { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--lx-ink-2); white-space: nowrap; }
 .lx-log-details {
   display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--lx-space-1) var(--lx-space-4); padding: 2px 0 var(--lx-space-4);
   animation: lx-rise-in var(--lx-t) var(--lx-ease) both;
 }
 .lx-log-details > div { display: contents; }
-.lx-log-details dt { font-size: 12px; line-height: 20px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2); }
+.lx-log-details dt { font-size: 12px; line-height: 20px; font-weight: 500; letter-spacing: 0.01em; color: var(--lx-ink-2); }
 .lx-log-details dd { overflow-wrap: anywhere; }
 .lx-log-details .lx-mono { line-height: 20px; }
 @media (max-width: 640px) {
@@ -226,8 +228,8 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
 }
 
 /* Outcome words; they always travel with a mark or a sentence, never colour alone. */
-.lx-found { color: var(--p-lx-found); }
-.lx-missing { color: var(--p-lx-missing); }
+.lx-found { color: var(--lx-found); }
+.lx-missing { color: var(--lx-missing); }
 
 /* Route change (withViewTransitions): the new view fades in and rises 4 px over 180 ms; the old one simply goes. */
 ::view-transition-old(root) { animation: none; }
@@ -254,7 +256,7 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   .p-datatable-thead > tr > th { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; }
   .p-datatable-tbody > tr > td { font-size: 14px; line-height: 20px; vertical-align: top; }
   .p-datatable-tbody > tr { transition: background-color var(--lx-t-fast) var(--lx-ease); }
-  .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child { box-shadow: inset 2px 0 0 var(--p-lx-accent); }
+  .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child { box-shadow: inset 2px 0 0 var(--lx-accent); }
   /* Overlays fade and rise 4 px over 150 ms (DESIGN.md "Motion"). */
   .p-popover, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-dialog, .p-toast-message {
     animation: lx-overlay-in 150ms var(--lx-ease) both;
@@ -272,7 +274,7 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
 /* Paper is ink on white whatever the screen theme: every token resolves to its light value, and the toast never prints. */
 @media print {
   :root, :root[data-theme='dark'] { color-scheme: light; }
-  body { background: var(--p-lx-surface); }
+  body { background: var(--lx-surface); }
   .p-toast { display: none; }
 }
 /* Reduced motion: every duration becomes zero, and route changes and overlays appear at once. */
