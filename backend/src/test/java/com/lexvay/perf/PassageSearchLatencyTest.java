@@ -8,6 +8,7 @@ import com.lexvay.common.AbstractDatabaseTest;
 import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -45,7 +45,6 @@ class PassageSearchLatencyTest extends AbstractDatabaseTest {
     @Autowired TestTenants tenants;
     @Autowired JdbcClient jdbc;
     @Autowired TransactionTemplate transaction;
-    @Autowired Flyway flyway;
 
     TestTenants.TenantWithUsers tenant;
     UUID programId;
@@ -77,7 +76,7 @@ class PassageSearchLatencyTest extends AbstractDatabaseTest {
 
     /** Autovacuum would have analyzed the tables of a program this size; a test cannot wait for it, and the application role may not ANALYZE. */
     private void analyzeAsOwner() throws SQLException {
-        try (Connection connection = flyway.getConfiguration().getDataSource().getConnection(); Statement statement = connection.createStatement()) {
+        try (Connection connection = DriverManager.getConnection(jdbcUrl(), OWNER_USER, OWNER_PASSWORD); Statement statement = connection.createStatement()) {
             statement.execute("ANALYZE document");
             statement.execute("ANALYZE document_page");
         }

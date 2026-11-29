@@ -28,6 +28,7 @@ mkdir -p "$LEXVAY_ACADEMIC_DROP_ROOT"
 
 stack_start_database
 stack_package_backend
+stack_migrate_database
 
 echo "e2e: seeding demo tenants"
 java -jar "$JAR" --spring.profiles.active=seed --lexvay.seed.dir=seed

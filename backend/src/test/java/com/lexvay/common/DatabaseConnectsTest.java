@@ -32,13 +32,14 @@ class DatabaseConnectsTest extends AbstractDatabaseTest {
     }
 
     @Test
-    void flywayRunsAsOwner() throws Exception {
+    void theServiceOnlyValidatesTheMigrationsAsItsOwnRole() throws Exception {
         try (var connection = flyway.getConfiguration().getDataSource().getConnection();
              var statement = connection.createStatement();
              var rs = statement.executeQuery("SELECT current_user")) {
             assertThat(rs.next()).isTrue();
-            assertThat(rs.getString(1)).isEqualTo(OWNER_USER);
+            assertThat(rs.getString(1)).isEqualTo(APP_USER);
         }
         assertThat(flyway.info().applied()).isNotEmpty();
+        assertThat(flyway.info().pending()).isEmpty();
     }
 }

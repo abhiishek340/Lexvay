@@ -67,20 +67,14 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     /** Whatever is still waiting is released and run, so that no job of this test is claimed by a later test. */
     @AfterEach
     void leaveNothingWaiting() {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE job SET run_after = now() WHERE status = 'QUEUED'").update();
-            jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = NULL, hold_until = NULL").update();
-        });
+        access.definer().sql("UPDATE job SET run_after = now() WHERE status = 'QUEUED'").update();
+        access.definer().sql("UPDATE source_host_fetch SET last_fetch_at = NULL, hold_until = NULL").update();
         runner.runPending();
     }
 
     private void releaseHost(String host, UUID jobId) {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = now() - interval '31 seconds' WHERE host = :host").param("host", host).update();
-            jdbc.sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
-        });
+        access.definer().sql("UPDATE source_host_fetch SET last_fetch_at = now() - interval '31 seconds' WHERE host = :host").param("host", host).update();
+        access.definer().sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
     }
 
     private long secondsUntilRunnable(UUID jobId) {

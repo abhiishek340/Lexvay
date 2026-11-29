@@ -45,6 +45,7 @@ echo "smoke: image size $((SIZE / 1024 / 1024)) MiB"
 
 echo "smoke: starting the database and loading the demo tenants with the same image"
 $COMPOSE up -d --wait db
+$COMPOSE run --rm --no-deps migrate || fail "migrating"
 SEED_OUT=$($COMPOSE run --rm --no-deps -v "$PWD/seed:/seed:ro" -e SPRING_PROFILES_ACTIVE=seed -e LEXVAY_SEED_DIR=/seed app 2>&1) \
   || { echo "$SEED_OUT" | tail -30; fail "seeding"; }
 ASSESSMENT=$(echo "$SEED_OUT" | grep -o 'Northfield University loaded.*assessment [0-9a-f-]\{36\}' | grep -o '[0-9a-f-]\{36\}$')

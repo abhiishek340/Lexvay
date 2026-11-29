@@ -10,7 +10,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The SQL of the audit seal (SEC-3): the sealer's queue and chain head, and the page-by-page read the verification
@@ -45,13 +44,11 @@ public class AuditSealRepository {
     }
 
     /**
-     * Tenants with entries waiting to be sealed, read across tenants under the transaction-local worker flag
-     * (D-013, V023). The flag opens this read and nothing else.
+     * Tenants with entries waiting to be sealed, read across tenants through {@code audit_tenants_with_queue}
+     * (SEC-5, D-795), a SECURITY DEFINER function that returns tenant ids and nothing of the entries.
      */
-    @Transactional(readOnly = true)
     public List<UUID> tenantsWithQueue() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql("SELECT DISTINCT tenant_id FROM audit_unsealed").query(UUID.class).list();
+        return jdbc.sql("SELECT audit_tenants_with_queue()").query(UUID.class).list();
     }
 
     /**

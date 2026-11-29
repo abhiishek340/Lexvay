@@ -293,7 +293,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
     }
 
     @Test
-    void theJobTablesRowLevelSecurityIsTheSameWithAResultColumnAndAResultIsAnotherTenantsNothing() {
+    void theJobTablesRowLevelSecurityHoldsWithAResultColumnAndAResultIsAnotherTenantsNothing() {
         var a = tenants.create("alpha");
         var b = tenants.create("beta");
         var probe = new ProbeHandler();
@@ -302,7 +302,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
         runnerWith(probe).runPending();
 
         assertThat(jdbc.sql("SELECT policyname FROM pg_policies WHERE tablename = 'job' ORDER BY policyname").query(String.class).list())
-                .containsExactly("tenant_isolation", "worker_claim_select", "worker_claim_update", "worker_enqueue_insert");
+                .containsExactly("definer_all", "tenant_isolation");
         assertThat(jdbc.sql("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'job'").query(Boolean.class).single())
                 .isTrue();
         assertThat(TenantContext.runAs(b.tenantId(), () -> jobs.findById(jobId))).isEmpty();

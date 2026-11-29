@@ -60,9 +60,12 @@ docker compose --profile app up --build    # PostgreSQL 18.7 and the app
 
 The app is on `http://localhost:8080` (`LEXVAY_APP_PORT`) and its management port on
 `http://127.0.0.1:8090` (`LEXVAY_APP_MANAGEMENT_PORT`, bound to loopback). Without `--profile app` compose starts only
-the database, as before. To load the fictional demo tenants into that database with the same image:
+the database, as before. The `migrate` service runs first and exits: it applies the migrations as the schema owner, and
+only it holds the owner's password (see "Database roles and migrations"). To load the fictional demo tenants into that
+database with the same image:
 
 ```
+docker compose --profile app run --rm --no-deps migrate
 docker compose --profile app run --rm --no-deps -v "$PWD/seed:/seed:ro" \
   -e SPRING_PROFILES_ACTIVE=seed -e LEXVAY_SEED_DIR=/seed app
 ```
@@ -86,7 +89,8 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_PORT` | Main port (app, API, `/livez`, `/readyz`) | 8080 |
 | `LEXVAY_MANAGEMENT_PORT` | Management port (`/actuator/prometheus`, `/actuator/health`). Keep it off the public network. `-1` turns it off | 8090 |
 | `LEXVAY_SHUTDOWN_GRACE` | Time a stop waits for open requests and the running job | 30s |
-| `LEXVAY_DB_URL`, `LEXVAY_DB_OWNER_*`, `LEXVAY_DB_APP_*` | PostgreSQL URL and the two roles (D-013, D-034) | see `.env.example` |
+| `LEXVAY_DB_URL`, `LEXVAY_DB_APP_*` | PostgreSQL URL and the application role the service connects as (D-013, D-034) | see `.env.example` |
+| `LEXVAY_DB_OWNER_*` | The schema owner role. Read only by the migration step (`java -jar app.jar migrate`), never by the service (SEC-5, D-792) | see `.env.example` |
 | `LEXVAY_LLM_PROVIDER`, `LEXVAY_LLM_MODEL`, `LEXVAY_LLM_EFFORT`, `ANTHROPIC_API_KEY` | Model (D-033). `fake` is for demos only; `anthropic` is billed; `openai-compatible` is a server you run (see "Local inference"). The model is empty for `anthropic` (it then uses its default) and required for `openai-compatible` | `fake` |
 | `LEXVAY_LLM_BASE_URL`, `LEXVAY_LLM_API_KEY`, `LEXVAY_LLM_TIMEOUT_SECONDS`, `LEXVAY_LLM_ALLOWED_HOSTS`, `LEXVAY_LLM_SEED` | The `openai-compatible` provider (EV-1, D-616): the server's base URL (required), an optional bearer token, the seconds a call may take, the hosts the base URL may name, and an optional integer sent as `seed` | empty, empty, `120`, `localhost,127.0.0.1,::1`, empty |
 | `LEXVAY_LLM_PAID_APPROVED`, `LEXVAY_LLM_MONTHLY_BUDGET_USD`, `LEXVAY_LLM_RATES` | The spend gate for a metered provider and the one price table (see "Data mode and the spend gate"). `LEXVAY_LLM_RATES` replaces `LEXVAY_LLM_PRICE_INPUT_PER_MTOK` and `LEXVAY_LLM_PRICE_OUTPUT_PER_MTOK`, which are no longer read | `false`, `0`, empty |
@@ -871,10 +875,62 @@ set (`fake-llm=2.00:10.00` here), for the seeded Northfield assessment:
 `estimatedCostUsd` is the tokens times the price of the assessment's model in `LEXVAY_LLM_RATES` (for this example `LEXVAY_LLM_RATES=fake-llm=2.00:10.00`), rounded up to a millionth of a dollar; it and `prices` are `null` when the model has no price. The evaluation report's cost line uses the same table. Requirement
 extraction calls belong to a rule version, not an assessment, and are not included.
 
+## Database roles and migrations
+
+Three database roles, all created by `db/initdb/01-roles.sh` (docker compose and the tests run it; on RDS an administrator
+runs it with the administrator secret, `database_admin_secret_arn`):
+
+| Role | Logs in | What it is for |
+|---|---|---|
+| `lexvay_owner` | yes | Owns the schema and applies the migrations. Used only by the migration step. |
+| `lexvay_app` | yes | What the service connects as. Cannot bypass row-level security, owns nothing, and cannot change what the triggers keep append-only (D-793). |
+| `lexvay_definer` | no | Owns the SECURITY DEFINER functions that are the only cross-tenant doors (D-794, D-795). The owner role is a member of it, so that migrations can hand functions over. |
+
+**Migrations are a step, not a start-up side effect.** The service only validates the schema when it starts (every migration
+applied, none missing or changed; a database that is ahead of the jar is accepted, so a rollback to the previous image
+starts). The step is the same image with one argument:
+
+| Where | Command |
+|---|---|
+| Local, development | `make db-migrate` (`make dev`, `make dev-backend` and `make seed` run it first) |
+| Local, isolated stacks | `make e2e`, `make eval` run `java -jar backend/target/lexvay-backend-*.jar migrate` after the build |
+| docker compose | the `migrate` service of the `app` profile; `app` waits for it to complete |
+| AWS | the `migrate` ECS task definition (`migrate_task_definition_arn`): `aws ecs run-task --cluster <ecs_cluster_name> --launch-type FARGATE --task-definition <migrate_task_definition_arn> --network-configuration ...` in the private subnets with the backend security group, and wait for exit code 0 **before** deploying a new image |
+
+`java -jar app.jar migrate` reads `LEXVAY_DB_URL`, `LEXVAY_DB_OWNER_USER`, `LEXVAY_DB_OWNER_PASSWORD` and `LEXVAY_DB_APP_USER`
+(the migrations that grant or revoke privileges receive the application role's name as the Flyway placeholder `app_role`),
+prints how many migrations it applied and exits; any failure is a non-zero exit. A rolling deployment runs old and new tasks
+side by side, so a migration must work for the version before it (add before you use, remove after nothing uses it).
+
+**A database created before SEC-5** has no `lexvay_definer`. V039 stops with a message that names the missing role. An
+administrator creates it, with the three statements the script runs:
+
+```
+CREATE ROLE lexvay_definer NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT lexvay_definer TO lexvay_owner;
+GRANT USAGE ON SCHEMA public TO lexvay_definer;
+```
+
+and runs the migration step again. A local development volume may simply be recreated (`make db-down`, then remove the
+volume, then `make db-up`).
+
+**The service's role and the append-only tables.** `lexvay_app` has no UPDATE, DELETE or TRUNCATE on any table that has a
+`forbid_change()` or `restrict_update_to_columns()` trigger, and UPDATE only on the columns the second trigger allows; nor can
+it change `flyway_schema_history`. The list is read from the catalogue by `seal_append_only_tables`, which every migration that
+adds an immutable table calls again; `Rule5_AppendOnlyPrivilegesTest` fails when one forgets. A database administrator who
+must correct a row does it as the owner, and the trigger still refuses unless it is dropped for the statement (and that is an
+audited, deliberate act outside the service).
+
 ## Deploy on AWS (Terraform)
 
 `infra/` holds the whole stack. `make infra-validate` formats, validates and tests it offline; nothing in the
 repository plans or applies it, and the applying credentials never live here.
+
+The service and the migration are two ECS task definitions of the same image (SEC-5, D-796). The service's task receives the
+application role's password only; the `migrate` task receives the schema owner's password, from a secret of its own
+(`database_owner_secret_arn`) under the admin KMS key, which also protects the RDS administrator's secret. The service's roles
+cannot decrypt under that key: no policy of theirs names it, and its key policy denies them. Create the three database roles
+(above) with the passwords of the two secrets, run the migration task, then start the service.
 
 ### Terraform state
 
