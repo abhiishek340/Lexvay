@@ -1,7 +1,7 @@
 ## AC-2d — A withdrawal reopens the signed determinations that cite it
 
 Work item AC-2d in `docs/ROADMAP.md`; decisions D-688 to D-693 in `docs/decisions/AC-2d.md`. Branch `ac-withdrawal-reopens`,
-migration V035 (V034 is AC-2c's). Folded into `PROGRESS.md` by the orchestrator when the item merges.
+migration V036 (V034 is AC-2c's, V035 JOB-1's). Folded into `PROGRESS.md` by the orchestrator when the item merges.
 
 ## Plan
 
@@ -11,7 +11,7 @@ assesses the program again. Nothing is reopened for what no accepted mapping cit
 
 ## Built
 
-- **V035**: `WITHDRAWAL` in the `change_event` kind CHECK; columns `export_id`, `academic_sync_id` (foreign key) and `withdrawn_ids text[]`;
+- **V036**: `WITHDRAWAL` in the `change_event` kind CHECK; columns `export_id`, `academic_sync_id` (foreign key) and `withdrawn_ids text[]`;
   two CHECKs that set them exactly for this kind and together. The table stays append-only (only `status` changes).
 - **Sync**: `WithdrawalApplier` keeps each withdrawn course and document on the `SyncRun` (`WithdrawnRecord`); `ExportApplier.apply` returns
   them with the report; `SyncAcademicSourceHandler` calls `ChangeService.onWithdrawn` after it inserts the sync's row, in the sync's
@@ -26,7 +26,7 @@ assesses the program again. Nothing is reopened for what no accepted mapping cit
   the model, the work queue's change detail and the two audit sentences.
 - **Every version withdrawn (D-692, a correction to AC-2b)**: one rule, `Withdrawal.SAME_RECORD`, resolves "withdrawn" through `external_ref`, so
   the older versions of a document are withdrawn with the newest. The passage search, views, `findByCourseVersion`, the pathway members, the
-  re-run's carry-over and the reopening are all built from it; V035 drops `academic_tombstone_entity_idx`.
+  re-run's carry-over and the reopening are all built from it; V036 drops `academic_tombstone_entity_idx`.
 - **Docs**: the AC-2b with AC-1b follow-up is removed from `docs/ROADMAP.md`.
 
 ## Tests added or changed

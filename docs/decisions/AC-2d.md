@@ -40,7 +40,7 @@ sync report and the views of AC-2b are the record of the withdrawal. Two limits,
 - A program that has been withdrawn is not excluded: its determinations are reopened like any other, and the re-run then says
   "Withdrawn by export" (409) from `AssessmentService.start`, which is the truth.
 
-**D-690 — The event: kind `WITHDRAWAL`, one per sync and program.** V035 adds `WITHDRAWAL` to the kind CHECK and three columns of
+**D-690 — The event: kind `WITHDRAWAL`, one per sync and program.** V036 adds `WITHDRAWAL` to the kind CHECK and three columns of
 `change_event`: `export_id`, `academic_sync_id` (a foreign key to the sync that wrote the tombstones) and `withdrawn_ids text[]`
 (the institution's ids of the courses and documents the program's reopened determinations cited, sorted, not every id the export
 withdrew: those are in the sync's report). Two CHECKs keep it whole: the columns are set exactly for this kind, and all three are set
@@ -84,7 +84,7 @@ count changes (`ExportedAssessmentTest.aWithdrawalAddsNoStatementToWhatAnAssessm
 `WithdrawnEvidenceRerunTest`). Courses have the shape the other way round: a course has one row, and its versions are rows of
 `course_version` under it, so a tombstone of the course already withdraws every version, and the reopening and the
 carry-over reach a document of an older course version through `cv.course_id` (the test adds a newer course version beside the one the
-cited document belongs to). V035 drops `academic_tombstone_entity_idx` (V031): nothing asks for a tombstone by the entity it names any
+cited document belongs to). V036 drops `academic_tombstone_entity_idx` (V031): nothing asks for a tombstone by the entity it names any
 more; the reads use `external_ref_entity_idx` (V034, by the record's own id) and the tombstone's unique key (source, kind, external
 id), and `IndexUsageTest` shows both chosen for the lookup. Tests that wrote a tombstone by hand now write the ref it belongs to, as a sync does.
 The safeguards key of EV-3 (`eval/keys/safeguards.yml`) has the scenario `withdrawn-older-version` (D-705's format, D-702's

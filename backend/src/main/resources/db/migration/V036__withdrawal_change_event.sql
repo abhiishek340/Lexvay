@@ -3,7 +3,7 @@
 -- program (as both are the group's for a pathway change, V032). It names the export, the sync that wrote the tombstones and
 -- the institution's own ids of the courses and documents the program's signed determinations cited. The table stays
 -- append-only: only its status changes (V003), and the new columns are set when the event is made.
--- V034 is AC-2c's, so this is V035.
+-- V034 is AC-2c's and V035 is JOB-1's, so this is V036.
 
 ALTER TABLE change_event DROP CONSTRAINT change_event_kind_check;
 ALTER TABLE change_event ADD CONSTRAINT change_event_kind_check CHECK (kind IN ('RULE_VERSION', 'COURSE_VERSION', 'PATHWAY', 'WITHDRAWAL'));

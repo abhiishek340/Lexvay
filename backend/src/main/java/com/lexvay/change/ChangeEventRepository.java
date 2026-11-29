@@ -66,7 +66,7 @@ public class ChangeEventRepository {
 
     /**
      * The event of an academic sync that withdrew records the program's signed determinations cite; both ids name the program
-     * (V035). {@code withdrawnIds} are the institution's ids of the cited courses and documents.
+     * (V036). {@code withdrawnIds} are the institution's ids of the cited courses and documents.
      */
     public UUID insertWithdrawal(UUID tenantId, UUID programId, String exportId, UUID syncId, List<String> withdrawnIds, UUID createdBy) {
         UUID id = UUID.randomUUID();
