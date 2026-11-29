@@ -1,13 +1,14 @@
 /* Text fields (DESIGN.md "Inputs", D-738): one class on a native <input> or <textarea>, which fills its field. 32 px,
    surface, a 1 px line-control border (3:1, WCAG 1.4.11), radius 6, 13 px text; the pointer darkens the border, focus
    turns it accent under the 2 px accent ring every focusable element draws (styles.css). An invalid field says so with
-   aria-invalid, which also draws its border in missing; its message is named by aria-describedby.
+   aria-invalid, which also draws its border in missing; its message is named by aria-describedby. What is typed keeps
+   proportional figures, as every field has drawn it (D-738).
      <input class="lx-input" id="label" [attr.aria-invalid]="!!problem || null" [attr.aria-describedby]="problem ? 'label-error' : null" />
      <textarea class="lx-input" rows="3"></textarea>
      <textarea class="lx-input" rows="2" cdkTextareaAutosize></textarea>       grows with its text */
 .lx-input {
   box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 5px 12px;
-  font: inherit; font-feature-settings: inherit; font-size: 13px; line-height: 20px; font-weight: 400; letter-spacing: inherit;
+  font: inherit; font-feature-settings: inherit; font-size: 13px; line-height: 20px; font-weight: 400; font-variant-numeric: normal; letter-spacing: inherit;
   color: var(--lx-ink); background: var(--lx-surface); border: 1px solid var(--lx-line-control); border-radius: var(--lx-r-control);
   appearance: none;
   transition: background-color var(--lx-t-fast), color var(--lx-t-fast), border-color var(--lx-t-fast);

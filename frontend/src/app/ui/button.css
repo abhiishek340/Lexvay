@@ -7,12 +7,13 @@
      <button type="button" class="lx-btn lx-btn-link">Open file</button>      accent words, underlined under the pointer
    lx-btn-danger gives secondary, outlined and text buttons `missing` words (destructive); lx-btn-lg is the single primary
    action of a screen (36 px). Busy is [disabled] with [attr.aria-busy]; nothing spins. An icon (an ng-icon) goes only in
-   a button without visible words, which carries an aria-label. */
+   a button without visible words, which carries an aria-label. Its words keep proportional figures, as every control
+   has drawn them (D-736). */
 .lx-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden;
   box-sizing: border-box; min-height: 32px; margin: 0; padding: 5px 12px;
   font: inherit; font-feature-settings: inherit; font-family: var(--lx-font-sans); font-size: 13px; line-height: 20px; font-weight: 500;
-  letter-spacing: inherit; text-transform: none; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none;
+  font-variant-numeric: normal; letter-spacing: inherit; text-transform: none; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none;
   color: var(--lx-paper); background: var(--lx-ink); border: 1px solid var(--lx-ink); border-radius: var(--lx-r-control);
   transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease), border-color var(--lx-t-fast) var(--lx-ease);
 }

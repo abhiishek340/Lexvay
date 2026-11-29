@@ -107,7 +107,7 @@ describe('lx-btn', () => {
   it('is 32 px of 13/500 Inter with 12 px padding, and 36 px for the screen\'s one primary action', () => {
     expect(rule('.lx-btn')).toMatchObject({
       'min-height': '32px', padding: '5px 12px', 'font-family': 'var(--lx-font-sans)', 'font-size': '13px', 'line-height': '20px',
-      'font-weight': '500', 'border-radius': 'var(--lx-r-control)', gap: '8px', 'white-space': 'nowrap',
+      'font-weight': '500', 'font-variant-numeric': 'normal', 'border-radius': 'var(--lx-r-control)', gap: '8px', 'white-space': 'nowrap',
     });
     expect(rule('.lx-btn-lg')).toEqual({ 'min-height': '36px', padding: '7px 14px' });
   });
@@ -206,7 +206,7 @@ describe('lx-input', () => {
 
   it('is a 32 px field on surface with a 3:1 border, darker under the pointer, accent in focus, missing when invalid', () => {
     expect(rule('.lx-input')).toMatchObject({
-      'min-height': '32px', padding: '5px 12px', 'font-size': '13px', 'line-height': '20px', width: '100%',
+      'min-height': '32px', padding: '5px 12px', 'font-size': '13px', 'line-height': '20px', 'font-variant-numeric': 'normal', width: '100%',
       background: 'var(--lx-surface)', border: '1px solid var(--lx-line-control)', 'border-radius': 'var(--lx-r-control)', color: 'var(--lx-ink)',
     });
     expect(rule('.lx-input:enabled:hover')).toEqual({ 'border-color': 'var(--lx-ink-2)' });
