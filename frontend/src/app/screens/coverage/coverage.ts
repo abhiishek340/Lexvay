@@ -1,8 +1,8 @@
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Popover } from 'primeng/popover';
+import { LxPopover } from '../../ui/overlay/popover';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { CoverageMatrix } from '../../core/models';
@@ -41,7 +41,7 @@ const REVEAL_MARGIN = 8;
  */
 @Component({
   selector: 'lx-coverage',
-  imports: [RouterLink, Message, Popover, Tab, TabList, TabPanel, TabPanels, Tabs, Tooltip, Help, MarkShapeIcon, StateTabs],
+  imports: [RouterLink, Message, LxPopover, Tab, TabList, TabPanel, TabPanels, Tabs, LxTooltip, Help, MarkShapeIcon, StateTabs],
   templateUrl: './coverage.html',
   styleUrl: './coverage.css',
 })
@@ -76,7 +76,7 @@ export class Coverage {
 
   private loadedFor = '';
   private readonly requested = new Set<string>();
-  private readonly card = viewChild<Popover>('card');
+  private readonly card = viewChild<LxPopover>('card');
   private readonly cardAction = viewChild<ElementRef<HTMLAnchorElement>>('cardAction');
   private focusCardOnShow = false;
   /** Escape in the card gives the focus back to its cell, which must not open the card again. */
@@ -277,13 +277,13 @@ export class Coverage {
     clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
     this.showToken++;
-    this.card()?.hide();
+    void this.card()?.hide();
   }
 
   /** Escape inside the card closes it and gives the focus back to its cell. */
   onCardKey(event: KeyboardEvent): void {
     if (event.key !== 'Escape') { return; }
-    const target = this.card()?.target as HTMLElement | null | undefined;
+    const target = this.card()?.anchor();
     this.closeCard();
     if (target) {
       this.returning = true;
@@ -299,8 +299,7 @@ export class Coverage {
   }
 
   private cardHasFocus(): boolean {
-    const container = this.card()?.container as HTMLElement | null | undefined;
-    return !!container && container.contains(document.activeElement);
+    return !!this.card()?.contains(document.activeElement);
   }
 
   /** Scrolls the frame so a focused cell sits clear of the sticky requirement and flag columns, never under them. */
@@ -334,18 +333,15 @@ export class Coverage {
     clearTimeout(this.hideTimer);
     clearTimeout(this.showTimer);
     const token = ++this.showToken;
-    // In the next frame: a focus that scrolled the frame fires its scroll event first, which closes an open Popover.
+    // In the next frame: a focus that scrolled the frame fires its scroll event first, which closes an open card.
     this.showTimer = window.setTimeout(() => requestAnimationFrame(() => {
       if (token !== this.showToken) { return; }
       this.previewed.set({ row, cell });
-      if (card.overlayVisible()) {
-        card.target = el;
-        card.align();
-        if (focusAction) { requestAnimationFrame(() => this.cardAction()?.nativeElement.focus()); }
-      } else {
-        this.focusCardOnShow = focusAction;
-        card.show(null, el);
-      }
+      // An open card moves to the cell; a closed one opens there and focuses its action once shown.
+      const moving = card.isOpen();
+      this.focusCardOnShow = !moving && focusAction;
+      card.show(el);
+      if (moving && focusAction) { requestAnimationFrame(() => this.cardAction()?.nativeElement.focus()); }
     }), delay);
   }
 }

@@ -193,11 +193,14 @@ export function nav(page: Page, name: string) {
 export async function goTo(page: Page, name: string): Promise<void> {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const link = nav(page, name);
+  const more = page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^More screens/ });
+  // Waits for one of them: a dialog that is still fading out keeps the page hidden from the accessibility tree until it has gone.
+  await expect(link.or(more).first()).toBeVisible();
   if (await link.isVisible()) {
     await link.click();
     return;
   }
-  await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: /^More screens/ }).click();
+  await more.click();
   await page.getByRole('menu', { name: 'More screens' }).getByRole('menuitem', { name }).click();
 }
 

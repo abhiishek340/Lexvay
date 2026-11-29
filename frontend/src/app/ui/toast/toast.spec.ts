@@ -1,10 +1,11 @@
-import { Dialog } from '@angular/cdk/dialog';
-import { ApplicationRef, Component } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideIcons } from '@ng-icons/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MotionPreferences } from '../../core/motion';
 import { SHELL_ICONS } from '../../theme/icons';
+import { LxDialog, LxDialogFooter } from '../overlay/dialog';
+import { giveElementsABox, openDialog, settle } from '../overlay/testing';
 import { ToastStack, provideToastStack } from './toast';
 import { TOAST_FADE_MS, TOAST_LIFE_MS, Toasts } from './toasts';
 
@@ -156,30 +157,59 @@ describe('ToastStack', () => {
   });
 });
 
-@Component({ template: '<h2 id="edit-source-title">Edit source</h2><button type="button">Save</button>' })
-class EditSource {}
+/** A screen with a form in an lx-dialog whose Save closes it and says so in a toast, as Add source and Change role do. */
+@Component({
+  imports: [LxDialog, LxDialogFooter],
+  template: `
+    <main>
+      <lx-dialog header="Edit source" [(visible)]="open" closeLabel="Cancel editing">
+        <input aria-label="Label" />
+        <ng-template lxDialogFooter><button id="save" type="button" (click)="save()">Save</button></ng-template>
+      </lx-dialog>
+    </main>
+  `,
+})
+class EditSource {
+  private readonly toasts = inject(Toasts);
+  readonly open = signal(false);
+  save(): void {
+    this.open.set(false);
+    this.toasts.add({ severity: 'success', summary: 'Source saved' });
+    this.toasts.add({ severity: 'error', summary: 'The source could not be checked' });
+  }
+}
 
 describe('provideToastStack', () => {
-  afterEach(() => { document.body.innerHTML = ''; });
+  let restore: () => void;
+  beforeEach(() => { restore = giveElementsABox(); });
+  afterEach(() => {
+    restore();
+    document.body.innerHTML = '';
+  });
 
-  it('mounts the stack under <body>, so a modal dialog leaves its live regions audible', async () => {
-    const app = document.body.appendChild(document.createElement('main'));
+  it('mounts the stack under <body>, so an open lx-dialog leaves its live regions audible', async () => {
     TestBed.configureTestingModule({ providers: [provideIcons(SHELL_ICONS), provideToastStack()] });
-    const toasts = TestBed.inject(Toasts);
+    const fixture = TestBed.createComponent(EditSource);
+    await settle(fixture);
     const stack = document.body.querySelector<HTMLElement>(':scope > lx-toast')!;
     expect(stack.getAttribute('aria-live')).toBe('off');
+    const page = fixture.nativeElement as HTMLElement;
 
-    // CDK Dialog hides every other child of <body> while a modal is open; the stack is the one it must leave alone.
-    TestBed.inject(Dialog).open(EditSource, { ariaModal: true, ariaLabelledBy: 'edit-source-title' });
-    TestBed.tick();
-    await TestBed.inject(ApplicationRef).whenStable();
-    expect(app.getAttribute('aria-hidden')).toBe('true');
+    // CDK Dialog hides every other child of <body> from assistive technology while the modal is open.
+    fixture.componentInstance.open.set(true);
+    await settle(fixture);
+    expect(openDialog()).not.toBeNull();
+    expect(page.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(stack.closest('[aria-hidden="true"]')).toBeNull();
 
-    toasts.add({ severity: 'success', summary: 'Source saved' });
-    toasts.add({ severity: 'error', summary: 'The source could not be checked' });
+    // Save closes the dialog and says so at once, while the dialog is still on its way out.
+    document.querySelector<HTMLButtonElement>('#save')!.click();
     TestBed.tick();
+    expect(stack.closest('[aria-hidden="true"]')).toBeNull();
     expect(stack.querySelector('[role="status"]')!.textContent).toContain('Source saved');
     expect(stack.querySelector('[role="alert"]')!.textContent).toContain('The source could not be checked');
+    await settle(fixture);
+    expect(openDialog()).toBeNull();
+    expect(stack.querySelector('[role="status"]')!.textContent).toContain('Source saved');
   });
 });

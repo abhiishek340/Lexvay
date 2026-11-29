@@ -10,16 +10,16 @@
   </div>
   <div class="lx-bar-actions">
     <button class="lx-btn" type="button" [disabled]="busy()" (click)="decide.emit('ACCEPTED')" aria-label="Accept evidence" aria-keyshortcuts="a"
-            pTooltip="Accept, key A" tooltipPosition="top" [showDelay]="500">
+            lxTooltip="Accept, key A" lxTooltipPosition="top" [lxTooltipShowDelay]="500">
       Accept
     </button>
     <button class="lx-btn lx-btn-outlined" type="button" [disabled]="busy()" (click)="decide.emit('EVIDENCE_REQUESTED')"
-            aria-label="Request evidence" aria-keyshortcuts="r" pTooltip="Request evidence, key R" tooltipPosition="top" [showDelay]="500">
+            aria-label="Request evidence" aria-keyshortcuts="r" lxTooltip="Request evidence, key R" lxTooltipPosition="top" [lxTooltipShowDelay]="500">
       Request
     </button>
     <button class="lx-btn lx-btn-outlined lx-btn-danger" type="button" #gapButton [disabled]="busy()" aria-keyshortcuts="g"
             [attr.aria-expanded]="open() ? null : false" [attr.aria-controls]="open() ? null : 'decision-note'"
-            [pTooltip]="open() ? '' : 'Confirm a gap, key G'" tooltipPosition="top" [showDelay]="500"
+            [lxTooltip]="open() ? '' : 'Confirm a gap, key G'" lxTooltipPosition="top" [lxTooltipShowDelay]="500"
             (click)="open() ? decide.emit('GAP_CONFIRMED') : openNote()">
       {{ open() ? 'Confirm gap' : 'Gap' }}
     </button>

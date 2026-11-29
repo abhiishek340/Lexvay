@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, ResolveEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../ui/overlay/tooltip';
 import { filter, firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { ROLE_LABEL } from '../core/labels';
@@ -27,7 +27,7 @@ const RAIL_KEY = 'lexvay.rail.collapsed';
  */
 @Component({
   selector: 'lx-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, Tooltip, Mark, AccountMenu, CommandPalette, MoreMenu, ProgramSwitcher, WorkQueueMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon, LxTooltip, Mark, AccountMenu, CommandPalette, MoreMenu, ProgramSwitcher, WorkQueueMenu],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   host: { '(document:keydown)': 'onKey($event)' },
@@ -142,7 +142,7 @@ export class Shell {
   }
 
   openQueue(event: Event): void {
-    this.queueMenu()?.toggle(event);
+    void this.queueMenu()?.toggle(event.currentTarget as HTMLElement);
   }
 
   openMore(event: Event): void {
@@ -150,7 +150,7 @@ export class Shell {
   }
 
   openAccount(event: Event): void {
-    this.accountMenu()?.toggle(event);
+    this.accountMenu()?.toggle(event.currentTarget as HTMLElement);
   }
 
   private async refreshQueueCount(): Promise<void> {

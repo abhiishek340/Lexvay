@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import auraSelect from '@primeuix/themes/aura/select';
 import { Select } from 'primeng/select';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../ui/overlay/tooltip';
 import { ProgramContext } from '../core/program-context';
 import { SessionService } from '../core/session.service';
 import { registerComponentTokens } from '../theme/component-tokens';
@@ -26,11 +26,11 @@ export function truncateAtWord(text: string, max: number): string {
  */
 @Component({
   selector: 'lx-program-switcher',
-  imports: [FormsModule, RouterLink, Select, Tooltip],
+  imports: [FormsModule, RouterLink, Select, LxTooltip],
   template: `
     <p-select class="lx-program" [options]="context.programs()" optionLabel="name" optionValue="id" [ngModel]="programId()"
               (ngModelChange)="switchTo($event)" [ariaLabel]="'Program, ' + name()" size="small" appendTo="body"
-              [pTooltip]="name()" tooltipPosition="bottom" [tooltipDisabled]="shortName() === name()" [showDelay]="300">
+              [lxTooltip]="name()" lxTooltipPosition="bottom" [lxTooltipDisabled]="shortName() === name()" [lxTooltipShowDelay]="300">
       <ng-template #selectedItem>{{ shortName() }}</ng-template>
       <ng-template #footer>
         @if (session.canSetUp()) {

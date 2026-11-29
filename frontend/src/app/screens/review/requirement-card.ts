@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { Mapping, RuleVersionView } from '../../core/models';
 import { Clamp } from '../../ui/clamp';
 import { decisionStatus } from '../../ui/status';
@@ -14,7 +14,7 @@ import { checkMethod } from './review-workspace';
  */
 @Component({
   selector: 'lx-requirement-card',
-  imports: [DatePipe, Tooltip, Clamp, StatusMark],
+  imports: [DatePipe, LxTooltip, Clamp, StatusMark],
   templateUrl: './requirement-card.html',
   styleUrl: './requirement-card.css',
 })

@@ -1,7 +1,7 @@
 import { Component, inject, output, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Popover } from 'primeng/popover';
+import { LxPopover } from '../ui/overlay/popover';
 import { SelectButton } from 'primeng/selectbutton';
 import { ROLE_LABEL } from '../core/labels';
 import { ProgramContext } from '../core/program-context';
@@ -17,9 +17,9 @@ import { SEGMENTED_TOKENS } from '../theme/segmented-tokens';
  */
 @Component({
   selector: 'lx-account-menu',
-  imports: [FormsModule, Popover, SelectButton],
+  imports: [FormsModule, LxPopover, SelectButton],
   template: `
-    <p-popover #menu ariaLabel="Account" (onShow)="opened.emit(true)" (onHide)="opened.emit(false)">
+    <lx-popover #menu label="Account" (shown)="opened.emit(true)" (hidden)="opened.emit(false)">
       @if (session.user(); as user) {
         <div class="lx-account-who">
           <p class="lx-account-name">{{ user.displayName }}</p>
@@ -34,7 +34,7 @@ import { SEGMENTED_TOKENS } from '../theme/segmented-tokens';
           Sign out
         </button>
       }
-    </p-popover>
+    </lx-popover>
   `,
   styles: `
     .lx-account-who { width: 15rem; padding: 0 0 12px; border-bottom: 1px solid var(--p-lx-line); }
@@ -49,7 +49,7 @@ export class AccountMenu {
   readonly theme = inject(ThemeService);
   private readonly context = inject(ProgramContext);
   private readonly router = inject(Router);
-  private readonly menu = viewChild.required<Popover>('menu');
+  private readonly menu = viewChild.required<LxPopover>('menu');
   readonly opened = output<boolean>();
   readonly roleLabel = ROLE_LABEL;
   readonly themes: { value: Theme; label: string }[] = [
@@ -62,12 +62,12 @@ export class AccountMenu {
     registerComponentTokens(SEGMENTED_TOKENS);
   }
 
-  toggle(event: Event): void {
-    this.menu().toggle(event);
+  toggle(anchor: HTMLElement): void {
+    this.menu().toggle(anchor);
   }
 
   async signOut(): Promise<void> {
-    this.menu().hide();
+    void this.menu().hide();
     await this.session.logout();
     this.context.clear();
     await this.router.navigate(['/login']);

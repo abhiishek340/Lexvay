@@ -54,6 +54,8 @@ const UNITS: Unit[] = [
   { name: 'work queue (shell, deferred)', entries: ['shell/work-queue-menu.ts'], registered: WORK_QUEUE_ICONS, shared: true },
   { name: 'command palette (shell, deferred)', entries: ['ui/command-palette/command-palette.ts'], registered: PALETTE_ICONS, shared: true },
   { name: 'decision bar (shared)', entries: ['ui/decision-bar/decision-bar.ts'], registered: DECISION_BAR_ICONS, shared: true },
+  // Their close button's phosphorX is a shell icon since the toast stack (LIB-3) needs it at start-up.
+  { name: 'dialog and sheet (shared)', entries: ['ui/overlay/dialog.ts', 'ui/overlay/sheet.ts'], registered: {}, shared: true },
   { name: 'report check (report, deferred)', entries: ['screens/report/report-check-dialog.ts'], registered: REPORT_CHECK_ICONS, shared: true },
 ];
 

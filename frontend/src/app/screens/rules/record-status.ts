@@ -1,7 +1,7 @@
 import { Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePicker } from 'primeng/datepicker';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Select } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -24,10 +24,9 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
  */
 @Component({
   selector: 'lx-record-status',
-  imports: [FormsModule, DatePicker, Dialog, Message, Select],
+  imports: [FormsModule, DatePicker, LxDialog, LxDialogFooter, Message, Select],
   template: `
-    <p-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-              [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel recording a status">
+    <lx-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel recording a status">
       @let f = form();
       @let p = problems();
       <form id="record-status-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -58,11 +57,11 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
           @if (p.datesBasis; as e) { <lx-message id="st-datesBasis-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
         <button class="lx-btn" type="submit" form="record-status-form" [disabled]="busy()" [attr.aria-busy]="busy()">Record status</button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
 })

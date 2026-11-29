@@ -1,4 +1,3 @@
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayTabs } from '../../theme/tabs-tokens';
 
 /**
@@ -6,6 +5,5 @@ import { lexvayTabs } from '../../theme/tabs-tokens';
  * DecisionBar and the DocumentViewer register their own.
  */
 export const REVIEW_TOKENS = {
-  dialog: lexvayDialog,
   tabs: lexvayTabs,
 };

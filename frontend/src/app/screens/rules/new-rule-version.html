@@ -1,5 +1,4 @@
-<p-dialog header="New rule version" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-          [resizable]="false" [style]="{ width: '44rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel new rule version">
+<lx-dialog header="New rule version" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="44rem" closeLabel="Cancel new rule version">
   @let f = form();
   @let p = problems();
   <form id="new-rule-version-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -31,8 +30,7 @@
       <div class="lx-field">
         <label for="rv-effectiveFrom" class="lx-field-label">Effective date</label>
         <p-datepicker inputId="rv-effectiveFrom" [ngModel]="f.effectiveFrom" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('effectiveFrom', $event)"
-                      dataType="string" dateFormat="yy-mm-dd" placeholder="yyyy-mm-dd" [invalid]="!!p.effectiveFrom" appendTo="body" [fluid]="true"
-                      (keydown.escape)="keepOpenWhenEscapeWasTaken($event)" />
+                      dataType="string" dateFormat="yy-mm-dd" placeholder="yyyy-mm-dd" [invalid]="!!p.effectiveFrom" appendTo="body" [fluid]="true" />
         @if (p.effectiveFrom; as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
       </div>
     </div>
@@ -80,8 +78,8 @@
       @if (p.text; as e) { <lx-message id="rv-text-error" severity="error" size="small">{{ e }}</lx-message> }
     </div>
   </form>
-  <ng-template #footer>
+  <ng-template lxDialogFooter>
     <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
     <button class="lx-btn" type="submit" form="new-rule-version-form" [disabled]="busy()" [attr.aria-busy]="busy()">Enter rule version</button>
   </ng-template>
-</p-dialog>
+</lx-dialog>

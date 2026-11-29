@@ -10,7 +10,7 @@ import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { DocumentPicker } from '../../shared/document-picker/document-picker';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
-import { Sheet } from '../../shared/sheet/sheet';
+import { Sheet } from '../../ui/overlay/sheet';
 import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { PassageSelection } from '../../shared/document-viewer/page-text';
 import { COMMENT_MAX, responseBody } from './answer';

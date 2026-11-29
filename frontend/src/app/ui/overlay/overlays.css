@@ -1,0 +1,24 @@
+/* The frames CDK Overlay draws around Lexvay's overlays (ui/overlay/, D-740): the backdrop, the panes and their motion.
+   They sit outside every component's view, so they are global; styles.css imports this file. */
+
+/* The modal backdrop. It fades with the overlay; CDK's own 400 ms is too slow for the 150 ms overlay motion. The mask
+   colour stays PrimeNG's until LIB-12 moves it into tokens.css (D-734). */
+.cdk-overlay-backdrop.lx-backdrop { background: var(--p-mask-background); transition: opacity 150ms var(--lx-ease); }
+
+/* Overlays fade and rise 4 px over 150 ms (DESIGN.md "Motion"), and fade out the same way before they go. Reduced motion
+   zeroes both (styles.css), and motion.ts never waits for an animation that has nothing to run. */
+.cdk-overlay-pane.lx-overlay-pane { animation: lx-overlay-in 150ms var(--lx-ease) both; }
+.cdk-overlay-pane.lx-overlay-pane.lx-overlay-leaving { animation: lx-overlay-out 150ms var(--lx-ease) both; }
+@keyframes lx-overlay-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes lx-overlay-out { to { opacity: 0; transform: translateY(4px); } }
+
+/* A tooltip never takes the pointer, so it cannot cover the element it explains and flicker. */
+.cdk-overlay-pane.lx-tooltip-pane { pointer-events: none; }
+
+/* The sheet floats 12 px inside the window at its right; under 1024 px it fills the window. */
+.cdk-overlay-pane.lx-sheet-pane { height: 100%; padding: 12px; }
+.cdk-overlay-pane.lx-sheet-pane-wide { width: 70%; }
+.cdk-overlay-pane.lx-sheet-pane-narrow { width: min(calc(40rem + 24px), 100%); }
+@media (max-width: 1023.98px) {
+  .cdk-overlay-pane.lx-sheet-pane, .cdk-overlay-pane.lx-sheet-pane-wide, .cdk-overlay-pane.lx-sheet-pane-narrow { width: 100%; padding: 0; }
+}

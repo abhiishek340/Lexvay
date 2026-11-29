@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Proposal } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { REASON_MAX, factText, reasonProblem } from './catalog-model';
@@ -15,11 +15,10 @@ import { Message } from '../../ui/message';
  */
 @Component({
   selector: 'lx-reject-proposal',
-  imports: [FormsModule, Dialog, Message],
+  imports: [FormsModule, LxDialog, LxDialogFooter, Message],
   template: `
-    <p-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="focusReason()" (onHide)="closed.emit()" [modal]="true"
-              [draggable]="false" [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body"
-              closeAriaLabel="Cancel rejecting">
+    <lx-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (shown)="focusReason()" (hidden)="closed.emit()" width="34rem"
+              closeLabel="Cancel rejecting">
       <form id="reject-proposal-form" class="lx-form" (ngSubmit)="submit()" novalidate>
         @if (proposal()) { <p class="lx-reject-fact" data-testid="reject-fact">{{ fact() }}</p> }
         <div class="lx-field">
@@ -31,11 +30,11 @@ import { Message } from '../../ui/message';
           @if (problem(); as e) { <lx-message id="reject-reason-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
         <button class="lx-btn" type="submit" form="reject-proposal-form" [disabled]="busy()" [attr.aria-busy]="busy()">Reject</button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
   styles: `
