@@ -41,7 +41,12 @@ final class PackageEntries {
 
     record DeterminationJson(UUID id, ProgramJson program, StateJson state, String outcome, String outcomeLabel, SignerJson signer,
                              Instant signedAt, String status, String versionsHash, RuleVersionJson ruleVersion,
-                             List<CourseVersionJson> courseVersions, List<PathwayGroupJson> pathwayGroups) {
+                             List<CourseVersionJson> courseVersions, List<PathwayGroupJson> pathwayGroups,
+                             List<NotAssessedJson> notAssessed) {
+    }
+
+    /** A requirement of the rule version that the determination does not assess, with the scope a person gave it and their citation (LAW-3). */
+    record NotAssessedJson(String ref, String title, String text, String scope, String scopeLabel, String scopeBasis) {
     }
 
     record ProgramJson(UUID id, String name, String licenseType, String catalogYear) {
@@ -90,7 +95,9 @@ final class PackageEntries {
                 ruleVersion(s.ruleVersion()),
                 s.courseVersions().stream().map(c -> new CourseVersionJson(c.id(), c.code(), c.title(), c.catalogYear())).toList(),
                 s.pathwayGroups().stream().map(g -> new PathwayGroupJson(g.id(), g.catalogYear(), g.label(), g.kind().name(), g.minCount(),
-                        g.minCredits())).toList());
+                        g.minCredits())).toList(),
+                s.notAssessed().stream().map(n -> new NotAssessedJson(n.ref(), n.title(), n.text(), n.scope().name(), n.scopeLabel(),
+                        n.scopeBasis())).toList());
     }
 
     private static RuleVersionJson ruleVersion(RuleVersion v) {

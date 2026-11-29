@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExtractRequirementsHandler implements JobHandler {
 
-    public static final String PROMPT_VERSION = "extract-v2";
+    public static final String PROMPT_VERSION = "extract-v3";
 
     private final RuleVersionService ruleVersions;
     private final RuleVersionRepository repository;
@@ -95,7 +95,7 @@ public class ExtractRequirementsHandler implements JobHandler {
         repository.insertRequirements(tenantId, ruleVersionId, drafts, version.createdBy());
         audit.recordAs(null, "REQUIREMENTS_EXTRACTED", "rule_version", ruleVersionId, Map.of(
                 "jobId", job.id().toString(), "model", llm.modelId(), "promptVersion", PROMPT_VERSION,
-                "requirementCount", drafts.size()));
+                "requirementCount", drafts.size(), "scopesProposed", drafts.stream().filter(d -> d.scope() != null).count()));
         return Optional.empty();
     }
 

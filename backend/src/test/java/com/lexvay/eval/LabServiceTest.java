@@ -93,7 +93,7 @@ class LabServiceTest extends AbstractDatabaseTest {
 
     private static AnswerKey.Requirement with(AnswerKey.Requirement r, AnswerKey.Expected expected, AnswerKey.Severity severity) {
         return new AnswerKey.Requirement(r.ref(), r.jurisdiction(), r.title(), r.text(), r.type(), r.numeric(), r.searchTerms(), expected, severity,
-                expected == AnswerKey.Expected.EVIDENCE_MISSING ? List.of() : r.spans(), r.notes(), r.adjudication());
+                expected == AnswerKey.Expected.EVIDENCE_MISSING ? List.of() : r.spans(), r.notes(), r.adjudication(), r.scope(), r.scopeBasis());
     }
 
     @Test

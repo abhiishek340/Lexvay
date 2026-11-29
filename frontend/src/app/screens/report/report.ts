@@ -6,12 +6,13 @@ import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { OUTCOME_LABEL, licenseLabel } from '../../core/labels';
-import { Mapping } from '../../core/models';
+import { Mapping, NotAssessedRequirement } from '../../core/models';
 import { needsJurisdictionParam } from '../../core/navigation';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { Help, HelpTerm } from '../../ui/help';
+import { NotAssessed } from '../../ui/not-assessed';
 import { Seal } from '../../ui/seal';
 import { SkeletonRows } from '../../ui/skeleton-rows';
 import { StateTab, StateTabs } from '../../ui/state-tabs';
@@ -44,7 +45,7 @@ const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, P
  */
 @Component({
   selector: 'lx-report',
-  imports: [DatePipe, Message, TabPanel, TabPanels, Tabs, Help, Seal, SkeletonRows, StateTabs, StatusMark, ReportCheckDialog],
+  imports: [DatePipe, Message, TabPanel, TabPanels, Tabs, Help, NotAssessed, Seal, SkeletonRows, StateTabs, StatusMark, ReportCheckDialog],
   templateUrl: './report.html',
   styleUrl: './report.css',
 })
@@ -65,6 +66,8 @@ export class Report {
 
   readonly jurisdiction = signal('');
   readonly mappings = signal<Mapping[] | null>(null);
+  /** The requirements of the signed rule version that this determination does not assess (LAW-3). */
+  readonly notAssessed = signal<readonly NotAssessedRequirement[]>([]);
   readonly error = signal<string | null>(null);
   /** The generated PDF of a signed determination, once it is ready: the package needs it. */
   private readonly pdf = signal<{ determinationId: string; file: Blob; filename: string } | null>(null);
@@ -80,7 +83,7 @@ export class Report {
   readonly tabs = computed<StateTab[]>(() => this.codes().map((code) => ({ code, name: this.context.jurisdictionName(code), progress: null })));
   readonly requirementsTitle = computed(() => {
     const n = this.mappings()?.length;
-    return n === undefined ? 'Requirements' : `${n} ${n === 1 ? 'requirement' : 'requirements'}`;
+    return n === undefined ? 'Requirements' : `${n} ${n === 1 ? 'requirement' : 'requirements'}${this.notAssessed().length > 0 ? ' assessed' : ''}`;
   });
   readonly signed = computed(() => this.context.determinations().find((d) => d.jurisdiction === this.jurisdiction() && d.status === 'SIGNED') ?? null);
   private readonly reopened = computed(() => this.context.determinations().some((d) => d.jurisdiction === this.jurisdiction() && d.status === 'REOPENED'));
@@ -119,13 +122,17 @@ export class Report {
     this.shown = key;
     this.jurisdiction.set(code);
     this.mappings.set(null);
+    this.notAssessed.set([]);
     this.error.set(null);
     if (needsJurisdictionParam(this.route.snapshot.queryParamMap.get('jurisdiction'), code, this.context.program()?.jurisdictions[0])) {
       this.router.navigate([], { relativeTo: this.route, queryParams: { jurisdiction: code }, replaceUrl: true });
     }
     try {
       const view = await firstValueFrom(this.api.mappings(assessment.id, code));
-      if (this.shown === key) { this.mappings.set(view.mappings); }
+      if (this.shown === key) {
+        this.mappings.set(view.mappings);
+        this.notAssessed.set(view.notAssessed);
+      }
     } catch (e: unknown) {
       if (this.shown === key) { this.shown = ''; }
       this.error.set(problemDetail(e, `The report for ${code} could not be loaded.`));

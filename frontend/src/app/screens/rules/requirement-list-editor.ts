@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { NUMERIC_TYPES } from '../../core/labels';
-import { NumericField, NumericOperator, RequirementDraft, RequirementType, RequirementView } from '../../core/models';
+import { NumericField, NumericOperator, RequirementDraft, RequirementScope, RequirementType, RequirementView } from '../../core/models';
 import { sameTerms } from './search-terms';
 
 /** One row of the list while it is edited. The key is the client's own and survives moves and edits. */
@@ -15,6 +15,9 @@ export interface EditableRequirement {
   numericValue: number | null;
   /** The row's search terms as chips (F7c); a new row has none. */
   searchTerms: string[];
+  /** The scope a person confirms (the model only proposes one) and the citation that places the row there, as typed; null while none is chosen (LAW-3). */
+  scope: RequirementScope | null;
+  scopeBasis: string;
 }
 
 export type RequirementPatch = Partial<Omit<EditableRequirement, 'key'>>;
@@ -53,13 +56,14 @@ export class RequirementListEditor {
       key: this.nextKey++, ref: r.ref, title: r.title, text: r.text, type: r.type,
       numericField: r.numericField, numericOperator: r.numericOperator, numericValue: r.numericValue,
       searchTerms: [...r.searchTerms],
+      scope: r.scope, scopeBasis: r.scopeBasis ?? '',
     })));
     this.problems.set(NO_PROBLEMS);
   }
 
   /** Appends an empty row and returns it, so the screen can focus its ref. */
   add(): EditableRequirement {
-    const row: EditableRequirement = { key: this.nextKey++, ref: '', title: '', text: '', type: null, numericField: null, numericOperator: null, numericValue: null, searchTerms: [] };
+    const row: EditableRequirement = { key: this.nextKey++, ref: '', title: '', text: '', type: null, numericField: null, numericOperator: null, numericValue: null, searchTerms: [], scope: null, scopeBasis: '' };
     this.rows.update((rows) => [...rows, row]);
     return row;
   }
@@ -96,6 +100,8 @@ export class RequirementListEditor {
         numeric_operator: numeric ? r.numericOperator : null,
         numeric_value: numeric ? r.numericValue : null,
         search_terms: r.searchTerms,
+        scope: r.scope,
+        scope_basis: r.scopeBasis.trim() === '' ? null : r.scopeBasis.trim(),
       };
     });
   }
@@ -113,7 +119,7 @@ export class RequirementListEditor {
 function sameContent(row: EditableRequirement, r: RequirementView | undefined): boolean {
   return !!r && row.ref === r.ref && row.title === r.title && row.text === r.text && row.type === r.type
     && row.numericField === r.numericField && row.numericOperator === r.numericOperator && row.numericValue === r.numericValue
-    && sameTerms(row.searchTerms, r.searchTerms);
+    && sameTerms(row.searchTerms, r.searchTerms) && row.scope === r.scope && row.scopeBasis === (r.scopeBasis ?? '');
 }
 
 const LIST_PREFIX = 'Requirement list is invalid: ';

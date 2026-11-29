@@ -96,7 +96,7 @@ class PackageApiTest extends AbstractAssessmentTest {
         assertThat(new String(entries.get("documents/coun605.txt"), StandardCharsets.UTF_8)).isEqualTo(SYLLABUS_605);
         String readme = new String(entries.get("README.txt"), StandardCharsets.UTF_8);
         assertThat(readme).as("a DEMO tenant's README says in its first line that the data is fictional").startsWith("Fictional demo data.\n");
-        assertThat(readme.substring("Fictional demo data.\n".length()).split("\\.\\s+|\\.\\n")).hasSize(4);
+        assertThat(readme.substring("Fictional demo data.\n".length()).split("\\.\\s+|\\.\\n")).hasSize(5);
 
         JsonNode determination = json.readTree(entries.get("determination.json"));
         assertThat(determination.get("id").asString()).isEqualTo(determinationId.toString());

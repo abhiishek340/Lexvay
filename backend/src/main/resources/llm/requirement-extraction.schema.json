@@ -22,6 +22,15 @@
             "maxItems": 8,
             "items": { "type": "string", "maxLength": 40 },
             "description": "Words or two-word phrases a syllabus would use for the requirement's subject; none already in the text, no state names, no numbers"
+          },
+          "scope": {
+            "type": ["string", "null"],
+            "enum": ["PROGRAM_EDUCATION", "APPLICANT_CONDITION", "POST_DEGREE", "OUTSIDE_EVIDENCE_SCOPE", null],
+            "description": "A proposal only: what kind of condition the rule states, or null when the rule text does not say. A person confirms it before the list is approved"
+          },
+          "scope_basis": {
+            "type": ["string", "null"],
+            "description": "The words of the rule text that place the requirement in that scope, quoted or cited by section; null when scope is null"
           }
         }
       }

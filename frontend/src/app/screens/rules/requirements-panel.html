@@ -27,6 +27,11 @@
 
   @if (error(); as e) { <lx-message severity="error" data-testid="requirements-error">{{ e }}</lx-message> }
   @for (problem of editor.problems().general; track $index) { <lx-message severity="error">{{ problem }}</lx-message> }
+  @if (canChange() && !editing() && unscoped() > 0) {
+    <p class="lx-help" data-testid="scope-needed">
+      {{ unscoped() }} of {{ requirements()?.length }} requirements still need a scope and the citation that places them there. Choose them in Edit list and save before approving.
+    </p>
+  }
 
   @if (requirements(); as list) {
     @if (editing()) {
@@ -114,6 +119,26 @@
                     }
                   </div>
                 </div>
+              </td>
+            </tr>
+            <tr class="lx-line-three">
+              <td>
+                <div class="lx-scope-fields">
+                  <div class="lx-f lx-f-scope">
+                    <label class="lx-f-label" [for]="controlId(row, 'scope')">Scope</label>
+                    <select class="lx-native" [id]="controlId(row, 'scope')" [ngModel]="row.scope" [ngModelOptions]="{ standalone: true }"
+                            (ngModelChange)="editor.update(row.key, { scope: $event })" [attr.aria-label]="cellLabel(row, 'scope')">
+                      <option [ngValue]="null">Choose a scope</option>
+                      @for (s of scopes; track s.value) { <option [ngValue]="s.value">{{ s.label }}</option> }
+                    </select>
+                  </div>
+                  <div class="lx-f lx-f-basis">
+                    <label class="lx-f-label" [for]="controlId(row, 'basis')">Citation for the scope</label>
+                    <input class="lx-native" type="text" [id]="controlId(row, 'basis')" [ngModel]="row.scopeBasis" [ngModelOptions]="{ standalone: true }"
+                           (ngModelChange)="editor.update(row.key, { scopeBasis: $event })" [attr.aria-label]="cellLabel(row, 'scope citation')"
+                           placeholder="The words of the rule that place it there" autocomplete="off" />
+                  </div>
+                </div>
                 @if (problems) {
                   <div [id]="'problems-' + row.key" class="lx-row-problem-list" data-testid="row-problems">
                     @for (p of problems; track $index) {
@@ -153,7 +178,8 @@
               <th scope="row" class="lx-ref">{{ r.ref }}</th>
               <td class="lx-requirement">
                 <span class="lx-requirement-title">{{ r.title }}</span>
-                <span class="lx-meta">{{ typeName(r) }}@if (check(r); as c) { · {{ c }} }</span>
+                <span class="lx-meta">{{ typeName(r) }}@if (check(r); as c) { · {{ c }} } · <span data-testid="scope">{{ scopeName(r) }}</span></span>
+                @if (r.scopeBasis) { <span class="lx-meta lx-basis">Basis: {{ r.scopeBasis }}</span> }
               </td>
               <td class="lx-text">
                 <p class="lx-doc" lxClamp #clamp="lxClamp" [id]="'text-' + r.id">{{ r.text }}</p>
@@ -189,7 +215,8 @@
   <div class="lx-approve">
     <lx-figure [value]="requirements()?.length ?? 0" [label]="'Requirements for ' + jurisdictionName()" />
     <p>
-      Approving locks this list. Assessments for {{ jurisdictionName() }} will use these {{ requirements()?.length ?? 0 }} requirements.
+      Approving locks this list. Assessments for {{ jurisdictionName() }} will use the {{ assessedCount() }} requirements of program education.
+      @if (notAssessedCount() > 0) { The other {{ notAssessedCount() }} will be listed as not assessed by the determination. }
       The list can no longer be edited.
     </p>
   </div>

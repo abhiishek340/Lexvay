@@ -30,7 +30,7 @@ final class LabFixtures {
                                              AnswerKey.Severity severity, AnswerKey.Span... spans) {
         Golden.Numeric numeric = type.isNumeric() ? new Golden.Numeric(NumericField.TOTAL_CREDITS, ">=", BigDecimal.valueOf(60)) : null;
         return new AnswerKey.Requirement(ref, jurisdiction, "title " + ref, "text of " + ref, type, numeric, List.of(), expected, severity,
-                List.of(spans), null, null);
+                List.of(spans), null, null, null, null);
     }
 
     static LabScorer.Cited cited(String document, int page, int start, int end, Tri onEveryPath) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_STATUS, ruleStatusShape, ruleStatusTone } from '../screens/rules/rule-status';
 import { RuleVersionView } from './models';
-import { anyExtracting, comparableVersions, effectiveText, groupRuleVersions, openingVersion, ruleVersionStatus, versionsWaitingForApproval } from './rules';
+import { anyExtracting, comparableVersions, effectiveText, groupRuleVersions, isAssessed, openingVersion, ruleVersionStatus, versionsWaitingForApproval } from './rules';
 
 let seq = 0;
 function version(patch: Partial<RuleVersionView> = {}): RuleVersionView {
@@ -147,5 +147,12 @@ describe('a version with no recorded effective date', () => {
     expect(groupRuleVersions([dated, undated], ['CO'], (code) => code)[0].rows.map((r) => r.view.id)).toEqual([undated.id, dated.id]);
     expect(effectiveText(undated)).toBe('date not recorded');
     expect(effectiveText(dated)).toBe('2026-07-01');
+  });
+});
+
+describe('isAssessed', () => {
+  it('is true for program education only, and false while a requirement has no scope (LAW-3)', () => {
+    expect(isAssessed('PROGRAM_EDUCATION')).toBe(true);
+    expect(['APPLICANT_CONDITION', 'POST_DEGREE', 'OUTSIDE_EVIDENCE_SCOPE', null].map((scope) => isAssessed(scope as never))).toEqual([false, false, false, false]);
   });
 });

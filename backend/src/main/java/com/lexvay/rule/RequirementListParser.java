@@ -14,7 +14,8 @@ import tools.jackson.databind.ObjectMapper;
  * Turns JSON (model output or a reviewer's PUT body) into requirement drafts. Schema validation first,
  * then the checks the schema cannot express: non-blank strings, unique refs, numeric fields exactly
  * when the type is numeric, a known operator and a positive value. Search terms are optional (absent means none) and
- * are normalised by {@link SearchTerms}.
+ * are normalised by {@link SearchTerms}. The scope of a requirement and its citation are optional here (absent means none
+ * yet): they are a proposal until a person approves the list, and approval refuses a list that lacks either (LAW-3).
  */
 @Component
 public class RequirementListParser {
@@ -24,6 +25,7 @@ public class RequirementListParser {
     static final int MAX_REF_LENGTH = 50;
     static final int MAX_TITLE_LENGTH = 200;
     static final int MAX_TEXT_LENGTH = 20_000;
+    static final int MAX_SCOPE_BASIS_LENGTH = 2_000;
 
     private final JsonSchemaValidator validator;
 
@@ -108,12 +110,41 @@ public class RequirementListParser {
             } else if (anyNumeric) {
                 errors.add(where + " has type " + type + " and must not carry numeric fields");
             }
-            drafts.add(new RequirementDraft(ref, title, body, type, field, operator, value, searchTerms));
+            RequirementScope scope = scope(item.path("scope"), where + ".scope", errors);
+            String scopeBasis = scopeBasis(item.path("scope_basis"), where + ".scope_basis", errors);
+            drafts.add(new RequirementDraft(ref, title, body, type, field, operator, value, searchTerms, scope, scopeBasis));
         }
         if (!errors.isEmpty()) {
             throw new InvalidRequirementListException(errors);
         }
         return drafts;
+    }
+
+    /** The scope a model proposed or a person set; absent or null means none yet, and approval refuses that (LAW-3). */
+    private static RequirementScope scope(JsonNode node, String where, List<String> errors) {
+        if (isNull(node)) {
+            return null;
+        }
+        try {
+            return RequirementScope.valueOf(node.asString(""));
+        } catch (IllegalArgumentException e) {
+            errors.add(where + " is not one of the allowed values");
+            return null;
+        }
+    }
+
+    /** The citation that places the requirement in its scope; blank is the same as none. */
+    private static String scopeBasis(JsonNode node, String where, List<String> errors) {
+        if (isNull(node)) {
+            return null;
+        }
+        if (!node.isString()) {
+            errors.add(where + " must be a string");
+            return null;
+        }
+        String basis = node.asString().trim();
+        requireAtMost(errors, where, basis, MAX_SCOPE_BASIS_LENGTH);
+        return basis.isEmpty() ? null : basis;
     }
 
     /** The normalised terms of one requirement; the problems of a malformed list are added to {@code errors}. */

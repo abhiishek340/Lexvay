@@ -329,18 +329,24 @@ class ScenarioBuilder {
         private void proposeRule(AnswerKey.Step step) {
             SeedManifest.RuleVersion seeded = seed.ruleVersions().stream().filter(v -> v.jurisdiction().equals(step.state())).findFirst()
                     .orElseThrow(() -> new IllegalStateException("Scenario " + scenario.id() + ": the seed holds no rules of " + step.state()));
+            // A scenario that brings its own rule text and label (LAW-3) takes only the dates and the source from the seeded rules.
+            String label = step.label() == null ? seeded.label() : step.label();
             String text;
-            try {
-                text = Files.readString(seedDir.resolve("rules").resolve(seeded.text()), StandardCharsets.UTF_8) + PROPOSAL_NOTICE
-                        + (step.anticipated() == null ? "" : anticipatedNotice(step.anticipated()));
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot read the seed's rule text " + seeded.text(), e);
+            if (step.text() != null) {
+                text = step.text();
+            } else {
+                try {
+                    text = Files.readString(seedDir.resolve("rules").resolve(seeded.text()), StandardCharsets.UTF_8) + PROPOSAL_NOTICE
+                            + (step.anticipated() == null ? "" : anticipatedNotice(step.anticipated()));
+                } catch (IOException e) {
+                    throw new UncheckedIOException("Cannot read the seed's rule text " + seeded.text(), e);
+                }
             }
             String licenseType = scenario.licenseType() == null ? seed.program().licenseType() : scenario.licenseType();
             // A proposal an agency's form describes has no legal date of its own: the day it expects is only in its text.
             boolean dated = step.anticipated() == null;
-            assessed.model().beforeExtraction(seeded.label());
-            proposedRuleId = as(Role.CONTRIBUTOR, () -> ruleVersions.create(new CreateRuleVersionRequest(step.state(), licenseType, seeded.label(),
+            assessed.model().beforeExtraction(label);
+            proposedRuleId = as(Role.CONTRIBUTOR, () -> ruleVersions.create(new CreateRuleVersionRequest(step.state(), licenseType, label,
                     seeded.sourceUrl(), step.status(), dated ? seeded.legal().effectiveFrom() : null, null,
                     dated ? seeded.legal().publishedAt() : null, dated ? seeded.legal().adoptedAt() : null, DataMode.DEMO_NOTICE, null,
                     text))).ruleVersionId();

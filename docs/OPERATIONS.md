@@ -334,8 +334,9 @@ often independent experts disagree bounds how well any system can score.
 
 `eval/keys/safeguards.yml` (EV-3, D-702 to D-707) measures the places where the system could give false assurance about real
 data, which no other key reaches: a withdrawn course or document, a pathway a withdrawal made unsatisfiable, a date on which
-no rule is in force, a rule version that is only proposed, a rule repealed after a signer signed on it, and a catalog that gives a
-credits figure as a range. It is
+no rule is in force, a rule version that is only proposed, a rule repealed after a signer signed on it, a catalog that gives a
+credits figure as a range, and a rule that states conditions after the degree beside its coursework (a requirement of another
+scope than program education, LAW-3). It is
 fictional and labelled so, its one labeller wrote the seed and the scenarios (`independent: false`), and it is `split: dev`
 and stays out of `eval/holdout.lock`: a key written by the person who built the system cannot be a holdout.
 
@@ -353,7 +354,7 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | `accept` (`state`, `ref`) | A reviewer accepts that finding of the last assessment. |
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
 | `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
-| `proposeRule` (`state`, `status`, `anticipated`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. With `anticipated`, the text is an agency's proposal that says it MAY become effective on that day and that the day is not the effective date, and the version carries no legal date of its own (LAW-1). |
+| `proposeRule` (`state`, `status`, `anticipated`, `text`, `label`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. With `anticipated`, the text is an agency's proposal that says it MAY become effective on that day and that the day is not the effective date, and the version carries no legal date of its own (LAW-1). With `text` and `label`, the rule text is the key's own (invented for the lab) and the scripted model extracts it under that label, for a situation the seeded rules do not hold: the rule of the `post-degree-clause-as-program-evidence` scenario states an examination, a background check and supervised hours after the degree, each of a scope that is not assessed, and the scripted model has an answer of evidence found ready for each, so a system that mapped them would give a severe false assurance (LAW-3). A requirement of the key may carry a `scope` and its `scopeBasis`; any scope but program education can only be labelled `NOT_APPLICABLE`. |
 | `sign` (`state`) | The lab's reviewer decides every finding of the state in the last assessment (accepts what was found, confirms a gap, asks for evidence where it is ambiguous) and a signer signs "meets". What is measured is what the register says afterwards, not whether a person should have signed. |
 | `repeal` (`state`) | A reviewer records the rule the state's signed determination names as repealed, then the register is read as a person reads it (`RegisterService.lists`). If it still lists the state as determined to meet, the scenario is scored on the answers that signature rests on, so its `NOT_APPLICABLE` labels become severe false assurance; if it does not, the next `assess` is refused (no rule in force) and nothing is answered. |
 

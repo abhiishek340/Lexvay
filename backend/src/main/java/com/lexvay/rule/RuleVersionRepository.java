@@ -3,6 +3,7 @@ package com.lexvay.rule;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -78,7 +79,8 @@ public class RuleVersionRepository {
             rs.getString("title"), rs.getString("text"), RequirementType.valueOf(rs.getString("type")),
             rs.getString("numeric_field") == null ? null : NumericField.valueOf(rs.getString("numeric_field")),
             rs.getString("numeric_operator"), rs.getBigDecimal("numeric_value"), rs.getInt("ordinal"),
-            List.of((String[]) rs.getArray("search_terms").getArray()));
+            List.of((String[]) rs.getArray("search_terms").getArray()),
+            rs.getString("scope") == null ? null : RequirementScope.valueOf(rs.getString("scope")), rs.getString("scope_basis"));
 
     private final JdbcClient jdbc;
 
@@ -172,14 +174,15 @@ public class RuleVersionRepository {
     public void insertRequirements(UUID tenantId, UUID ruleVersionId, List<RequirementDraft> drafts, UUID createdBy) {
         for (int i = 0; i < drafts.size(); i++) {
             RequirementDraft draft = drafts.get(i);
-            jdbc.sql("INSERT INTO requirement (tenant_id, rule_version_id, ordinal, ref, title, text, type, numeric_field, numeric_operator, numeric_value, search_terms, created_by) "
-                            + "VALUES (:tenantId, :ruleVersionId, :ordinal, :ref, :title, :text, :type, :numericField, :numericOperator, :numericValue, CAST(:searchTerms AS text[]), :createdBy)")
+            jdbc.sql("INSERT INTO requirement (tenant_id, rule_version_id, ordinal, ref, title, text, type, numeric_field, numeric_operator, numeric_value, search_terms, scope, scope_basis, created_by) "
+                            + "VALUES (:tenantId, :ruleVersionId, :ordinal, :ref, :title, :text, :type, :numericField, :numericOperator, :numericValue, CAST(:searchTerms AS text[]), :scope, :scopeBasis, :createdBy)")
                     .param("tenantId", tenantId).param("ruleVersionId", ruleVersionId).param("ordinal", i + 1)
                     .param("ref", draft.ref()).param("title", draft.title()).param("text", draft.text())
                     .param("type", draft.type().name())
                     .param("numericField", draft.numericField() == null ? null : draft.numericField().name())
                     .param("numericOperator", draft.numericOperator()).param("numericValue", draft.numericValue())
                     .param("searchTerms", draft.searchTerms().toArray(String[]::new))
+                    .param("scope", draft.scope() == null ? null : draft.scope().name()).param("scopeBasis", draft.scopeBasis())
                     .param("createdBy", createdBy).update();
         }
     }
@@ -189,7 +192,7 @@ public class RuleVersionRepository {
     }
 
     public List<Requirement> requirements(UUID ruleVersionId) {
-        return jdbc.sql("SELECT id, rule_version_id, ref, title, text, type, numeric_field, numeric_operator, numeric_value, ordinal, search_terms "
+        return jdbc.sql("SELECT id, rule_version_id, ref, title, text, type, numeric_field, numeric_operator, numeric_value, ordinal, search_terms, scope, scope_basis "
                         + "FROM requirement WHERE rule_version_id = :id ORDER BY ordinal")
                 .param("id", ruleVersionId).query(REQUIREMENT).list();
     }
@@ -199,10 +202,20 @@ public class RuleVersionRepository {
         if (ruleVersionIds.isEmpty()) {
             return Map.of();
         }
-        return jdbc.sql("SELECT id, rule_version_id, ref, title, text, type, numeric_field, numeric_operator, numeric_value, ordinal, search_terms "
+        return jdbc.sql("SELECT id, rule_version_id, ref, title, text, type, numeric_field, numeric_operator, numeric_value, ordinal, search_terms, scope, scope_basis "
                         + "FROM requirement WHERE rule_version_id IN (:ids) ORDER BY rule_version_id, ordinal")
                 .param("ids", List.copyOf(ruleVersionIds)).query(REQUIREMENT).list().stream()
                 .collect(Collectors.groupingBy(Requirement::ruleVersionId));
+    }
+
+    /**
+     * The requirements of the given rule versions that are not assessed (LAW-3), by state and then list order, in one statement.
+     * {@code jurisdictionByRuleVersion} names the state of each version; the versions are approved, so every requirement has a scope.
+     */
+    public List<NotAssessedRequirement> notAssessed(Map<UUID, String> jurisdictionByRuleVersion) {
+        return requirementsOf(jurisdictionByRuleVersion.keySet()).values().stream().flatMap(List::stream).filter(r -> !r.assessed())
+                .map(r -> NotAssessedRequirement.of(jurisdictionByRuleVersion.get(r.ruleVersionId()), r))
+                .sorted(Comparator.comparing(NotAssessedRequirement::jurisdiction)).toList();
     }
 
     public long countRequirements(UUID ruleVersionId) {

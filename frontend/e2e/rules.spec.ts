@@ -255,6 +255,9 @@ test('a reviewer enters the list by hand, corrects it, saves, reloads and approv
   await page.getByRole('option', { name: '>=', exact: true }).click();
   await grid.getByRole('spinbutton', { name: 'OR-1 value' }).fill('60');
   await grid.getByRole('textbox', { name: 'OR-1 text' }).fill('a graduate counseling degree of at least 60 semester credit hours');
+  // The scope is a native select and a citation, set by the person; the model only proposes.
+  await grid.getByRole('combobox', { name: 'OR-1 scope' }).selectOption({ label: 'Program education' });
+  await grid.getByRole('textbox', { name: 'OR-1 scope citation' }).fill('Rule 1: the degree');
 
   // Search terms are chips: Enter or a comma adds one, normalised; a term over 40 characters is not taken and says why.
   const terms = grid.getByLabel('OR-1 search terms', { exact: true });
@@ -274,6 +277,19 @@ test('a reviewer enters the list by hand, corrects it, saves, reloads and approv
   await grid.getByRole('combobox', { name: 'OR-2 type' }).click();
   await page.getByRole('option', { name: 'Subject', exact: true }).click();
   await grid.getByRole('textbox', { name: 'OR-2 text' }).fill('coursework in professional ethics and legal issues in counseling');
+  await grid.getByRole('combobox', { name: 'OR-2 scope' }).selectOption({ label: 'Program education' });
+  await grid.getByRole('textbox', { name: 'OR-2 scope citation' }).fill('Rule 2: coursework in the degree');
+
+  // A condition after the degree is listed, not assessed.
+  await page.getByRole('button', { name: 'Add requirement' }).click();
+  await expect(page.getByRole('textbox', { name: 'Row 3 ref' })).toBeFocused();
+  await page.keyboard.type('OR-3');
+  await grid.getByRole('textbox', { name: 'OR-3 title' }).fill('Examination');
+  await grid.getByRole('combobox', { name: 'OR-3 type' }).click();
+  await page.getByRole('option', { name: 'Jurisdiction specific', exact: true }).click();
+  await grid.getByRole('textbox', { name: 'OR-3 text' }).fill('a passing score on the national counselor examination');
+  await grid.getByRole('combobox', { name: 'OR-3 scope' }).selectOption({ label: 'After the degree' });
+  await grid.getByRole('textbox', { name: 'OR-3 scope citation' }).fill('Rule 3: taken after the degree');
   await expectAccessible(page, 'Edit grid');
   await expectNoSidewaysScroll(page, [1024, 1280, 1440]);
 
@@ -317,12 +333,15 @@ test('a reviewer enters the list by hand, corrects it, saves, reloads and approv
   const requirements = page.getByRole('table', { name: 'Requirements' });
   await expect(requirements.locator('tbody tr', { hasText: 'OR-2' })).toContainText('Ethics and law coursework');
   await expect(requirements.locator('tbody tr', { hasText: 'OR-1' })).toContainText('Total credits >= 60');
+  const examination = requirements.locator('tbody tr', { hasText: 'OR-3' });
+  await expect(examination.getByTestId('scope')).toHaveText('After the degree');
+  await expect(examination).toContainText('Basis: Rule 3: taken after the degree');
 
   // The approval dialog says what approving means; cancelling returns focus to the button.
   const approve = page.getByRole('button', { name: 'Approve requirements' });
   await approve.click();
   const dialog = page.getByRole('dialog', { name: 'Approve requirements' });
-  await expect(dialog).toContainText('Approving locks this list. Assessments for Oregon will use these 2 requirements. The list can no longer be edited.');
+  await expect(dialog).toContainText('Approving locks this list. Assessments for Oregon will use the 2 requirements of program education. The other 1 will be listed as not assessed by the determination. The list can no longer be edited.');
   await expectAccessible(page, 'Approve dialog');
   await capture(page, 'approve');
   await page.keyboard.press('Escape');

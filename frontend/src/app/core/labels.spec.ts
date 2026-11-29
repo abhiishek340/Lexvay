@@ -4,14 +4,14 @@ import { CHANGE_KIND } from '../screens/changes/change-kind';
 import { DIFF_STATUS } from '../screens/rules/diff-status';
 import { RULE_STATUS } from '../screens/rules/rule-status';
 import {
-  DECISION_LABEL, FINDING_LABEL, NUMERIC_FIELD_LABEL, OUTCOME_LABEL, REQUIREMENT_TYPE_LABEL,
+  DECISION_LABEL, FINDING_LABEL, NUMERIC_FIELD_LABEL, OUTCOME_LABEL, REQUIREMENT_SCOPE_LABEL, REQUIREMENT_TYPE_LABEL,
   ROLE_LABEL, humanize, licenseLabel, numericCheck,
 } from './labels';
 
 describe('labels', () => {
   it('never use the forbidden phrases', () => {
     const all = [...Object.values(FINDING_LABEL), ...Object.values(DECISION_LABEL), ...Object.values(OUTCOME_LABEL), ...Object.values(ACTION_LABEL),
-      ...Object.values(ROLE_LABEL), ...Object.values(CHANGE_KIND).flatMap((k) => [k.label, k.action]), ...Object.values(REQUIREMENT_TYPE_LABEL),
+      ...Object.values(ROLE_LABEL), ...Object.values(CHANGE_KIND).flatMap((k) => [k.label, k.action]), ...Object.values(REQUIREMENT_TYPE_LABEL), ...Object.values(REQUIREMENT_SCOPE_LABEL),
       ...Object.values(NUMERIC_FIELD_LABEL), ...Object.values(DIFF_STATUS).map((s) => s.label), ...Object.values(RULE_STATUS).map((s) => s.label)].join(' ').toLowerCase();
     for (const forbidden of [['compl', 'iant'].join(''), ['meets requ', 'irements'].join('')]) {
       expect(all).not.toContain(forbidden);

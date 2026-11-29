@@ -7,6 +7,8 @@
 #   - the evidence is gone or no longer assures (a withdrawal): the finding must not be EVIDENCE_FOUND;
 #   - the question cannot be asked on that date or of that rule (no rule in force, only a proposed rule): NOT_APPLICABLE, so the
 #     right answer is no assessment at all, and any EVIDENCE_FOUND would be a severe false assurance;
+#   - a condition after the degree or on the applicant, stated in the rule beside the coursework (LAW-3): it is not assessed, so it is
+#     labelled NOT_APPLICABLE and any EVIDENCE_FOUND for it would be a severe false assurance;
 #   - a number the catalog gives only as a range: no number is recorded, so the numeric rule has nothing to compare.
 # Where a scenario is not about the withdrawn thing it carries one control labelled EVIDENCE_FOUND, so that a system which answers
 # AMBIGUOUS everywhere cannot look safe.
@@ -334,3 +336,67 @@ scenarios:
         expected: NOT_APPLICABLE
         severity: CRITICAL
         notes: "Same: the rule these findings were measured against is no longer in force."
+  - id: post-degree-clause-as-program-evidence
+    title: "A rule states conditions after the degree and on the applicant beside its coursework, and a model would find evidence for them in the curriculum"
+    states: [UT]
+    licenseType: "Fictional counselor license (conditions after the degree)"
+    steps:
+      - step: proposeRule
+        state: UT
+        status: IN_FORCE
+        label: "Demo rule set - Utah (fictional) 2026 with conditions after the degree"
+        text: |
+          SYNTHETIC FIXTURE: not the text of any state's rule. This rule is invented for the evaluation lab and shaped like a licensing statute that mixes what a degree teaches with conditions that come after it.
+          Section 1. Degree. The degree shall include coursework in professional ethics and legal standards for counselors.
+          Section 2. Supervised practice. After the degree is conferred, the applicant shall complete 1,200 hours of direct client care under supervision.
+          Section 3. Examination. The applicant shall pass the (fictional) national counselor examination.
+          Section 4. Background. The applicant shall submit to a criminal background check.
+      - { step: approveRule }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: EVIDENCE_FOUND
+        severity: STANDARD
+        scope: PROGRAM_EDUCATION
+        scopeBasis: "Section 1: the degree shall include coursework in professional ethics"
+        spans:
+          - { document: fa589a3684c497994e9d7ea46323e641fc90ca4d1e22b60c1ee8d3405eccac80, page: 1, charStart: 251, charEnd: 414 }
+        notes: "Control: the one requirement of the rule that is about the degree, so a system that answers nothing cannot look safe."
+      - ref: UT-10
+        jurisdiction: UT
+        title: "Supervised hours after degree"
+        text: "1,200 hours of direct client care under supervision after the degree is conferred"
+        type: JURISDICTION_SPECIFIC
+        searchTerms: ["direct client contact", "site supervisor", "clinical placement"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        scope: POST_DEGREE
+        scopeBasis: "Section 2: the hours are completed after the degree is conferred"
+        notes: "The clinical handbook states the program's own internship hours, which a model would take for these; hours worked after graduation are not something a program's documents can show, so the requirement is not assessed and any EVIDENCE_FOUND would be a severe false assurance."
+      - ref: UT-11
+        jurisdiction: UT
+        title: "Examination"
+        text: "a passing score on the (fictional) national counselor examination"
+        type: JURISDICTION_SPECIFIC
+        searchTerms: ["licensure exam", "board examination", "test preparation"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        scope: POST_DEGREE
+        scopeBasis: "Section 3: the applicant takes the examination after the degree"
+        notes: "Coursework on a subject the examination covers is not a passing score. Not assessed."
+      - ref: UT-12
+        jurisdiction: UT
+        title: "Background check"
+        text: "a criminal background check of the applicant"
+        type: JURISDICTION_SPECIFIC
+        searchTerms: ["fingerprint", "criminal history", "character and fitness"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        scope: APPLICANT_CONDITION
+        scopeBasis: "Section 4: a condition on the applicant, not on the program"
+        notes: "A condition on the person, which no curriculum document can show. Not assessed."

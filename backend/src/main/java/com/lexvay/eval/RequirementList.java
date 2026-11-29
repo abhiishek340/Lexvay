@@ -1,5 +1,6 @@
 package com.lexvay.eval;
 
+import com.lexvay.rule.RequirementScope;
 import com.lexvay.rule.RequirementType;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
@@ -32,7 +33,20 @@ public interface RequirementList {
         Golden.Numeric numeric();
 
         List<String> searchTerms();
+
+        /** The scope the list sets (LAW-3); null for a list that says none, which {@link #of} takes as program education. */
+        default RequirementScope scope() {
+            return null;
+        }
+
+        /** The citation for {@link #scope()}; null when none is given. */
+        default String scopeBasis() {
+            return null;
+        }
     }
+
+    /** What the lists of the evaluation say of a requirement that sets no scope: it is the program education the seed's rules state. */
+    String DEFAULT_SCOPE_BASIS = "Evaluation list: a requirement of the degree program";
 
     static JsonNode of(List<? extends Item> items, String jurisdiction, ObjectMapper json) {
         ArrayNode requirements = json.createArrayNode();
@@ -42,6 +56,8 @@ public interface RequirementList {
             }
             ObjectNode item = requirements.addObject();
             item.put("ref", e.ref()).put("title", e.title()).put("text", e.text()).put("type", e.type().name());
+            item.put("scope", (e.scope() == null ? RequirementScope.PROGRAM_EDUCATION : e.scope()).name());
+            item.put("scope_basis", e.scopeBasis() == null ? DEFAULT_SCOPE_BASIS : e.scopeBasis());
             ArrayNode terms = item.putArray("search_terms");
             e.searchTerms().forEach(terms::add);
             if (e.numeric() == null) {

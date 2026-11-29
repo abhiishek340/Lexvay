@@ -13,6 +13,7 @@ import com.lexvay.program.Program;
 import com.lexvay.program.ProgramService;
 import com.lexvay.rule.Jurisdiction;
 import com.lexvay.rule.JurisdictionRepository;
+import com.lexvay.rule.NotAssessedRequirement;
 import com.lexvay.rule.RuleVersion;
 import com.lexvay.rule.RuleVersionRepository;
 import java.time.LocalDate;
@@ -42,7 +43,11 @@ public class AssessmentService {
                                  java.time.OffsetDateTime createdAt) {
     }
 
-    public record MappingsView(UUID assessmentId, String jurisdiction, List<Mapping> mappings) {
+    /**
+     * The current mappings, and beside them the requirements of the same rule versions that this assessment does not assess
+     * (LAW-3), so Review can say what the determination will not cover.
+     */
+    public record MappingsView(UUID assessmentId, String jurisdiction, List<Mapping> mappings, List<NotAssessedRequirement> notAssessed) {
     }
 
     private final AssessmentRepository assessments;
@@ -147,9 +152,10 @@ public class AssessmentService {
     @Transactional(readOnly = true)
     public MappingsView mappings(UUID assessmentId, String jurisdiction) {
         require(assessmentId);
-        if (jurisdiction == null || jurisdiction.isBlank()) {
-            return new MappingsView(assessmentId, null, mappings.findByAssessment(assessmentId));
-        }
-        return new MappingsView(assessmentId, jurisdiction, mappings.findByAssessmentAndJurisdiction(assessmentId, jurisdiction));
+        boolean all = jurisdiction == null || jurisdiction.isBlank();
+        List<Mapping> current = all ? mappings.findByAssessment(assessmentId) : mappings.findByAssessmentAndJurisdiction(assessmentId, jurisdiction);
+        Map<UUID, String> jurisdictionByRuleVersion = new LinkedHashMap<>();
+        current.forEach(m -> jurisdictionByRuleVersion.putIfAbsent(m.ruleVersionId(), m.jurisdiction()));
+        return new MappingsView(assessmentId, all ? null : jurisdiction, current, ruleVersions.notAssessed(jurisdictionByRuleVersion));
     }
 }

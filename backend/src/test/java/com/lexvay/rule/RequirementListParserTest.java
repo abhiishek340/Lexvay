@@ -89,6 +89,32 @@ class RequirementListParserTest {
     }
 
     @Test
+    void aScopeAndItsCitationAreReadAsProposedAndAbsentMeansNone() {
+        var proposed = parser.parse(subject("\"search_terms\":[],\"scope\":\"POST_DEGREE\",\"scope_basis\":\" Section 3: after the degree \""));
+        assertThat(proposed.get(0).scope()).isEqualTo(RequirementScope.POST_DEGREE);
+        assertThat(proposed.get(0).scopeBasis()).isEqualTo("Section 3: after the degree");
+
+        var none = parser.parse(subject("\"search_terms\":[],\"scope\":null,\"scope_basis\":null"));
+        assertThat(none.get(0).scope()).isNull();
+        assertThat(none.get(0).scopeBasis()).isNull();
+        assertThat(parser.parse(subject("\"search_terms\":[]")).get(0).scope()).as("a model that proposes nothing is not refused").isNull();
+        assertThat(parser.parse(json.readTree(subject(null))).get(0).scopeBasis()).isNull();
+    }
+
+    @Test
+    void aBlankCitationIsNoCitationAndAnUnknownScopeOrALongCitationIsRejected() {
+        assertThat(parser.parse(json.readTree(subject("\"scope\":\"PROGRAM_EDUCATION\",\"scope_basis\":\"   \""))).get(0).scopeBasis()).isNull();
+        assertThatThrownBy(() -> parser.parse(json.readTree(subject("\"scope\":\"LATER\""))))
+                .hasMessageContaining("requirements[0].scope is not one of the allowed values");
+        assertThatThrownBy(() -> parser.parse(subject("\"search_terms\":[],\"scope\":\"LATER\"")))
+                .as("the schema holds the model to the four values").isInstanceOf(InvalidRequirementListException.class).hasMessageContaining("scope");
+        assertThatThrownBy(() -> parser.parse(json.readTree(subject("\"scope_basis\":\"" + "x".repeat(2001) + "\""))))
+                .hasMessageContaining("requirements[0].scope_basis must be at most 2000 characters");
+        assertThatThrownBy(() -> parser.parse(json.readTree(subject("\"scope_basis\":7"))))
+                .hasMessageContaining("requirements[0].scope_basis must be a string");
+    }
+
+    @Test
     void parsesNumericAndSubjectRequirements() {
         var drafts = parser.parse("{\"requirements\":[" + item("CA-1", "SUPERVISED_HOURS", "INTERNSHIP_HOURS", ">=", "600")
                 + "," + item("CA-2", "SUBJECT", null, null, null) + "]}");

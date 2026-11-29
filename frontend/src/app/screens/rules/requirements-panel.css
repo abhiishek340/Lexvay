@@ -54,7 +54,8 @@
 .lx-ref-input { font-variant-numeric: tabular-nums; }
 .lx-check-controls { display: grid; grid-template-columns: 9rem 5.25rem minmax(0, 1fr); gap: 4px; }
 :host ::ng-deep .lx-edit .lx-line-one > td { border-bottom: 0; padding-top: 16px; padding-bottom: 8px; }
-:host ::ng-deep .lx-edit .lx-line-two > td { padding-top: 0; padding-bottom: 16px; }
+:host ::ng-deep .lx-edit .lx-line-two > td { border-bottom: 0; padding-top: 0; padding-bottom: 8px; }
+:host ::ng-deep .lx-edit .lx-line-three > td { padding-top: 0; padding-bottom: 16px; }
 .lx-line-two-fields { display: grid; gap: 8px 12px; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); align-items: start; }
 .lx-f-text .lx-f-label, .lx-f-terms .lx-f-label { display: block; }
 .lx-doc-input { font-family: var(--lx-font-serif); font-size: 16px; line-height: 26px; }
@@ -74,6 +75,17 @@
   .lx-check-controls { grid-template-columns: minmax(0, 1fr) 4.75rem 5rem; }
   .lx-f-actions { justify-content: flex-start; }
 }
+/* The scope: a native select and the citation, on a line of their own (LAW-3), styled by the Ledger tokens. */
+.lx-scope-fields { display: grid; gap: 8px 12px; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); align-items: start; }
+.lx-native {
+  box-sizing: border-box; width: 100%; min-height: 32px; padding: 5px 8px; font: inherit; line-height: 20px; color: var(--lx-ink);
+  background: var(--lx-surface); border: 1px solid var(--lx-line-control); border-radius: var(--lx-r-control);
+}
+.lx-native:hover { border-color: var(--lx-line-strong); }
+.lx-native:focus-visible { outline: 2px solid var(--lx-accent); outline-offset: 1px; }
+.lx-native::placeholder { color: var(--lx-ink-3); }
+.lx-basis { display: block; margin-top: 4px; max-width: 60ch; }
+@container (max-width: 49.75rem) { .lx-scope-fields { grid-template-columns: minmax(0, 1fr); } }
 .lx-row-problem-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .lx-row-problem { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--p-lx-missing); }
 

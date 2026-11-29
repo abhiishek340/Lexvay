@@ -10,6 +10,7 @@ import com.lexvay.rule.JurisdictionRepository;
 import com.lexvay.rule.RuleVersionRepository;
 import com.lexvay.tenant.TenantRepository;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -46,6 +47,7 @@ class PackageSnapshotLoader {
                 source.courseVersions(determination.id()),
                 determinations.lockedPathwayGroups(determination.id()),
                 mappings.findByAssessmentAndJurisdiction(determination.assessmentId(), determination.jurisdiction()),
+                ruleVersions.notAssessed(Map.of(determination.ruleVersionId(), determination.jurisdiction())),
                 source.quotes(determination.assessmentId(), determination.jurisdictionId()),
                 reports.findLatestReady(determination.id()).orElseThrow(() -> missing("ready report", determination)),
                 tenants.currentDataMode());

@@ -11,10 +11,11 @@ public final class RequirementComparison {
 
     /**
      * What can differ between two requirements. A change of the title or of the search terms does not affect how the
-     * requirement is evaluated: the terms only help retrieval find pages, and the next assessment may use them.
+     * requirement is evaluated: the terms only help retrieval find pages, and the next assessment may use them. A change of scope
+     * decides whether the requirement is assessed at all; a change of the citation that places it there does not.
      */
     public enum Aspect {
-        TITLE(false), TEXT(true), TYPE(true), NUMERIC(true), SEARCH_TERMS(false);
+        TITLE(false), TEXT(true), TYPE(true), NUMERIC(true), SEARCH_TERMS(false), SCOPE(true), SCOPE_BASIS(false);
 
         private final boolean affectsEvaluation;
 
@@ -48,6 +49,12 @@ public final class RequirementComparison {
         }
         if (!a.searchTerms().equals(b.searchTerms())) {
             changes.add(Aspect.SEARCH_TERMS);
+        }
+        if (a.scope() != b.scope()) {
+            changes.add(Aspect.SCOPE);
+        }
+        if (!Objects.equals(a.scopeBasis(), b.scopeBasis())) {
+            changes.add(Aspect.SCOPE_BASIS);
         }
         return changes;
     }

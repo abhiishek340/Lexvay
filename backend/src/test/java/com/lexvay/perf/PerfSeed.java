@@ -264,8 +264,9 @@ final class PerfSeed {
                 ORDER BY v.label
                 """.formatted(tenantId, v1, v2));
         admin.execute("""
-                INSERT INTO requirement (tenant_id, rule_version_id, ref, title, text, type, ordinal)
-                SELECT '%1$s', v.id, 'PERF-' || g, 'Perf requirement ' || g, 'Coursework in perf topic ' || g, 'SUBJECT', g
+                INSERT INTO requirement (tenant_id, rule_version_id, ref, title, text, type, ordinal, scope, scope_basis)
+                SELECT '%1$s', v.id, 'PERF-' || g, 'Perf requirement ' || g, 'Coursework in perf topic ' || g, 'SUBJECT', g,
+                       'PROGRAM_EDUCATION', 'Synthetic requirement of the degree'
                 FROM (VALUES ('%2$s'::uuid), ('%3$s'::uuid)) v(id) CROSS JOIN generate_series(1, 500) g
                 """.formatted(tenantId, v1, v2));
         admin.execute("""

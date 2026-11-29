@@ -6,8 +6,10 @@ import static com.lexvay.eval.LabFixtures.requirement;
 import static com.lexvay.eval.LabFixtures.span;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.lexvay.document.DocumentService;
+import com.lexvay.rule.RequirementScope;
 import com.lexvay.rule.RequirementType;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -114,7 +116,7 @@ class AnswerKeysTest {
         var adjudicated = new AnswerKey.Requirement("R-5", "UT", "t", "x", RequirementType.SUBJECT, null, null, found, standard,
                 List.of(span(DOC_A, 1, 0, 10)), null,
                 new AnswerKey.Adjudication(List.of(new AnswerKey.Label("A", found), new AnswerKey.Label("Z", found)),
-                        AnswerKey.Expected.AMBIGUOUS, "senior reviewer"));
+                        AnswerKey.Expected.AMBIGUOUS, "senior reviewer"), null, null);
         AnswerKey key = key(AnswerKey.Split.dev, false, true, List.of(
                 requirement("UT", "R-1", RequirementType.SUBJECT, found, standard),
                 requirement("UT", "R-2", RequirementType.SUBJECT, missing, standard, span(DOC_A, 1, 0, 10)),
@@ -235,8 +237,8 @@ class AnswerKeysTest {
         AnswerKey key = keys().dev().get(1).key();
 
         assertThat(key.requirements()).isEmpty();
-        assertThat(key.scenarios()).hasSize(10);
-        assertThat(key.allRequirements()).hasSize(21);
+        assertThat(key.scenarios()).hasSize(11);
+        assertThat(key.allRequirements()).hasSize(25);
         AnswerKey.Scenario repealed = key.scenarios().get(9);
         assertThat(repealed.steps()).extracting(AnswerKey.Step::step).containsExactly(AnswerKey.StepKind.assess, AnswerKey.StepKind.sign,
                 AnswerKey.StepKind.repeal, AnswerKey.StepKind.assess);
@@ -247,6 +249,15 @@ class AnswerKeysTest {
         assertThat(key.scenarios().get(6).licenseType()).isEqualTo("Fictional counselor license (proposed rules only)");
         assertThat(key.scenarios().get(7).steps().get(0).anticipated()).as("the proposal that names a day it may become effective")
                 .isEqualTo(LocalDate.of(2026, 7, 1));
+        AnswerKey.Scenario scoped = key.scenarios().get(10);
+        assertThat(scoped.id()).isEqualTo("post-degree-clause-as-program-evidence");
+        assertThat(scoped.steps().get(0).label()).as("the rule the scripted model extracts under its own label").contains("conditions after the degree");
+        assertThat(scoped.requirements()).filteredOn(r -> r.scope() != null && r.scope() != RequirementScope.PROGRAM_EDUCATION)
+                .extracting(AnswerKey.Requirement::ref, AnswerKey.Requirement::scope, AnswerKey.Requirement::expected)
+                .containsExactly(tuple("UT-10", RequirementScope.POST_DEGREE, AnswerKey.Expected.NOT_APPLICABLE),
+                        tuple("UT-11", RequirementScope.POST_DEGREE, AnswerKey.Expected.NOT_APPLICABLE),
+                        tuple("UT-12", RequirementScope.APPLICANT_CONDITION, AnswerKey.Expected.NOT_APPLICABLE));
+        assertThat(key.problems()).isEmpty();
         write("safeguards.yml", safeguards.replaceFirst("step: withdraw", "step: delete"));
         assertThatThrownBy(() -> keys().dev()).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("safeguards.yml does not match keys/schema.json").hasMessageContaining("step");
@@ -265,15 +276,15 @@ class AnswerKeysTest {
         var standard = AnswerKey.Severity.STANDARD;
         var asked = requirement("UT", "R-1", RequirementType.SUBJECT, missing, standard);
         var askedDifferently = new AnswerKey.Requirement("R-1", "UT", "title R-1", "another text", RequirementType.SUBJECT, null, List.of(), missing,
-                standard, List.of(), null, null);
+                standard, List.of(), null, null, null, null);
         var incomplete = List.of(
-                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.sign, null, null, null, null, null, null, null, null, null),
-                new AnswerKey.Step(AnswerKey.StepKind.repeal, null, null, null, null, null, null, null, null, null));
+                new AnswerKey.Step(AnswerKey.StepKind.withdraw, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.accept, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.catalog, null, null, null, null, null, "page.txt", null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.proposeRule, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.supersede, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.sign, null, null, null, null, null, null, null, null, null, null),
+                new AnswerKey.Step(AnswerKey.StepKind.repeal, null, null, null, null, null, null, null, null, null, null));
         AnswerKey base = key(AnswerKey.Split.dev, true, false, List.of());
         AnswerKey key = new AnswerKey(base.split(), base.provenance(), List.of(), List.of(
                 new AnswerKey.Scenario("one", "t", List.of(), null, incomplete, List.of(asked)),
@@ -295,6 +306,26 @@ class AnswerKeysTest {
                 "scenario one: UT/R-1 asks something else than it does elsewhere in the key (text, type or numeric rule)",
                 "scenario two: labels no requirement");
         assertThat(new AnswerKey(base.split(), base.provenance(), List.of(), List.of()).problems()).containsExactly("the key labels no requirement");
+    }
+
+    @Test
+    void aRequirementThatIsNotAssessedNeedsItsCitationAndCanOnlyBeLabelledNotApplicable() {
+        var base = requirement("UT", "R-1", RequirementType.SUBJECT, AnswerKey.Expected.NOT_APPLICABLE, AnswerKey.Severity.STANDARD);
+        var withoutCitation = scoped(base, "R-1", AnswerKey.Expected.NOT_APPLICABLE, RequirementScope.POST_DEGREE, null);
+        var labelledFound = scoped(base, "R-2", AnswerKey.Expected.EVIDENCE_MISSING, RequirementScope.APPLICANT_CONDITION, "Section 4");
+        var fine = scoped(base, "R-3", AnswerKey.Expected.NOT_APPLICABLE, RequirementScope.POST_DEGREE, "Section 2");
+        AnswerKey key = new AnswerKey(AnswerKey.Split.dev, key(AnswerKey.Split.dev, true, false, List.of()).provenance(),
+                List.of(withoutCitation, labelledFound, fine));
+
+        assertThat(key.problems()).containsExactly(
+                "UT/R-1 has a scope but no citation for it",
+                "UT/R-2 is APPLICANT_CONDITION, which the system does not assess, so its label can only be NOT_APPLICABLE");
+    }
+
+    private static AnswerKey.Requirement scoped(AnswerKey.Requirement r, String ref, AnswerKey.Expected expected, RequirementScope scope,
+                                                String basis) {
+        return new AnswerKey.Requirement(ref, r.jurisdiction(), r.title(), r.text(), r.type(), r.numeric(), r.searchTerms(), expected,
+                r.severity(), r.spans(), r.notes(), r.adjudication(), scope, basis);
     }
 
     @Test

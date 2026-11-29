@@ -3,7 +3,7 @@ import { RequirementView } from '../../core/models';
 import { RequirementListEditor, requirementProblems } from './requirement-list-editor';
 
 function requirement(ref: string, patch: Partial<RequirementView> = {}): RequirementView {
-  return { id: `id-${ref}`, ref, title: `Title ${ref}`, text: `Text ${ref}`, type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [], ...patch };
+  return { id: `id-${ref}`, ref, title: `Title ${ref}`, text: `Text ${ref}`, type: 'SUBJECT', numericField: null, numericOperator: null, numericValue: null, searchTerms: [], scope: 'PROGRAM_EDUCATION', scopeBasis: 'Basis', ...patch };
 }
 const hours = requirement('CO-5', { type: 'SUPERVISED_HOURS', numericField: 'INTERNSHIP_HOURS', numericOperator: '>=', numericValue: 600 });
 
@@ -18,10 +18,40 @@ describe('RequirementListEditor', () => {
     const e = editor();
     expect(e.dirty()).toBe(false);
     expect(e.toDrafts()).toEqual([
-      { ref: 'CO-1', title: 'Title CO-1', text: 'Text CO-1', type: 'SUBJECT', numeric_field: null, numeric_operator: null, numeric_value: null, search_terms: [] },
-      { ref: 'CO-2', title: 'Title CO-2', text: 'Text CO-2', type: 'SUBJECT', numeric_field: null, numeric_operator: null, numeric_value: null, search_terms: [] },
-      { ref: 'CO-5', title: 'Title CO-5', text: 'Text CO-5', type: 'SUPERVISED_HOURS', numeric_field: 'INTERNSHIP_HOURS', numeric_operator: '>=', numeric_value: 600, search_terms: [] },
+      { ref: 'CO-1', title: 'Title CO-1', text: 'Text CO-1', type: 'SUBJECT', numeric_field: null, numeric_operator: null, numeric_value: null, search_terms: [], scope: 'PROGRAM_EDUCATION', scope_basis: 'Basis' },
+      { ref: 'CO-2', title: 'Title CO-2', text: 'Text CO-2', type: 'SUBJECT', numeric_field: null, numeric_operator: null, numeric_value: null, search_terms: [], scope: 'PROGRAM_EDUCATION', scope_basis: 'Basis' },
+      { ref: 'CO-5', title: 'Title CO-5', text: 'Text CO-5', type: 'SUPERVISED_HOURS', numeric_field: 'INTERNSHIP_HOURS', numeric_operator: '>=', numeric_value: 600, search_terms: [], scope: 'PROGRAM_EDUCATION', scope_basis: 'Basis' },
     ]);
+  });
+
+  it('edits the scope and its citation like any other cell, and sends a blank citation as none', () => {
+    const e = new RequirementListEditor();
+    e.load([requirement('CO-1', { scope: 'POST_DEGREE', scopeBasis: 'Section 3: after the degree' }), requirement('CO-2', { scope: null, scopeBasis: null })]);
+    const [first, second] = e.rows().map((r) => r.key);
+    expect(e.dirty()).toBe(false);
+    expect(e.rows()[1].scopeBasis).toBe('');
+    expect(e.toDrafts().map((d) => [d.scope, d.scope_basis])).toEqual([['POST_DEGREE', 'Section 3: after the degree'], [null, null]]);
+
+    e.update(first, { scope: 'APPLICANT_CONDITION' });
+    expect(e.dirty()).toBe(true);
+    e.update(first, { scope: 'POST_DEGREE', scopeBasis: '  Section 3: after the degree  ' });
+    expect(e.dirty()).toBe(true);
+    expect(e.toDrafts()[0].scope_basis).toBe('Section 3: after the degree');
+    e.update(first, { scopeBasis: 'Section 3: after the degree' });
+    expect(e.dirty()).toBe(false);
+
+    e.update(second, { scope: 'PROGRAM_EDUCATION', scopeBasis: '   ' });
+    expect(e.toDrafts()[1]).toMatchObject({ scope: 'PROGRAM_EDUCATION', scope_basis: null });
+    e.restore();
+    expect(e.rows().map((r) => r.scope)).toEqual(['POST_DEGREE', null]);
+  });
+
+  it('adds a row with no scope chosen, which the server then refuses to approve', () => {
+    const e = new RequirementListEditor();
+    e.load([requirement('CO-1')]);
+    const row = e.add();
+    expect(row.scope).toBeNull();
+    expect(e.toDrafts()[1]).toMatchObject({ scope: null, scope_basis: null });
   });
 
   it('becomes dirty on an edit and clean again when the edit is undone by hand', () => {

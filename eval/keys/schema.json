@@ -104,7 +104,8 @@
                 "file": { "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.txt$" },
                 "text": { "type": "string", "minLength": 1 },
                 "status": { "enum": ["PROPOSED", "FINAL_NOT_EFFECTIVE", "IN_FORCE", "SUPERSEDED", "REPEALED", "WITHDRAWN", "UNKNOWN"] },
-                "anticipated": { "$ref": "#/$defs/date", "description": "proposeRule: the day the proposal says it MAY become effective, which it says is not the effective date" }
+                "anticipated": { "$ref": "#/$defs/date", "description": "proposeRule: the day the proposal says it MAY become effective, which it says is not the effective date" },
+                "label": { "type": "string", "minLength": 1, "description": "proposeRule, with text: the rule set label the scripted model extracts under, for a rule text the seed does not hold" }
               }
             }
           },
@@ -140,6 +141,8 @@
           "searchTerms": { "type": "array", "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
           "expected": { "enum": ["EVIDENCE_FOUND", "EVIDENCE_MISSING", "AMBIGUOUS", "NOT_APPLICABLE"] },
           "severity": { "enum": ["CRITICAL", "STANDARD"] },
+          "scope": { "enum": ["PROGRAM_EDUCATION", "APPLICANT_CONDITION", "POST_DEGREE", "OUTSIDE_EVIDENCE_SCOPE"], "description": "What kind of condition the requirement is (LAW-3); program education when left out. Only program education is assessed, so any other scope can only be labelled NOT_APPLICABLE" },
+          "scopeBasis": { "type": "string", "minLength": 1, "description": "The citation that places the requirement in its scope" },
           "spans": {
             "type": "array",
             "description": "Passages a labeller accepts as the evidence: a character range of one page of one document (by SHA-256). A cited span that overlaps one by at least half of the shorter span counts as a match.",
