@@ -7,27 +7,27 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Text of an R156 administrative rule: on {@code adminrules.utah.gov}, or as a PDF of the rule on {@code dopl.utah.gov}.
- * The text starts at the rule's number and keeps its section headings and its KEY and authorizing lines. The rule's
- * "Date of Last Change" line is its version label, kept as written (D-577).
+ * Text of an administrative rule on {@code adminrules.utah.gov}. The text starts at the rule's number and keeps its
+ * section headings and its KEY and authorizing lines. The rule's "Date of Last Change" line is its version label, kept
+ * as written (D-577). The site renders its rules with JavaScript, so a fetch of it has no rule text (D-723): this
+ * profile reads the layout of the rule text itself, which the agency forms of the State Bulletin also carry, and has not
+ * been run on a page of that site.
  */
 @Component
 public class UtahAdminRuleProfile extends UtahPageProfile {
 
     private static final Pattern START = Pattern.compile("^R\\d{1,3}-\\d+[a-z]?\\b");
-    private static final Pattern DOPL_RULE_PDF = Pattern.compile("^/.*/r\\d{1,3}-[^/]*\\.pdf$");
     /** A label longer than a date line could be is not one, and is not kept. */
     private static final Pattern LAST_CHANGE = Pattern.compile("^Date of Last Change\\s*:?\\s*(\\S.{0,99})$", Pattern.CASE_INSENSITIVE);
 
     @Override
     public String name() {
-        return "utah-admin-rule-1";
+        return "utah-admin-rule-2";
     }
 
     @Override
     public boolean handles(URI url) {
-        String host = host(url);
-        return host.equals("adminrules.utah.gov") || host.equals("dopl.utah.gov") && DOPL_RULE_PDF.matcher(path(url)).matches();
+        return host(url).equals("adminrules.utah.gov");
     }
 
     @Override

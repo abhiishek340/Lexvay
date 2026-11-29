@@ -5,12 +5,12 @@ import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { CatalogApi } from '../../core/catalog-api';
-import { EvidenceManifest, Proposal, ProposedMember } from '../../core/models';
+import { EvidenceManifest, JobView, Proposal, ProposedMember } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { MarkShapeIcon } from '../../ui/mark-shape';
 import { POLL_MS, Pending, pendingFrom, settle } from '../../ui/pending';
 import {
-  alreadyRecorded, catalogDocuments, decisionView, factText, groupProposals, manifestTitle, memberText, readingText,
+  alreadyRecorded, catalogDocuments, decisionView, factText, groupProposals, manifestTitle, memberText, readingCounts, readingText,
 } from './catalog-model';
 import { RejectProposalDialog } from './reject-proposal';
 import { SetupDocument, SetupStep, documentKindLabel } from './setup-model';
@@ -22,8 +22,7 @@ type Reading =
   | { readonly state: 'DONE' | 'FAILED' | 'STALLED'; readonly text: string };
 
 /** A job as the poller compares it: its status is the marker, and a finished one (DONE or FAILED) is the result. */
-interface JobMarker { readonly id: string; readonly status: string; readonly error: string | null }
-const finishedStatus = (job: JobMarker): string | null => (job.status === 'DONE' || job.status === 'FAILED' ? job.status : null);
+const finishedStatus = (job: JobView): string | null => (job.status === 'DONE' || job.status === 'FAILED' ? job.status : null);
 
 /**
  * The Catalog step (UX-3, on AC-3): the program's degree plans and handbooks, each read on request into proposed facts;
@@ -179,7 +178,7 @@ export class CatalogStep {
     this.polling = true;
     try {
       const asked = this.pending();
-      const jobs: JobMarker[] = await Promise.all(asked.map((p) => firstValueFrom(this.api.jobStatus(p.id))));
+      const jobs: JobView[] = await Promise.all(asked.map((p) => firstValueFrom(this.api.jobStatus(p.id))));
       const { waiting, finished, timedOut } = settle(asked, jobs, finishedStatus, Date.now());
       // A reading asked for while this poll was out is not in `jobs`; it keeps waiting for the next tick.
       this.pending.update((now) => [...waiting, ...now.filter((p) => !asked.includes(p))]);
@@ -194,15 +193,14 @@ export class CatalogStep {
     }
   }
 
-  private async finished(job: JobMarker): Promise<void> {
+  private async finished(job: JobView): Promise<void> {
     const documentId = this.jobDocument.get(job.id)!;
     this.jobDocument.delete(job.id);
     if (job.status === 'FAILED') {
       this.setReading(documentId, { state: 'FAILED', text: job.error ?? 'The reading failed.' });
       return;
     }
-    const counts = await firstValueFrom(this.catalog.readingCounts(documentId, job.id)).catch(() => null);
-    const text = readingText(counts);
+    const text = readingText(readingCounts(job));
     try {
       await this.store.refreshProposals();
     } catch (e: unknown) {

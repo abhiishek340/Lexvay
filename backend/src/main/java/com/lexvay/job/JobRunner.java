@@ -94,8 +94,8 @@ public class JobRunner {
                 throw new PermanentJobFailure("No handler registered for job type " + job.type());
             }
             Map<String, Object> payload = json.readValue(job.payload(), MAP);
-            transaction.executeWithoutResult(status -> handler.handle(job, payload));
-            jobs.markDone(job.id());
+            Optional<JobResult> result = transaction.execute(status -> handler.handle(job, payload));
+            jobs.markDone(job.id(), result);
             return JobOutcome.DONE;
         } catch (JobDeferred e) {
             jobs.defer(job.id(), e.delay());

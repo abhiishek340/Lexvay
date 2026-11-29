@@ -77,7 +77,7 @@ class ProposalApiTest extends AbstractCatalogTest {
             int end = proposal.get("charEnd").asInt();
             assertThat(text.substring(start, end)).isEqualTo(proposal.get("quote").asString());
             assertThat(QuoteVerifier.find(text, proposal.get("quote").asString())).hasValueSatisfying(m -> assertThat(m.charStart()).isEqualTo(start));
-            assertThat(proposal.get("parserVersion").asString()).isEqualTo("modern-catalog-1");
+            assertThat(proposal.get("parserVersion").asString()).isEqualTo("modern-catalog-2");
             assertThat(proposal.get("decision").isNull()).isTrue();
             assertThat(proposal.get("applied")).isEmpty();
         }
@@ -86,9 +86,28 @@ class ProposalApiTest extends AbstractCatalogTest {
         assertThat(fx.pathway(t, programId).get("groups")).isEmpty();
         var entries = auditOf(documentId).stream().filter(e -> e.action().equals("ACADEMIC_FACTS_PROPOSED")).toList();
         assertThat(entries).hasSize(1);
-        assertThat(entries.get(0).detail()).containsEntry("proposed", 8).containsEntry("dropped", 0).containsEntry("parserVersion", "modern-catalog-1")
+        assertThat(entries.get(0).detail()).containsEntry("proposed", 8).containsEntry("dropped", 0).containsEntry("parserVersion", "modern-catalog-2")
                 .containsEntry("programId", programId.toString());
         assertThat(entries.get(0).userId()).isEqualTo(t.reviewer().id());
+    }
+
+    @Test
+    void theReadingsJobCarriesItsCountsAsItsResultAndTheAuditEntryStaysTheRecord() {
+        UUID program = fx.program(t, List.of("CA"));
+        UUID document = storeCatalog(program, "program-page.html", DocumentKind.DEGREE_PLAN);
+        var asked = requestProposals(t.reviewer(), program, document);
+        assertThat(asked).hasStatus(202);
+        String jobId = fx.read(asked).get("jobId").asString();
+        runner.runPending();
+
+        var job = fx.read(mvc.get().uri("/api/v1/jobs/" + jobId).with(user(t.contributor())).exchange());
+
+        assertThat(job.get("status").asString()).isEqualTo("DONE");
+        assertThat(job.get("result").get("type").asString()).isEqualTo("PROPOSE_ACADEMIC_FACTS");
+        assertThat(job.get("result").get("proposed").asInt()).isEqualTo(8);
+        assertThat(job.get("result").get("dropped").asInt()).isZero();
+        assertThat(auditOf(document)).filteredOn(e -> e.action().equals("ACADEMIC_FACTS_PROPOSED")).singleElement()
+                .satisfies(e -> assertThat(e.detail()).containsEntry("jobId", jobId).containsEntry("proposed", 8).containsEntry("dropped", 0));
     }
 
     @Test
@@ -206,7 +225,8 @@ class ProposalApiTest extends AbstractCatalogTest {
 
         assertThat(refused).hasStatus(409);
         String detail = fx.read(refused).get("detail").asString();
-        assertThat(detail).contains("COUN 601").contains("4").contains("3").contains("Nothing was changed");
+        assertThat(detail).isEqualTo("COUN 601 is already in the program with 4 credits; this page says 3. Nothing was changed. "
+                + "A person can add a new version of the course.");
         assertThat(proposal(foundations.get("id").asString()).get("decision").isNull()).isTrue();
         assertThat(courses()).hasSize(1);
         assertThat(course("COUN 601").get("versions")).hasSize(1);

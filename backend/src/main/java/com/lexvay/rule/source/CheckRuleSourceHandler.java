@@ -16,6 +16,7 @@ import com.lexvay.document.UnparsableDocumentException;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobDeferred;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import com.lexvay.rule.LegalPosition;
@@ -106,7 +107,7 @@ public class CheckRuleSourceHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         if (!settings.hasContactUrl()) {
             throw new PermanentJobFailure(MonitorSettings.MISSING_CONTACT);
         }
@@ -131,6 +132,7 @@ public class CheckRuleSourceHandler implements JobHandler {
                 movesBaseline ? finding.baselineProfile() : source.baselineProfile(),
                 finding.validators() != null ? finding.validators() : source.validators(), finding.outcome());
         audit.recordAs(null, "RULE_SOURCE_CHECKED", "rule_source", sourceId, auditDetail(job, checkId, access, finding));
+        return Optional.empty();
     }
 
     private CheckFinding check(RuleSource source, OffsetDateTime observedAt) {

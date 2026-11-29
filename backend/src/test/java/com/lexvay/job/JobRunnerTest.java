@@ -1,6 +1,7 @@
 package com.lexvay.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.lexvay.audit.AuditRepository;
@@ -11,6 +12,7 @@ import com.lexvay.observability.LexvayMetrics;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +22,8 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
@@ -33,6 +37,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
     @Autowired TransactionTemplate transaction;
     @Autowired AuditRepository audit;
     @Autowired MockMvcTester mvc;
+    @Autowired JdbcClient jdbc;
     @Autowired ObjectMapper json;
     @Autowired LexvayMetrics metrics;
     @Autowired MeterRegistry registry;
@@ -48,6 +53,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
         volatile String failureMessage = "transient failure";
         volatile int failTimes;
         volatile boolean permanent;
+        volatile Optional<JobResult> result = Optional.empty();
 
         @Override public JobType type() { return JobType.GENERATE_REPORT; }
 
@@ -57,7 +63,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
             failedUnderTenant = TenantContext.require();
         }
 
-        @Override public void handle(Job job, Map<String, Object> payload) {
+        @Override public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
             calls.incrementAndGet();
             seenTenant = TenantContext.require();
             seenJobId = MDC.get("jobId");
@@ -68,6 +74,7 @@ class JobRunnerTest extends AbstractDatabaseTest {
                 failTimes--;
                 throw new IllegalStateException(failureMessage);
             }
+            return result;
         }
     }
 
@@ -100,6 +107,63 @@ class JobRunnerTest extends AbstractDatabaseTest {
         assertThat(job.attempts()).isEqualTo(1);
         assertThat(job.error()).isNull();
         assertThat(probe.failedForGood.get()).isZero();
+    }
+
+    @Test
+    void aResultIsStoredWithTheCompletionAndRoundTripsThroughTheRepositoryAndTheApi() throws Exception {
+        var t = tenants.create("jobs");
+        var probe = new ProbeHandler();
+        probe.result = Optional.of(new ProposeFactsResult(8, 2));
+        UUID jobId = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+
+        runnerWith(probe).runPending();
+
+        Job job = TenantContext.runAs(t.tenantId(), () -> jobs.findById(jobId)).orElseThrow();
+        assertThat(job.status()).isEqualTo(JobStatus.DONE);
+        assertThat(job.result()).isEqualTo(new ProposeFactsResult(8, 2));
+        var stored = TenantContext.runAs(t.tenantId(), () -> jdbc.sql("SELECT result::text FROM job WHERE id = :id").param("id", jobId)
+                .query(String.class).single());
+        assertThat(json.readTree(stored)).isEqualTo(json.readTree("{\"type\":\"PROPOSE_ACADEMIC_FACTS\",\"proposed\":8,\"dropped\":2}"));
+        var view = mvc.get().uri("/api/v1/jobs/" + jobId).with(user(t.contributor())).exchange();
+        assertThat(view).hasStatus(200);
+        var result = json.readTree(view.getResponse().getContentAsString()).get("result");
+        assertThat(result.get("type").asString()).isEqualTo(JobType.PROPOSE_ACADEMIC_FACTS.name());
+        assertThat(result.get("proposed").asInt()).isEqualTo(8);
+        assertThat(result.get("dropped").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void aJobWithoutAResultHasNullAndSoDoesAFailedJob() throws Exception {
+        var t = tenants.create("jobs");
+        var done = new ProbeHandler();
+        UUID doneJob = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+        runnerWith(done).runPending();
+        var failing = new ProbeHandler();
+        failing.permanent = true;
+        failing.result = Optional.of(new ProposeFactsResult(1, 1));
+        UUID failedJob = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+        runnerWith(failing).runPending();
+
+        for (UUID id : List.of(doneJob, failedJob)) {
+            assertThat(TenantContext.runAs(t.tenantId(), () -> jobs.findById(id)).orElseThrow().result()).isNull();
+            var view = mvc.get().uri("/api/v1/jobs/" + id).with(user(t.contributor())).exchange();
+            assertThat(json.readTree(view.getResponse().getContentAsString()).get("result").isNull()).isTrue();
+        }
+        assertThat(TenantContext.runAs(t.tenantId(), () -> jobs.findById(failedJob)).orElseThrow().status()).isEqualTo(JobStatus.FAILED);
+    }
+
+    @Test
+    void aResultIsKeptOnlyOnADoneJobAndIsAnObjectNamingItsType() {
+        var t = tenants.create("jobs");
+        UUID jobId = TenantContext.runAs(t.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql("UPDATE job SET result = '{\"type\":\"X\"}' WHERE id = :id")
+                .param("id", jobId).update())).isInstanceOf(DataAccessException.class);
+        TenantContext.runAs(t.tenantId(), () -> jobs.markDone(jobId, Optional.empty()));
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql("UPDATE job SET result = '[1]' WHERE id = :id")
+                .param("id", jobId).update())).isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> TenantContext.runAs(t.tenantId(), () -> jdbc.sql("UPDATE job SET result = '{\"proposed\":1}' WHERE id = :id")
+                .param("id", jobId).update())).isInstanceOf(DataAccessException.class);
     }
 
     @Test
@@ -226,6 +290,24 @@ class JobRunnerTest extends AbstractDatabaseTest {
                 .isEqualTo("model said: SECRET quote from a syllabus");
         assertThat(output.getAll()).contains("will retry", "failed permanently", "java.lang.IllegalStateException")
                 .doesNotContain("SECRET quote");
+    }
+
+    @Test
+    void theJobTablesRowLevelSecurityHoldsWithAResultColumnAndAResultIsAnotherTenantsNothing() {
+        var a = tenants.create("alpha");
+        var b = tenants.create("beta");
+        var probe = new ProbeHandler();
+        probe.result = Optional.of(new ProposeFactsResult(3, 1));
+        UUID jobId = TenantContext.runAs(a.tenantId(), () -> jobs.enqueue(JobType.GENERATE_REPORT, UUID.randomUUID(), Map.of()));
+        runnerWith(probe).runPending();
+
+        assertThat(jdbc.sql("SELECT policyname FROM pg_policies WHERE tablename = 'job' ORDER BY policyname").query(String.class).list())
+                .containsExactly("definer_all", "tenant_isolation");
+        assertThat(jdbc.sql("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE relname = 'job'").query(Boolean.class).single())
+                .isTrue();
+        assertThat(TenantContext.runAs(b.tenantId(), () -> jobs.findById(jobId))).isEmpty();
+        assertThat(TenantContext.runAs(a.tenantId(), () -> jobs.findById(jobId)).orElseThrow().result()).isEqualTo(new ProposeFactsResult(3, 1));
+        assertThat(mvc.get().uri("/api/v1/jobs/" + jobId).with(user(b.admin())).exchange()).hasStatus(404);
     }
 
     @Test

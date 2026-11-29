@@ -17,9 +17,11 @@ import tools.jackson.databind.ObjectMapper;
 @Repository
 public class JobRepository {
 
-    private static final String COLUMNS = "id, tenant_id, type, entity_id, payload::text AS payload, status, attempts, locked_at, error, created_at";
+    private static final String COLUMNS = "id, tenant_id, type, entity_id, payload::text AS payload, status, attempts, locked_at, error, result::text AS result, created_at";
 
-    private static final RowMapper<Job> ROW = (rs, i) -> new Job(
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
+    private final RowMapper<Job> row = (rs, i) -> new Job(
             rs.getObject("id", UUID.class),
             rs.getObject("tenant_id", UUID.class),
             JobType.valueOf(rs.getString("type")),
@@ -29,14 +31,16 @@ public class JobRepository {
             rs.getInt("attempts"),
             rs.getObject("locked_at", java.time.OffsetDateTime.class),
             rs.getString("error"),
+            result(rs.getString("result")),
             rs.getObject("created_at", java.time.OffsetDateTime.class));
-
-    private final JdbcClient jdbc;
-    private final ObjectMapper json;
 
     public JobRepository(JdbcClient jdbc, ObjectMapper json) {
         this.jdbc = jdbc;
         this.json = json;
+    }
+
+    private JobResult result(String text) {
+        return text == null ? null : json.readValue(text, JobResult.class);
     }
 
     /** Enqueues a job for the current tenant, working on the record {@code entityId}; the payload carries its input. */
@@ -60,7 +64,7 @@ public class JobRepository {
      * updates another tenant's job.
      */
     public Optional<Job> claim() {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM worker_claim_job()").query(ROW).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM worker_claim_job()").query(row).optional();
     }
 
     /** Jobs waiting to be claimed, across all tenants, from the claim index. For the queue depth gauge. */
@@ -68,9 +72,11 @@ public class JobRepository {
         return jdbc.sql("SELECT worker_queued_job_count()").query(Long.class).single();
     }
 
-    /** The following run under the job's tenant context. */
-    public void markDone(UUID id) {
-        jdbc.sql("UPDATE job SET status = 'DONE', error = NULL WHERE id = :id").param("id", id).update();
+    /** The following run under the job's tenant context. Completes the job and stores its result, if it has one, in the same statement. */
+    public void markDone(UUID id, Optional<JobResult> result) {
+        jdbc.sql("UPDATE job SET status = 'DONE', error = NULL, result = :result WHERE id = :id")
+                .param("result", result.map(json::writeValueAsString).orElse(null), Types.OTHER)
+                .param("id", id).update();
     }
 
     public void markFailed(UUID id, String error) {
@@ -91,7 +97,7 @@ public class JobRepository {
     }
 
     public Optional<Job> findById(UUID id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM job WHERE id = :id").param("id", id).query(ROW).optional();
+        return jdbc.sql("SELECT " + COLUMNS + " FROM job WHERE id = :id").param("id", id).query(row).optional();
     }
 
     /** The newest job of a type working on the given record, from {@code job_entity_idx}. */
@@ -99,7 +105,7 @@ public class JobRepository {
         return jdbc.sql("SELECT " + COLUMNS + " FROM job WHERE type = :type AND entity_id = :entityId "
                         + "ORDER BY created_at DESC LIMIT 1")
                 .param("type", type.name()).param("entityId", entityId)
-                .query(ROW).optional();
+                .query(row).optional();
     }
 
     /** {@link #latest} for many records in one statement; records without a job are absent from the result. */
@@ -110,6 +116,6 @@ public class JobRepository {
         return jdbc.sql("SELECT DISTINCT ON (entity_id) " + COLUMNS + " FROM job "
                         + "WHERE type = :type AND entity_id IN (:entityIds) ORDER BY entity_id, created_at DESC")
                 .param("type", type.name()).param("entityIds", entityIds)
-                .query(ROW).list().stream().collect(Collectors.toMap(Job::entityId, job -> job));
+                .query(row).list().stream().collect(Collectors.toMap(Job::entityId, job -> job));
     }
 }

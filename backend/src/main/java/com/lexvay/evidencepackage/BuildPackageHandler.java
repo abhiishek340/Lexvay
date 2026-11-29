@@ -7,6 +7,7 @@ import com.lexvay.determination.DeterminationRepository;
 import com.lexvay.document.FileStore;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
+import com.lexvay.job.JobResult;
 import com.lexvay.job.JobType;
 import com.lexvay.job.PermanentJobFailure;
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,11 +57,11 @@ class BuildPackageHandler implements JobHandler {
     }
 
     @Override
-    public void handle(Job job, Map<String, Object> payload) {
+    public Optional<JobResult> handle(Job job, Map<String, Object> payload) {
         UUID packageId = job.entityId();
         EvidencePackage pkg = packages.findById(packageId).orElseThrow(() -> new PermanentJobFailure("Package " + packageId + " not found"));
         if (pkg.status() != PackageStatus.QUEUED) {
-            return;
+            return Optional.empty();
         }
         Determination determination = determinations.findById(pkg.determinationId())
                 .orElseThrow(() -> new PermanentJobFailure("Determination missing for package " + packageId));
@@ -78,6 +80,7 @@ class BuildPackageHandler implements JobHandler {
         } finally {
             deleteQuietly(temp);
         }
+        return Optional.empty();
     }
 
     @Override

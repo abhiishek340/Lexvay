@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ModernCatalogProfile implements CatalogProfile {
 
-    static final String NAME = "modern-catalog-1";
+    static final String NAME = "modern-catalog-2";
 
     @Override
     public String name() {
