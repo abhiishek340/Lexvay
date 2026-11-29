@@ -26,13 +26,17 @@ class DocumentApplier {
 
     private final DocumentService documents;
     private final long maxBytes;
+    private final long maxTotalBytes;
 
-    DocumentApplier(DocumentService documents, @Value("${spring.servlet.multipart.max-file-size:25MB}") DataSize maxFileSize) {
+    DocumentApplier(DocumentService documents, @Value("${spring.servlet.multipart.max-file-size:25MB}") DataSize maxFileSize,
+                    AcademicProperties properties) {
         this.documents = documents;
         this.maxBytes = maxFileSize.toBytes();
+        this.maxTotalBytes = properties.maxExportBytes().toBytes();
     }
 
     void apply(SyncRun run, ExportSession export) {
+        long broughtIn = 0;
         for (ExportManifest.Document item : run.manifest().documents()) {
             Optional<Target> target = target(run, item);
             if (target.isEmpty()) {
@@ -51,13 +55,18 @@ class DocumentApplier {
                 throw new ExportRejected("Version " + item.version() + " of the document " + ExportPaths.printable(item.id())
                         + " is older than a version already brought in");
             } else {
-                store(run, export, item, target.get());
+                broughtIn += store(run, export, item, target.get(), broughtIn);
             }
         }
     }
 
-    private void store(SyncRun run, ExportSession export, ExportManifest.Document item, Target target) {
+    /** Reads, checks and stores one file; the number of bytes it holds. {@code broughtIn} is what the export has brought in before it. */
+    private long store(SyncRun run, ExportSession export, ExportManifest.Document item, Target target, long broughtIn) {
         byte[] bytes = export.read(item.relativePath(), maxBytes);
+        if (broughtIn + bytes.length > maxTotalBytes) {
+            throw new ExportRejected("The documents of this export are larger than " + maxTotalBytes + " bytes together; "
+                    + "the file of " + ExportPaths.printable(item.id()) + " would go beyond it");
+        }
         if (!DocumentService.sha256(bytes).equals(item.sha256())) {
             throw new ExportRejected("The file of the document " + ExportPaths.printable(item.id()) + " version " + item.version()
                     + " does not match the SHA-256 in the manifest");
@@ -77,6 +86,7 @@ class DocumentApplier {
             throw new ExportRejected("The document " + ExportPaths.printable(item.id()) + " cannot be brought in: " + refused.getMessage(), refused);
         }
         run.refs().add(RefKind.DOCUMENT, item.id(), item.version(), documentId);
+        return bytes.length;
     }
 
     /** The program, and for a course document the course's newest version, the document belongs to; empty when it is out of scope. */

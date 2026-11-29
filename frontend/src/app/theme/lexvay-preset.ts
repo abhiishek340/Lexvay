@@ -3,52 +3,42 @@ import auraBase from '@primeuix/themes/aura/base';
 import auraButton from '@primeuix/themes/aura/button';
 import auraPopover from '@primeuix/themes/aura/popover';
 import auraTooltip from '@primeuix/themes/aura/tooltip';
-import { PALETTE, Pair } from './tokens';
-
 /**
- * LexvayPreset v3 "Ledger" (docs/DESIGN.md v3). Every colour token is one light-dark() value (D-081), so a single
- * [data-theme] attribute drives PrimeNG and the application CSS alike; `extend.lx` publishes the same values as
- * --p-lx-* custom properties for application CSS. Ink on paper: the primary colour is ink, the accent is kept for
- * links, focus and selection.
+ * LexvayPreset v3 "Ledger" (docs/DESIGN.md v3). PrimeNG holds no colour of its own: every token below is a reference to
+ * a Ledger token in theme/tokens.css (D-733), where each colour is one light-dark() pair (D-081), so the single
+ * [data-theme] attribute drives PrimeNG and the application CSS alike. Ink on paper: the primary colour is ink, the
+ * accent is kept for links, focus and selection.
  */
-const ld = ({ light, dark }: Pair): string => `light-dark(${light}, ${dark})`;
-type Tokens = { [K in keyof typeof PALETTE]: string };
-const colours = Object.fromEntries(Object.entries(PALETTE).map(([name, pair]) => [name, ld(pair)])) as Tokens;
+const lx = (name: string): string => `var(--lx-${name})`;
 
-/**
- * The one elevation (DESIGN.md "Elevation"), for overlays only: menus, popovers, dialogs, toasts, the report sheet.
- * Page content has none. Both themes in one value through light-dark().
- */
-const overlay = `0 12px 32px -8px light-dark(rgb(20 21 23 / .14), rgb(0 0 0 / .5)), 0 0 0 1px ${colours.line}`;
-
-/** The tokens as values, for the component token sets that chunks register (the `*-tokens.ts` files beside this one). */
-export const lexvayTokens = { ...colours, overlay };
+/** The Ledger tokens as PrimeNG token values, for the preset and the component token sets that chunks register. */
+export const lexvayTokens = {
+  paper: lx('paper'), surface: lx('surface'), sunken: lx('sunken'), line: lx('line'), lineStrong: lx('line-strong'),
+  lineControl: lx('line-control'), ink: lx('ink'), ink2: lx('ink-2'), ink3: lx('ink-3'), accent: lx('accent'),
+  accentWash: lx('accent-wash'), found: lx('found'), missing: lx('missing'), inkHover: lx('ink-hover'), overlay: lx('overlay'),
+};
 const t = lexvayTokens;
-
-/** "ink2" is --p-lx-ink-2, "lineStrong" --p-lx-line-strong and "accentWash" --p-lx-accent-wash, the names DESIGN.md uses. */
-const cssName = (name: string): string => name.replace(/([a-z])([A-Z])/g, '$1-$2').replace(/([a-z])(\d)/g, '$1-$2').toLowerCase();
-const published = Object.fromEntries(Object.entries(lexvayTokens).map(([name, value]) => [cssName(name), value]));
 
 /**
  * The neutral ramp PrimeNG reads where Aura names a shade. Aura pairs a light shade with its mirror in the dark theme
  * (light-dark({surface.0}, {surface.950}) for a field's background), so each step carries the light theme's value
- * for that step and the dark theme's value for its mirror, both taken from the table where the table has one.
+ * for that step and the dark theme's value for its mirror: a token where the table has one (a token inside
+ * light-dark() resolves to its own value in the same theme), else a shade only this ramp uses.
  */
-const step = (light: string, dark: string): string => ld({ light, dark });
-const P = PALETTE;
+const step = (light: string, dark: string): string => `light-dark(${light}, ${dark})`;
 const surfaceScale = {
-  0: step(P.surface.light, P.ink.dark),
-  50: step(P.paper.light, P.ink.dark),
-  100: step(P.sunken.light, '#D4D5D8'),
-  200: step(P.line.light, P.ink2.dark),
-  300: step(P.lineStrong.light, P.ink3.dark),
-  400: step(P.ink3.light, '#4A4C52'),
-  500: step('#73767C', P.lineStrong.dark),
-  600: step(P.ink2.light, '#2C2E32'),
-  700: step('#3A3C40', P.line.dark),
-  800: step('#26272B', P.sunken.dark),
-  900: step('#1B1C1F', P.surface.dark),
-  950: step(P.ink.light, P.paper.dark),
+  0: step(t.surface, t.ink),
+  50: step(t.paper, t.ink),
+  100: step(t.sunken, '#D4D5D8'),
+  200: step(t.line, t.ink2),
+  300: step(t.lineStrong, t.ink3),
+  400: step(t.ink3, '#4A4C52'),
+  500: step('#73767C', t.lineStrong),
+  600: step(t.ink2, '#2C2E32'),
+  700: step('#3A3C40', t.line),
+  800: step('#26272B', t.sunken),
+  900: step('#1B1C1F', t.surface),
+  950: step(t.ink, t.paper),
 };
 
 /**
@@ -129,10 +119,10 @@ export const LexvayPreset = definePreset(Aura, {
       optionGroup: { padding: '0.5rem 0.5rem 0.25rem', fontWeight: '500', color: t.ink2 },
     },
     overlay: {
-      select: { borderRadius: '8px', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: overlay },
-      popover: { borderRadius: '8px', padding: '0.75rem', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: overlay },
-      modal: { borderRadius: '8px', padding: '1.5rem', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: overlay },
-      navigation: { shadow: overlay },
+      select: { borderRadius: '8px', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: t.overlay },
+      popover: { borderRadius: '8px', padding: '0.75rem', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: t.overlay },
+      modal: { borderRadius: '8px', padding: '1.5rem', background: t.surface, borderColor: 'transparent', color: t.ink, shadow: t.overlay },
+      navigation: { shadow: t.overlay },
     },
     navigation: {
       list: { padding: '0.25rem', gap: '0' },
@@ -175,8 +165,5 @@ export const LexvayPreset = definePreset(Aura, {
     tooltip: {
       root: { background: t.ink, color: t.paper, borderRadius: '6px', padding: '0.25rem 0.5rem', fontSize: '0.75rem', maxWidth: '20rem', shadow: 'none', gutter: '6px' },
     },
-  },
-  extend: {
-    lx: published,
   },
 });

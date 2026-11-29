@@ -230,8 +230,10 @@ class LabServiceTest extends AbstractDatabaseTest {
             UUID source = UUID.randomUUID();
             sources.insert(source, tenantId, "Fictional withdrawing export", AcademicSourceKind.DROP_FOLDER, null, 60,
                     new AcademicSource.Connection("withdrawing", null, null, null, null, null, null), null);
-            courses.findByProgram(program).forEach(course -> refs.insertTombstone(tenantId, source,
-                    new ExternalRefRepository.Tombstone(RefKind.COURSE, course.code(), course.id()), "export-withdrawing"));
+            courses.findByProgram(program).forEach(course -> {
+                refs.insertRef(tenantId, source, null, new ExternalRefRepository.Ref(RefKind.COURSE, course.code(), null, course.id()));
+                refs.insertTombstone(tenantId, source, new ExternalRefRepository.Tombstone(RefKind.COURSE, course.code(), course.id()), "export-withdrawing");
+            });
             UUID again = UUID.randomUUID();
             assessmentRepository.insert(again, tenantId, program, llm.modelId(), EvidenceMatcher.PROMPT_VERSION, LocalDate.now(clock), null);
             jobs.enqueue(JobType.RUN_ASSESSMENT, again, Map.of("assessmentId", again.toString()));

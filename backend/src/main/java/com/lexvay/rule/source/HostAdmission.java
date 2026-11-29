@@ -83,7 +83,7 @@ public class HostAdmission {
         int status = robots.status();
         SourceHostRepository.CachedRobots read;
         if (status >= 200 && status < 300) {
-            read = new SourceHostRepository.CachedRobots(status, new String(robots.body(), StandardCharsets.UTF_8));
+            read = new SourceHostRepository.CachedRobots(status, RobotsRules.bounded(new String(robots.body(), StandardCharsets.UTF_8)));
         } else if (status >= 400 && status < 500 && status != 429) {
             read = new SourceHostRepository.CachedRobots(status, null);
         } else {

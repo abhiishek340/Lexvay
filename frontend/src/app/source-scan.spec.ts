@@ -1,13 +1,12 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { PALETTE } from './theme/tokens';
 
 /**
  * The source scan of design system v3 (docs/DESIGN.md "Quality bar and testing contract"). Colour lives in one place,
- * `theme/` (the token table and the preset); every other file reaches it through --p-lx-* or the preset's tokens. And
- * the v2 vocabulary that made the interface look generated (rings, the state map, count-ups, pills, blur, duotone
- * icons) stays retired.
+ * `theme/` (the token sheet and the preset); every other file reaches it through --lx-*, its --p-lx-* aliases or the
+ * preset's tokens. And the v2 vocabulary that made the interface look generated (rings, the state map, count-ups, pills,
+ * blur, duotone icons) stays retired.
  */
 const SRC = resolve(process.cwd(), 'src');
 const THEME = join(SRC, 'app', 'theme');
@@ -22,6 +21,9 @@ function files(dir: string): string[] {
 }
 
 const SOURCES = files(SRC).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }));
+/** The stylesheets of `theme/` (outside the scan, since they hold the colours): the tokens and their PrimeNG-era names. */
+const TOKENS = readFileSync(join(THEME, 'tokens.css'), 'utf8');
+const ALIASES = readFileSync(join(THEME, 'primeng-aliases.css'), 'utf8');
 
 /** A hex colour of 3, 4, 6 or 8 digits that is not part of a longer word (`#main` or `#field` are references, not colours). */
 const HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi;
@@ -70,8 +72,10 @@ const RETIRED: [string, RegExp][] = [
   ['duotone', /duotone/i],
 ];
 
-/** Every --p-lx-* name the preset publishes: the table's colours, the derived shade and the overlay elevation. */
-const PUBLISHED = new Set([...Object.keys(PALETTE), 'overlay'].map((name) => `--p-lx-${name.replace(/([a-z])([A-Z])/g, '$1-$2').replace(/([a-z])(\d)/g, '$1-$2').toLowerCase()}`));
+/** The custom properties a stylesheet declares (`--lx-ink-2: …`), by prefix. */
+const declared = (prefix: string, text: string): string[] => [...text.matchAll(new RegExp(`(${prefix}[a-z0-9-]+)\\s*:`, 'g'))].map((m) => m[1]);
+/** Every --p-lx-* name still published: the aliases of the Ledger tokens (D-734). */
+const PUBLISHED = new Set(declared('--p-lx-', ALIASES));
 
 describe('source scan', () => {
   it('reads the whole application', () => {
@@ -94,16 +98,17 @@ describe('source scan', () => {
     expect(found).toEqual([]);
   });
 
-  it('uses only the colour tokens the preset publishes', () => {
+  it('uses only the --p-lx-* names the aliases publish', () => {
     const unknown = SOURCES.flatMap(({ path, text }) => [...text.matchAll(/--p-lx-[a-z0-9-]+/g)].map((m) => m[0]).filter((name) => !PUBLISHED.has(name)).map((name) => `${path}: ${name}`));
     expect(PUBLISHED.has('--p-lx-ink-2')).toBe(true);
     expect(unknown).toEqual([]);
   });
 
   it('reads every --lx-* variable that some stylesheet declares', () => {
-    const declared = new Set(SOURCES.flatMap(({ text }) => [...text.matchAll(/(--lx-[a-z0-9-]+)\s*:/g)].map((m) => m[1])));
-    const undeclared = SOURCES.flatMap(({ path, text }) => [...text.matchAll(/var\((--lx-[a-z0-9-]+)/g)].map((m) => m[1]).filter((name) => !declared.has(name)).map((name) => `${path}: ${name}`));
-    expect(declared.has('--lx-ease')).toBe(true);
+    const names = new Set([TOKENS, ...SOURCES.map(({ text }) => text)].flatMap((text) => declared('--lx-', text)));
+    const undeclared = SOURCES.flatMap(({ path, text }) => [...text.matchAll(/var\((--lx-[a-z0-9-]+)/g)].map((m) => m[1]).filter((name) => !names.has(name)).map((name) => `${path}: ${name}`));
+    expect(names.has('--lx-ease')).toBe(true);
+    expect(names.has('--lx-ink-2')).toBe(true);
     expect(undeclared).toEqual([]);
   });
 

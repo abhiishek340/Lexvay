@@ -236,6 +236,50 @@ class AcademicSyncTest extends AbstractAcademicTest {
         assertNothingWasApplied();
     }
 
+    /** SEC-4: each file is bounded and the manifest lists at most 20 000 of them, so the sum of an export is bounded as well (the tests run with 1 MB). */
+    @Test
+    void anExportWhoseDocumentsAreLargerTogetherThanTheLimitIsRefusedAndNothingIsApplied() {
+        String first = "Fictional. Prototype data. " + "a".repeat(600_000);
+        String second = "Fictional. Prototype data. " + "b".repeat(600_000);
+        export.program("P1", "Fictional counseling program").course("C1", "P1", "COUN 600", "2026-27", "3", true)
+                .document("D1", 1, "docs/one.txt", "SYLLABUS", "course", "C1", first)
+                .document("D2", 1, "docs/two.txt", "SYLLABUS", "course", "C1", second).write();
+
+        JsonNode sync = sync(sourceId);
+
+        assertFailed(sync, "larger than 1048576 bytes together");
+        assertFailed(sync, "\"D2\"");
+        assertNothingWasApplied();
+    }
+
+    @Test
+    void anExportWhoseDocumentsFitTheLimitTogetherIsApplied() {
+        String first = "Fictional. Prototype data. " + "a".repeat(400_000);
+        String second = "Fictional. Prototype data. " + "b".repeat(400_000);
+        export.program("P1", "Fictional counseling program").course("C1", "P1", "COUN 600", "2026-27", "3", true)
+                .document("D1", 1, "docs/one.txt", "SYLLABUS", "course", "C1", first)
+                .document("D2", 1, "docs/two.txt", "SYLLABUS", "course", "C1", second).write();
+
+        assertThat(sync(sourceId).get("status").asString()).isEqualTo("COMPLETED");
+        assertThat(count("document")).isEqualTo(2);
+    }
+
+    @Test
+    void aHardLinkInTheExportIsNotReadEvenWhenTheHashIsRight() throws IOException {
+        Path outside = Files.createDirectory(folder.resolveSibling(folder.getFileName() + "-outside"));
+        byte[] bytes = "Fictional. Prototype data. A file with a second name.".getBytes(StandardCharsets.UTF_8);
+        Files.write(outside.resolve("a.txt"), bytes);
+        Files.createDirectories(folder.resolve("docs"));
+        Files.createLink(folder.resolve("docs/a.txt"), outside.resolve("a.txt"));
+        export.program("P1", "Fictional counseling program").course("C1", "P1", "COUN 600", "2026-27", "3", true)
+                .listDocument(ExportFolder.entry("D1", 1, "docs/a.txt", "SYLLABUS", "course", "C1",
+                        com.lexvay.document.DocumentService.sha256(bytes)))
+                .write();
+
+        assertFailed(sync(sourceId), "hard link");
+        assertNothingWasApplied();
+    }
+
     @Test
     void aKeyThatSuggestsStudentDataRefusesTheWholeExport() {
         curriculum().set("studentCount", 12).write();

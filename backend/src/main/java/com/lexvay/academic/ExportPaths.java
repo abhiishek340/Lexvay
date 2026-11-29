@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
 /** What a path from a manifest or a source's configuration may look like before it is ever joined to a directory. */
 final class ExportPaths {
 
-    private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
+    /** The control characters of both ranges and the marks that reorder the text around them, which can make a name read as another. */
+    private static final Pattern CONTROL = Pattern.compile("[\\p{Cntrl}\\u0080-\\u009f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]");
     private static final Pattern DRIVE = Pattern.compile("^[A-Za-z]:");
 
     private ExportPaths() {

@@ -13,8 +13,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Reads an export from a folder under {@code lexvay.academic.drop-root}. Nothing outside the root is reachable: paths are
- * relative and normalized ({@link ExportPaths}), and no symbolic link is followed on the way from the root to a file, so
- * a link an institution (or anyone with write access to the folder) leaves behind cannot lead out of it.
+ * relative and normalized ({@link ExportPaths}), no symbolic link is followed on the way from the root to a file, and a file
+ * with a second name (a hard link) is not read, so a link an institution (or anyone with write access to the folder) leaves
+ * behind cannot lead out of it. The server runs on Linux or macOS, where the link count is known.
  */
 @Component
 class DropFolderConnector implements ExportConnector {
@@ -70,8 +71,24 @@ class DropFolderConnector implements ExportConnector {
                 throw new ExportRejected("The path " + ExportPaths.printable(String.join("/", segments))
                         + (last && !lastIsDirectory ? " is not a regular file" : " is not a directory"));
             }
+            if (last && !lastIsDirectory && linkCount(path) > 1) {
+                throw new ExportRejected("The file " + ExportPaths.printable(String.join("/", segments))
+                        + " has more than one name on the server (a hard link), which is not read");
+            }
         }
         return path;
+    }
+
+    /**
+     * How many names the file has. A hard link to a file outside the root looks like a regular file inside it and is not
+     * a symbolic link, so only its link count shows it; an export file has one name (SEC-4).
+     */
+    private static int linkCount(Path file) {
+        try {
+            return (Integer) Files.getAttribute(file, "unix:nlink", LinkOption.NOFOLLOW_LINKS);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static final class Session implements ExportSession {

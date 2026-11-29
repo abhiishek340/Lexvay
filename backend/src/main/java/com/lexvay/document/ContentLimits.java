@@ -2,10 +2,20 @@ package com.lexvay.document;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.zip.ZipInputStream;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.io.IOUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDResources;
+import org.apache.pdfbox.pdmodel.graphics.PDXObject;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
 /**
  * Limits on what an uploaded file may expand to (D-095). The multipart size limit bounds the bytes that are
@@ -18,6 +28,11 @@ public final class ContentLimits {
     public static final long MAX_DOCX_UNCOMPRESSED_BYTES = 50L * 1024 * 1024;
     public static final int MAX_DOCX_EXPANSION_RATIO = 100;
     public static final int MAX_PDF_PAGES = 500;
+    /**
+     * The most pixels one image of a page to be recognised may declare (SEC-4). A scan at 600 dpi is about 34 million; a
+     * few hundred bytes of PDF can declare an image of billions, which the renderer allocates before it reads a pixel.
+     */
+    public static final long MAX_PDF_IMAGE_PIXELS = 100_000_000L;
 
     private ContentLimits() {
     }
@@ -79,5 +94,31 @@ public final class ContentLimits {
             return;
         }
         requirePdfPages(pages);
+    }
+
+    /**
+     * Rejects a page that declares an image of more than {@link #MAX_PDF_IMAGE_PIXELS} pixels, among its own images or those
+     * of the forms it draws. Only the declared size is read, so the check costs nothing like the rendering it guards.
+     */
+    public static void requirePdfImagePixels(PDPage page, int pageNumber) throws IOException {
+        requireImagePixels(page.getResources(), pageNumber, Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    private static void requireImagePixels(PDResources resources, int pageNumber, Set<COSBase> visitedForms) throws IOException {
+        if (resources == null) {
+            return;
+        }
+        for (COSName name : resources.getXObjectNames()) {
+            PDXObject object = resources.getXObject(name);
+            if (object instanceof PDImageXObject image) {
+                long pixels = (long) image.getWidth() * image.getHeight();
+                if (pixels > MAX_PDF_IMAGE_PIXELS) {
+                    throw new ContentLimitException("Page " + pageNumber + " of the PDF holds an image of " + image.getWidth() + " by "
+                            + image.getHeight() + " pixels; the limit is " + MAX_PDF_IMAGE_PIXELS / 1_000_000 + " million pixels");
+                }
+            } else if (object instanceof PDFormXObject form && visitedForms.add(form.getCOSObject())) {
+                requireImagePixels(form.getResources(), pageNumber, visitedForms);
+            }
+        }
     }
 }
