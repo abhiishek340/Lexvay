@@ -2845,10 +2845,6 @@ P1 and P2 follow, as listed in the panel file.
   one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
   title and credits, or a range or slash form kept as stated) that a person may accept as a course with credits, never
   as a requirement. Also read slash codes ("EDPS 6360/61") and slash credits ("2/1") as stated. Schedule as PROG-7.
-- UX-3 (D-695): the Catalog step reads a reading's counts from its `ACADEMIC_FACTS_PROPOSED` audit entry because
-  `GET /jobs/{id}` returns no result. Give the job view a typed, per-job-type `result` (the proposal handler's counts
-  first) and switch the screen to it; the audit entry stays the record. Also end the 409 conflict sentence from
-  `ProposalApplier` with a full stop. Schedule as JOB-1.
 - AC-2b with AC-1b (found when both merged): withdrawing a pathway group reopens a signed determination (a pathway
   change), but withdrawing a course or a document it cites does not. A withdrawn record that a signed determination's
   evidence cites should reopen it like a course version change, with a change event of kind `WITHDRAWAL` naming the
