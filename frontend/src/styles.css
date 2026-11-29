@@ -6,6 +6,8 @@
 /* The Ledger tokens and the theme's color-scheme (D-733), then their PrimeNG-era names until LIB-12 (D-734). */
 @import './app/theme/tokens.css';
 @import './app/theme/primeng-aliases.css';
+/* The frames and motion of Lexvay's overlays on CDK Overlay (D-740). */
+@import './app/ui/overlay/overlays.css';
 
 /* IBM Plex Mono for hashes and document offsets (latin and latin-ext, D-084). */
 @import '@fontsource/ibm-plex-mono/latin-400.css';
@@ -250,7 +252,6 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   .p-inputtext:not(textarea), .p-select, .p-multiselect, .p-autocomplete-input-multiple, .p-inputnumber-input { min-height: 32px; box-sizing: border-box; line-height: 20px; }
   .p-select-label, .p-multiselect-label { line-height: 20px; }
   textarea.p-inputtext { line-height: 20px; }
-  .p-dialog-title { font-family: var(--lx-font-sans); }
   .p-message-text { line-height: 20px; }
   /* Tables: the header in meta type, numbers in tabular figures, the selected row's 2 px accent rule on its left. */
   .p-datatable-thead > tr > th { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; }
@@ -258,14 +259,12 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   .p-datatable-tbody > tr { transition: background-color var(--lx-t-fast) var(--lx-ease); }
   .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child { box-shadow: inset 2px 0 0 var(--lx-accent); }
   /* Overlays fade and rise 4 px over 150 ms (DESIGN.md "Motion"). */
-  .p-popover, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-dialog, .p-toast-message {
+  .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-toast-message {
     animation: lx-overlay-in 150ms var(--lx-ease) both;
   }
-  .p-tooltip { font-family: var(--lx-font-sans); line-height: 16px; }
   /* Tabs are an underlined text row: 24 px between labels, which carry no padding of their own (tabs-tokens.ts). */
   .p-tablist-content { gap: 24px; }
 }
-@keyframes lx-overlay-in { from { opacity: 0; transform: translateY(4px); } }
 
 @media (max-width: 640px) {
   :root { --lx-gutter: 20px; }
