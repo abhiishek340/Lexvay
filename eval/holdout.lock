@@ -7,3 +7,6 @@
 #
 # This repository holds no held-out key: the only key is the fictional demo, and a split made from data the system was built on
 # would be no holdout. Real keys come from the domain expert (DOM-1).
+#
+# keys/safeguards.yml (EV-3) is a dev key and is not listed here, for the same reason: the labeller is the engineer who wrote the
+# seed and the scenarios, and a key is frozen only when the person who built the system did not write it (D-703).

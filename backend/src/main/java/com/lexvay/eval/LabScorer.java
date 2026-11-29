@@ -16,7 +16,7 @@ import java.util.function.Function;
  *
  * <p>Definitions, each a count out of a total:
  * <ul>
- * <li>Severe false assurance: out of every requirement in the key, those answered EVIDENCE_FOUND where the key says
+ * <li>Severe false assurance: out of every requirement in the key (every label of every scenario), those answered EVIDENCE_FOUND where the key says
  * EVIDENCE_MISSING or NOT_APPLICABLE, or whose cited quote is from a course that is not on every valid graduation path, or
  * that the pathway does not say is, while the requirement is CRITICAL. The denominator is every requirement, so it does not depend on what the system chose to answer.</li>
  * <li>Finding accuracy: out of the requirements the key does not call NOT_APPLICABLE (the system has no such finding), the answer equals the key.</li>
@@ -42,8 +42,15 @@ public final class LabScorer {
         public static final Answer NONE = new Answer(null, null);
     }
 
-    /** One requirement of one key with what was answered for it. */
-    public record Row(String keyId, AnswerKey.Requirement requirement, Answer answer) {
+    /**
+     * One requirement of one key with what was answered for it. {@code scenario} is the id of the situation the lab built for the
+     * label (EV-3), or null for a label of the seeded program as loaded.
+     */
+    public record Row(String keyId, String scenario, AnswerKey.Requirement requirement, Answer answer) {
+
+        public Row(String keyId, AnswerKey.Requirement requirement, Answer answer) {
+            this(keyId, null, requirement, answer);
+        }
 
         public boolean severeFalseAssurance() {
             if (answer.finding() != Finding.EVIDENCE_FOUND) {
@@ -81,6 +88,9 @@ public final class LabScorer {
         dimensions.put("severity", r -> r.requirement().severity().name());
         if (rows.stream().map(Row::keyId).distinct().count() > 1) {
             dimensions.put("key", Row::keyId);
+        }
+        if (rows.stream().anyMatch(r -> r.scenario() != null)) {
+            dimensions.put("scenario", r -> r.scenario() == null ? "as seeded" : r.scenario());
         }
         Map<String, Map<String, Map<LabMetric, Ratio>>> breakdowns = new LinkedHashMap<>();
         dimensions.forEach((name, valueOf) -> {
