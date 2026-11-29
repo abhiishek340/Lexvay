@@ -27,8 +27,7 @@
                   <button type="button" class="lx-row-action" [disabled]="busy !== null" [attr.aria-label]="r.action + ', ' + r.name" (click)="rerun(r)">{{ r.action }}</button>
                 } @else if (r.open) {
                   @let why = r.blocker ?? 'A reviewer re-runs this change.';
-                  <span class="lx-meta lx-state lx-term" tabindex="0" tooltipEvent="both" [pTooltip]="why" tooltipPosition="left"
-                        [attr.aria-description]="why">{{ r.blocker ? 'Blocked' : 'Open' }}</span>
+                  <span class="lx-meta lx-state lx-term" tabindex="0" [lxTooltip]="why" lxTooltipPosition="left">{{ r.blocker ? 'Blocked' : 'Open' }}</span>
                 } @else {
                   <span class="lx-meta lx-state">Handled</span>
                 }

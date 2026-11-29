@@ -15,6 +15,7 @@ import { SETUP_ICONS } from '../screens/setup/setup';
 import { WORK_QUEUE_ICONS } from '../shell/work-queue-menu';
 import { PALETTE_ICONS } from '../ui/command-palette/command-palette';
 import { DECISION_BAR_ICONS } from '../ui/decision-bar/decision-bar';
+import { CLOSE_ICONS } from '../ui/overlay/dialog';
 import * as regular from '@ng-icons/phosphor-icons/regular';
 import { SHELL_ICONS } from './icons';
 
@@ -54,6 +55,7 @@ const UNITS: Unit[] = [
   { name: 'work queue (shell, deferred)', entries: ['shell/work-queue-menu.ts'], registered: WORK_QUEUE_ICONS, shared: true },
   { name: 'command palette (shell, deferred)', entries: ['ui/command-palette/command-palette.ts'], registered: PALETTE_ICONS, shared: true },
   { name: 'decision bar (shared)', entries: ['ui/decision-bar/decision-bar.ts'], registered: DECISION_BAR_ICONS, shared: true },
+  { name: 'dialog and sheet (shared)', entries: ['ui/overlay/dialog.ts', 'ui/overlay/sheet.ts'], registered: CLOSE_ICONS, shared: true },
   { name: 'report check (report, deferred)', entries: ['screens/report/report-check-dialog.ts'], registered: REPORT_CHECK_ICONS, shared: true },
 ];
 

@@ -6,6 +6,8 @@
 /* The Ledger tokens and the theme's color-scheme (D-733), then their PrimeNG-era names until LIB-12 (D-734). */
 @import './app/theme/tokens.css';
 @import './app/theme/primeng-aliases.css';
+/* The frames and motion of Lexvay's overlays on CDK Overlay (D-740). */
+@import './app/ui/overlay/overlays.css';
 
 /* The static primitives: buttons, text fields, radio buttons and skeleton bars (D-736 to D-738). */
 @import './app/ui/button.css' layer(primitives);
@@ -250,12 +252,11 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
 /* PrimeNG refinements that belong to the whole product, not one screen. */
 @layer lexvay {
   /* Controls are 32 px (DESIGN.md "Buttons", "Inputs"), like the primitives: the buttons PrimeNG draws inside its own
-     components (a dialog's close, a confirmation's answers, a file upload's choose) and its own fields. */
+     components (a file upload's choose) and its own fields. */
   .p-button { font-family: var(--lx-font-sans); min-height: 32px; line-height: 20px; white-space: nowrap; transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease), border-color var(--lx-t-fast) var(--lx-ease); }
   .p-button-label { font-weight: 500; }
   .p-inputtext:not(textarea), .p-select, .p-multiselect, .p-autocomplete-input-multiple, .p-inputnumber-input { min-height: 32px; box-sizing: border-box; line-height: 20px; }
   .p-select-label, .p-multiselect-label { line-height: 20px; }
-  .p-dialog-title { font-family: var(--lx-font-sans); }
   /* The message FileUpload draws for a refused file. */
   .p-message-text { line-height: 20px; }
   /* Tables: the header in meta type, numbers in tabular figures, the selected row's 2 px accent rule on its left. */
@@ -264,14 +265,12 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   .p-datatable-tbody > tr { transition: background-color var(--lx-t-fast) var(--lx-ease); }
   .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child { box-shadow: inset 2px 0 0 var(--lx-accent); }
   /* Overlays fade and rise 4 px over 150 ms (DESIGN.md "Motion"). */
-  .p-popover, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-dialog, .p-toast-message {
+  .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-toast-message {
     animation: lx-overlay-in 150ms var(--lx-ease) both;
   }
-  .p-tooltip { font-family: var(--lx-font-sans); line-height: 16px; }
   /* Tabs are an underlined text row: 24 px between labels, which carry no padding of their own (tabs-tokens.ts). */
   .p-tablist-content { gap: 24px; }
 }
-@keyframes lx-overlay-in { from { opacity: 0; transform: translateY(4px); } }
 
 @media (max-width: 640px) {
   :root { --lx-gutter: 20px; }

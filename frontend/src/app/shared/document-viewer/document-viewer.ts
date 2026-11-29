@@ -4,14 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorArrowSquareOut, phosphorCaretLeft, phosphorCaretRight, phosphorWarning } from '@ng-icons/phosphor-icons/regular';
 import auraInputnumber from '@primeuix/themes/aura/inputnumber';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputNumber } from 'primeng/inputnumber';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { ApiService } from '../../core/api.service';
 import { DocumentPageCache } from '../../core/document-page-cache';
 import { problemDetail } from '../../core/problem';
 import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { CharRange, PassageSelection, isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
 import { Message } from '../../ui/message';
 
@@ -33,7 +32,7 @@ const TOOLBAR_WIDTH = 168;
  */
 @Component({
   selector: 'lx-document-viewer',
-  imports: [FormsModule, NgIcon, Dialog, InputNumber, Message, Tooltip],
+  imports: [FormsModule, NgIcon, LxDialog, LxDialogFooter, InputNumber, Message, LxTooltip],
   viewProviders: [provideIcons(DOCUMENT_VIEWER_ICONS)],
   templateUrl: './document-viewer.html',
   styleUrl: './document-viewer.css',
@@ -118,7 +117,7 @@ export class DocumentViewer {
   private focused = false;
 
   constructor() {
-    registerComponentTokens({ dialog: lexvayDialog, inputnumber: auraInputnumber });
+    registerComponentTokens({ inputnumber: auraInputnumber });
     // After the cited page renders (and whenever the cited span changes), bring the mark into view.
     afterRenderEffect(() => {
       this.parts();

@@ -77,8 +77,7 @@
                   <button type="button" class="lx-row-action" (click)="answer(row, $event.target)" [attr.aria-label]="'Provide evidence for ' + row.requirementRef">Provide evidence</button>
                 } @else if (reason) {
                   <span class="lx-blocked" data-testid="blocked-reason">
-                    <span class="lx-term" tabindex="0" tooltipEvent="both" [pTooltip]="blockedText[reason].why" tooltipPosition="left"
-                          [attr.aria-description]="blockedText[reason].why">{{ blockedText[reason].short }}</span>
+                    <span class="lx-term" tabindex="0" [lxTooltip]="blockedText[reason].why" lxTooltipPosition="left">{{ blockedText[reason].short }}</span>
                   </span>
                 } @else {
                   <span class="lx-muted">With the reviewer</span>

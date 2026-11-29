@@ -1,5 +1,4 @@
-<p-dialog header="Check a file" [visible]="open()" (visibleChange)="open.set($event)" (onShow)="entered.set(true)" [modal]="true" [draggable]="false" [resizable]="false"
-          [style]="{ width: '32rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Close file check">
+<lx-dialog header="Check a file" [visible]="open()" (visibleChange)="open.set($event)" (shown)="entered.set(true)" width="32rem" closeLabel="Close file check">
   @let p = phase();
   <div class="lx-check" aria-live="polite">
     @if (p.step === 'done') {
@@ -51,10 +50,10 @@
       }
     }
   </div>
-  <ng-template #footer>
+  <ng-template lxDialogFooter>
     @if (p.step === 'done') {
       <button class="lx-btn lx-btn-outlined" type="button" (click)="reset()">Check another</button>
     }
     <button class="lx-btn lx-btn-outlined" type="button" (click)="open.set(false)">Close</button>
   </ng-template>
-</p-dialog>
+</lx-dialog>

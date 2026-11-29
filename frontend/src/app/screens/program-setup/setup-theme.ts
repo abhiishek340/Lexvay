@@ -2,8 +2,6 @@ import auraInputnumber from '@primeuix/themes/aura/inputnumber';
 import auraInputtext from '@primeuix/themes/aura/inputtext';
 import auraSelect from '@primeuix/themes/aura/select';
 import { lexvayDatatable } from '../../theme/datatable-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
-import { lexvayDrawer } from '../../theme/drawer-tokens';
 import { lexvayFileupload } from '../../theme/fileupload-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { MULTISELECT_TOKENS } from '../../theme/multiselect-tokens';
@@ -12,11 +10,11 @@ import { lexvayToggleswitch } from '../../theme/toggleswitch-tokens';
 
 /**
  * Component token sets the setup workspace renders and the shell does not (registered with registerComponentTokens).
- * Stepper, FileUpload, MultiSelect (with its checkboxes and chips), ToggleSwitch and Drawer carry Lexvay's own sets.
+ * Stepper, FileUpload, MultiSelect (with its checkboxes and chips) and ToggleSwitch carry Lexvay's own sets.
  */
 export const SETUP_TOKENS = {
   ...MULTISELECT_TOKENS,
-  datatable: lexvayDatatable, dialog: lexvayDialog, drawer: lexvayDrawer, fileupload: lexvayFileupload, inputnumber: auraInputnumber, inputtext: auraInputtext,
+  datatable: lexvayDatatable, fileupload: lexvayFileupload, inputnumber: auraInputnumber, inputtext: auraInputtext,
   message: lexvayMessage, select: auraSelect, stepper: lexvayStepper,
   toggleswitch: lexvayToggleswitch,
 };

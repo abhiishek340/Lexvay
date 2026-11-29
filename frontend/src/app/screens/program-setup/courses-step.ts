@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Course } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -21,7 +21,7 @@ interface VersionForm { catalogYear: string; required: boolean }
  */
 @Component({
   selector: 'lx-setup-courses',
-  imports: [FormsModule, Dialog, Message, ToggleSwitch, Withdrawn],
+  imports: [FormsModule, LxDialog, LxDialogFooter, Message, ToggleSwitch, Withdrawn],
   templateUrl: './courses-step.html',
   styleUrl: './steps.css',
 })
