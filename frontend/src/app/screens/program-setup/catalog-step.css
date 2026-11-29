@@ -1,0 +1,62 @@
+/*
+ * Catalog: three parts 40 px apart. The catalog documents as hairline rows (the file over its meta, what this visit's
+ * reading said, Read catalog). The proposals under a meta heading per kind: each row the fact, where it was read and its
+ * quote on the left, where it stands and its two actions in a 272 px column on the right, a refusal across the row
+ * beneath. Then what the documents do not show yet, as hairline rows: what is missing, why, and the requirements it is
+ * needed for. No boxes; the quote's rule is the only line that is not a hairline.
+ */
+.lx-catalog-part + .lx-catalog-part { margin-top: 40px; }
+.lx-catalog-heading { margin-bottom: 12px; }
+.lx-catalog-empty { padding: 10px 0 9px; border-top: 1px solid var(--p-lx-line-strong); }
+/* An empty part with its one action: the sentence, then the button, on the same rule as a list. */
+.lx-catalog-empty-action { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--p-lx-ink-2); }
+.lx-catalog-docs, .lx-manifest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--p-lx-line-strong); }
+.lx-catalog-doc {
+  display: grid; grid-template-columns: minmax(12rem, 2fr) minmax(0, 3fr) auto; align-items: center; gap: 8px 24px;
+  min-height: 56px; box-sizing: border-box; padding: 8px 0; border-bottom: 1px solid var(--p-lx-line);
+}
+.lx-catalog-doc-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.lx-catalog-doc-result { font-size: 13px; line-height: 20px; color: var(--p-lx-ink-2); }
+.lx-catalog-doc-result[data-state='DONE'] { color: var(--p-lx-ink); }
+.lx-catalog-doc-result[data-state='FAILED'] { color: var(--p-lx-missing); }
+
+.lx-proposal-group + .lx-proposal-group { margin-top: 24px; }
+.lx-proposal-group-heading {
+  display: flex; align-items: flex-end; height: 32px; box-sizing: border-box; padding-bottom: 8px; border-bottom: 1px solid var(--p-lx-line-strong);
+  font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.01em; color: var(--p-lx-ink-2);
+}
+.lx-proposals { list-style: none; margin: 0; padding: 0; }
+.lx-proposal { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 12px 32px; padding: 16px 0; border-bottom: 1px solid var(--p-lx-line); }
+.lx-proposal-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lx-proposal-fact { font-weight: 500; overflow-wrap: anywhere; }
+.lx-proposal-members { list-style: none; margin: 0; padding: 0; color: var(--p-lx-ink-2); overflow-wrap: anywhere; }
+.lx-proposal-body .lx-quote { max-width: 72ch; }
+.lx-proposal-side { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.lx-proposal-standing { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* A mark and its words; the words wrap, and the 10 px mark stays centred on their first 20 px line. */
+.lx-proposal-state { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.lx-proposal-state:focus { outline: none; }
+.lx-proposal-mark { margin-top: 5px; color: var(--p-lx-ink-2); }
+.lx-proposal-state[data-tone='found'] .lx-proposal-mark { color: var(--p-lx-found); }
+.lx-proposal-state[data-tone='quiet'] .lx-proposal-mark { color: var(--p-lx-ink-3); }
+.lx-proposal-state[data-tone='quiet'] span { color: var(--p-lx-ink-2); }
+.lx-proposal-error { grid-column: 1 / -1; max-width: 72ch; font-size: 13px; line-height: 20px; color: var(--p-lx-missing); }
+
+.lx-manifest-meta { margin: -4px 0 12px; }
+.lx-manifest-entry { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 4px 24px; padding: 10px 0 9px; border-bottom: 1px solid var(--p-lx-line); }
+.lx-manifest-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 72ch; }
+.lx-manifest-needed { font-size: 13px; line-height: 20px; }
+.lx-manifest-needed > .lx-muted { margin-right: 4px; }
+/* Many links in one line: underlined under the pointer only, so the line reads as text. */
+.lx-manifest-needed a { text-decoration: none; }
+.lx-manifest-needed a:hover { text-decoration: underline; }
+.lx-ref { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .lx-catalog-doc { grid-template-columns: minmax(0, 1fr) auto; }
+  .lx-catalog-doc-result { grid-column: 1 / -1; grid-row: 2; }
+  .lx-catalog-doc-result:empty { display: none; }
+  .lx-proposal { grid-template-columns: minmax(0, 1fr); }
+  .lx-manifest-entry { grid-template-columns: minmax(0, 1fr); }
+}
+
