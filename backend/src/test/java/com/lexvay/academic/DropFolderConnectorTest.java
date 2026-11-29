@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.util.unit.DataSize;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -28,7 +29,7 @@ class DropFolderConnectorTest {
         root = Files.createDirectory(temp.resolve("drop")).toRealPath();
         outside = Files.createDirectory(temp.resolve("outside"));
         Files.writeString(outside.resolve("secret.txt"), "Fictional secret outside the drop root");
-        connector = new DropFolderConnector(new AcademicProperties(root.toString(), Duration.ofSeconds(5)));
+        connector = new DropFolderConnector(new AcademicProperties(root.toString(), Duration.ofSeconds(5), DataSize.ofMegabytes(1)));
     }
 
     private static AcademicSource source(String dropPath) {
@@ -65,6 +66,18 @@ class DropFolderConnectorTest {
         }
     }
 
+    /** SEC-4: marks that reorder the text around them, and the second range of control characters, can make a name read as another. */
+    @ParameterizedTest
+    @ValueSource(strings = {"docs/a\u0085.txt", "docs/a\u009f.txt", "docs/a\u061c.txt", "docs/a\u200e.txt", "docs/a\u200f.txt",
+            "docs/a\u202a.txt", "docs/a\u202e.txt", "docs/a\u2066.txt", "docs/a\u2069.txt"})
+    void aNameThatHidesWhatItIsIsNotARelativePath(String path) throws IOException {
+        folder("northfield");
+
+        try (ExportSession session = connector.open(source("northfield"))) {
+            assertThatThrownBy(() -> session.read(path, 1000)).isInstanceOf(ExportRejected.class).hasMessageContaining("not a relative path");
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"../outside", "..", "/tmp", "a/../../outside", "a\\b"})
     void aSourceCannotPointOutsideTheDropRoot(String dropPath) {
@@ -91,6 +104,28 @@ class DropFolderConnectorTest {
         }
     }
 
+    /** SEC-4: a hard link is no symbolic link and no check of the path shows it; only the number of names the file has does. */
+    @Test
+    void aHardLinkToAFileOutsideTheRootIsNotRead() throws IOException {
+        Path folder = folder("northfield");
+        Files.createLink(folder.resolve("hard.txt"), outside.resolve("secret.txt"));
+
+        try (ExportSession session = connector.open(source("northfield"))) {
+            assertThatThrownBy(() -> session.read("hard.txt", 1000)).isInstanceOf(ExportRejected.class).hasMessageContaining("hard link");
+        }
+    }
+
+    @Test
+    void aFileThatWasLinkedTwiceInsideTheRootIsNotReadEither() throws IOException {
+        Path folder = folder("northfield");
+        Files.writeString(folder.resolve("a.txt"), "Fictional text");
+        Files.createLink(folder.resolve("b.txt"), folder.resolve("a.txt"));
+
+        try (ExportSession session = connector.open(source("northfield"))) {
+            assertThatThrownBy(() -> session.read("a.txt", 1000)).isInstanceOf(ExportRejected.class).hasMessageContaining("hard link");
+        }
+    }
+
     @Test
     void aSourceFolderThatIsALinkIsNotFollowed() throws IOException {
         Files.createSymbolicLink(root.resolve("linked"), outside);
@@ -114,7 +149,7 @@ class DropFolderConnectorTest {
 
     @Test
     void withoutADropRootNothingIsRead() {
-        var unconfigured = new DropFolderConnector(new AcademicProperties("", Duration.ofSeconds(5)));
+        var unconfigured = new DropFolderConnector(new AcademicProperties("", Duration.ofSeconds(5), DataSize.ofMegabytes(1)));
 
         assertThatThrownBy(() -> unconfigured.open(source("northfield"))).isInstanceOf(ExportRejected.class).hasMessageContaining("drop root");
     }
