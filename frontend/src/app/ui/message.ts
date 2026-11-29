@@ -20,9 +20,11 @@ export type MessageSeverity = 'error' | 'warn';
     '[class.lx-message-small]': "size() === 'small'",
   },
   styles: `
+    /* It rises in once; filling only backwards, it keeps no transform afterwards, so the browser never moves the
+       words, or what follows them, onto a compositing layer of their own. */
     :host {
       display: block; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--lx-ink-2);
-      animation: lx-rise-in var(--lx-t) var(--lx-ease) both;
+      animation: lx-rise-in var(--lx-t) var(--lx-ease) backwards;
     }
     :host([data-severity='error']) { color: var(--lx-missing); }
     :host(.lx-message-small) { font-size: 12px; }
