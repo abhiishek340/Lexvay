@@ -39,8 +39,9 @@ around it.
 - Forbidden words stay forbidden: "compliant", "meets requirements" (`ForbiddenWordsTest`).
 
 ## Stack
-- PrimeNG 22 (styled mode) for behaviour and accessibility, restyled completely by `LexvayPreset` v3. No screen may
-  look like stock PrimeNG; no screen may look like v2.
+- Angular CDK and Angular Aria for behaviour and accessibility, native HTML where the platform is accessible, and
+  Lexvay's own `lx-*` primitives styled only by the token table (D-732). PrimeNG 22 remains only until LIB-12 removes it;
+  new code must not import it. No screen may look like a stock component library; no screen may look like v2.
 - Fonts, self-hosted: **Inter** variable for the interface (features `cv11`, `ss01`, `tnum` for every number),
   **Source Serif 4** variable for rule text, quoted evidence and the report body only, **IBM Plex Mono** for hashes
   and document offsets only. Requirement refs (AZ-1) are Inter `tnum` 500, not mono.
