@@ -106,9 +106,10 @@ test('the result heading keeps focus when the answer arrives before the dialog h
   await signIn(page, DANA);
   const pdf = await downloadCaliforniaReport(page);
 
-  // PrimeNG focuses the dialog's first control when its opening animation ends. A slow animation makes the answer
-  // come first, which under load happens by chance.
-  await page.addStyleTag({ content: '.p-dialog { animation-duration: 1500ms !important; }' });
+  // The dialog focuses its first control as it opens and reports itself shown when its opening motion ends. Slowing that
+  // motion makes the answer come first, which under load happens by chance (FIX-9). The motion runs on the overlay pane
+  // that holds the dialog.
+  await page.addStyleTag({ content: ':has(> [role="dialog"]) { animation-duration: 1500ms !important; }' });
   await openCheck(page);
   await check(page, pdf);
   await expect(dialog(page).getByTestId('check-result').getByRole('heading', { level: 3 })).toBeFocused();

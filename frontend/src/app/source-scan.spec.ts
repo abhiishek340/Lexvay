@@ -21,6 +21,11 @@ function files(dir: string): string[] {
 }
 
 const SOURCES = files(SRC).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }));
+/** The files outside the specs, `theme/` included, whose text matches a pattern (a replaced PrimeNG piece). */
+function using(replaced: RegExp): string[] {
+  const all = [...SOURCES, ...files(THEME).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }))];
+  return all.filter(({ path, text }) => !path.endsWith('.spec.ts') && replaced.test(text)).map(({ path }) => path);
+}
 /** The stylesheets of `theme/` (outside the scan, since they hold the colours): the tokens and their PrimeNG-era names. */
 const TOKENS = readFileSync(join(THEME, 'tokens.css'), 'utf8');
 const ALIASES = readFileSync(join(THEME, 'primeng-aliases.css'), 'utf8');
@@ -113,9 +118,11 @@ describe('source scan', () => {
   });
 
   it('imports none of the PrimeNG pieces the static primitives replaced (LIB-1)', () => {
-    const replaced = /from 'primeng\/(?:button|message|skeleton|inputtext|textarea|iconfield|inputicon|radiobutton)'|<p-(?:button|message|skeleton|iconfield|inputicon|radiobutton)\b|\b(?:pButton|pButtonLabel|pInputText|pTextarea)\b/;
-    const all = [...SOURCES, ...files(THEME).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }))];
-    expect(all.filter(({ path, text }) => !path.endsWith('.spec.ts') && replaced.test(text)).map(({ path }) => path)).toEqual([]);
+    expect(using(/from 'primeng\/(?:button|message|skeleton|inputtext|textarea|iconfield|inputicon|radiobutton)'|<p-(?:button|message|skeleton|iconfield|inputicon|radiobutton)\b|\b(?:pButton|pButtonLabel|pInputText|pTextarea)\b/)).toEqual([]);
+  });
+
+  it('imports none of the PrimeNG overlays the CDK overlays replaced (LIB-2)', () => {
+    expect(using(/from 'primeng\/(?:dialog|confirmdialog|drawer|tooltip|popover)'|<p-(?:dialog|confirmdialog|drawer|popover)\b|\bpTooltip\b/)).toEqual([]);
   });
 
   it('catches what it is meant to catch', () => {

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../../ui/overlay/dialog';
 import { Select } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 import { RuleSourcesApi } from '../../../core/rule-sources-api';
@@ -20,10 +20,9 @@ const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 
  */
 @Component({
   selector: 'lx-add-source',
-  imports: [FormsModule, Dialog, Message, Select],
+  imports: [FormsModule, LxDialog, LxDialogFooter, Message, Select],
   template: `
-    <p-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-              [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel adding a source">
+    <lx-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel adding a source">
       @let f = form();
       @let p = problems();
       <form id="add-source-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -63,11 +62,11 @@ const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 
                     appendTo="body" [fluid]="true" />
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
         <button class="lx-btn" type="submit" form="add-source-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add source</button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../../ui/form-dialog.css',
 })

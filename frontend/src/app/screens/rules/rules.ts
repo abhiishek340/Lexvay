@@ -2,8 +2,7 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, input, lin
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { phosphorArrowDown, phosphorArrowUp, phosphorTrash } from '@ng-icons/phosphor-icons/regular';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialog } from 'primeng/confirmdialog';
+import { MessageService } from 'primeng/api';
 import { Listbox } from 'primeng/listbox';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -20,6 +19,8 @@ import { RULE_STATUS } from './rule-status';
 import { RulesViews } from './rules-views';
 import { UnsavedChanges, leaveNeedsConfirmation } from './unsaved-changes';
 import { Help, HelpTerm } from '../../ui/help';
+import { LxConfirm } from '../../ui/overlay/confirm';
+import { LxDialogFooter } from '../../ui/overlay/dialog';
 import { StatusMark } from '../../ui/status-mark';
 import { Message } from '../../ui/message';
 
@@ -43,8 +44,8 @@ interface VersionGroup { label: string; code: string; name: string; items: Versi
 
 @Component({
   selector: 'lx-rules',
-  imports: [FormsModule, ConfirmDialog, Listbox, Message, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
-  providers: [UnsavedChanges, ConfirmationService],
+  imports: [FormsModule, LxConfirm, LxDialogFooter, Listbox, Message, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
+  providers: [UnsavedChanges],
   templateUrl: './rules.html',
   styleUrl: './rules.css',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -54,7 +55,6 @@ export class Rules {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(MessageService);
-  private readonly confirmation = inject(ConfirmationService);
   private readonly unsaved = inject(UnsavedChanges);
   readonly session = inject(SessionService);
   readonly context = inject(ProgramContext);
@@ -72,6 +72,8 @@ export class Rules {
   readonly newOpen = signal(false);
   private readonly pageVisible = signal(typeof document === 'undefined' || document.visibilityState === 'visible');
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
+  /** "Discard unsaved changes to this list?": the guard's question; "Keep editing" comes first and takes focus. */
+  private readonly discard = viewChild.required<LxConfirm>('discard');
 
   readonly groups = computed<VersionGroup[]>(() => this.context.ruleVersionGroups().map((g) => ({
     code: g.code,
@@ -134,18 +136,7 @@ export class Rules {
   /** The route's CanDeactivate guard: unsaved list edits are discarded only when the person says so. */
   confirmLeave(nextUrl: string): boolean | Promise<boolean> {
     if (!leaveNeedsConfirmation(this.unsaved.dirty(), this.router.url, nextUrl)) { return true; }
-    return new Promise((resolve) => this.confirmation.confirm({
-      header: 'Discard unsaved changes to this list?',
-      message: 'The requirement list has edits that are not saved. Discarding them restores the list as it was last saved.',
-      acceptLabel: 'Discard changes',
-      rejectLabel: 'Keep editing',
-      acceptButtonProps: { severity: 'danger', outlined: true },
-      rejectButtonProps: { severity: 'primary' },
-      defaultFocus: 'reject',
-      closeOnEscape: true,
-      accept: () => resolve(true),
-      reject: () => resolve(false),
-    }));
+    return this.discard().ask();
   }
 
   /** A reload or closing the tab with unsaved edits gets the browser's own question. */

@@ -7,7 +7,7 @@ import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { isHeld, privacyLine } from '../../core/privacy';
 import { problemDetail } from '../../core/problem';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
-import { Sheet } from '../../shared/sheet/sheet';
+import { Sheet } from '../../ui/overlay/sheet';
 import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';

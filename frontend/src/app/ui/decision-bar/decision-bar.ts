@@ -2,7 +2,7 @@ import { Component, ElementRef, Injector, afterNextRender, inject, input, model,
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorNotePencil } from '@ng-icons/phosphor-icons/regular';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../overlay/tooltip';
 import { DecisionKind } from '../../core/models';
 import { Message } from '../message';
 
@@ -17,7 +17,7 @@ export const DECISION_BAR_ICONS = { phosphorNotePencil };
  */
 @Component({
   selector: 'lx-decision-bar',
-  imports: [FormsModule, NgIcon, Message, Tooltip],
+  imports: [FormsModule, NgIcon, Message, LxTooltip],
   viewProviders: [provideIcons(DECISION_BAR_ICONS)],
   templateUrl: './decision-bar.html',
   styleUrl: './decision-bar.css',

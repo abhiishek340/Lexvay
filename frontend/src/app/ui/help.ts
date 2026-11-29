@@ -1,5 +1,5 @@
-import { Component, ElementRef, input, signal, viewChild } from '@angular/core';
-import { Popover } from 'primeng/popover';
+import { Component, ElementRef, computed, input, viewChild } from '@angular/core';
+import { LxPopover } from './overlay/popover';
 
 /** One definition in a screen's Help: the term in 600, what it means in one or two plain sentences. */
 export interface HelpTerm { readonly term: string; readonly definition: string }
@@ -16,10 +16,10 @@ export interface HelpKey { readonly keys: string; readonly description: string }
  */
 @Component({
   selector: 'lx-help',
-  imports: [Popover],
+  imports: [LxPopover],
   template: `
-    <button #button type="button" class="lx-help-button" aria-label="Help" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="panel.toggle($event)">?</button>
-    <p-popover #panel ariaLabel="Help" (onShow)="open.set(true)" (onHide)="open.set(false)">
+    <button #button type="button" class="lx-help-button" aria-label="Help" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="panel.toggle(button)">?</button>
+    <lx-popover #panel label="Help">
       <div class="lx-help-body">
         <dl class="lx-help-list">
           @for (t of terms(); track t.term) {
@@ -35,7 +35,7 @@ export interface HelpKey { readonly keys: string; readonly description: string }
           </dl>
         }
       </div>
-    </p-popover>
+    </lx-popover>
   `,
   styles: `
     :host { display: inline-flex; flex: none; }
@@ -61,15 +61,14 @@ export interface HelpKey { readonly keys: string; readonly description: string }
 export class Help {
   readonly terms = input.required<readonly HelpTerm[]>();
   readonly keys = input<readonly HelpKey[]>([]);
-  readonly open = signal(false);
-
-  private readonly panel = viewChild.required<Popover>('panel');
+  private readonly panel = viewChild.required<LxPopover>('panel');
+  readonly open = computed(() => this.panel().isOpen());
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
 
   /** Opens the list from the keyboard, under the button. */
   show(): void {
     if (!this.open()) {
-      this.panel().show(null, this.button().nativeElement);
+      this.panel().show(this.button().nativeElement);
     }
   }
 }

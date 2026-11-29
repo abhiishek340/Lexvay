@@ -6,7 +6,7 @@
         @if (loaded(); as p) { <span>{{ p.filename }}</span> } @else { <span class="lx-skeleton" aria-hidden="true" style="width: 12rem; height: 1rem"></span> }
       </p>
       <a [href]="fileUrl()" target="_blank" rel="noopener" class="lx-btn lx-btn-text lx-document-icon"
-         pTooltip="Open original" tooltipPosition="bottom" [showDelay]="300">
+         lxTooltip="Open original" lxTooltipPosition="bottom" [lxTooltipShowDelay]="300">
         <ng-icon name="phosphorArrowSquareOut" size="16" aria-hidden="true" /><span class="lx-sr-only">Open original (opens in a new tab)</span>
       </a>
     </div>
@@ -16,14 +16,14 @@
     <div class="lx-document-bar">
       <div class="lx-document-pager">
         <button type="button" #previousButton class="lx-btn lx-btn-text lx-document-icon" [disabled]="!hasPrevious()"
-                (click)="go(-1)" pTooltip="Previous page" tooltipPosition="bottom" [showDelay]="300">
+                (click)="go(-1)" lxTooltip="Previous page" lxTooltipPosition="bottom" [lxTooltipShowDelay]="300">
           <ng-icon name="phosphorCaretLeft" size="16" aria-hidden="true" /><span class="lx-sr-only">Previous page</span>
         </button>
         <p class="lx-document-position" role="status" aria-live="polite" data-testid="page-position">
           Page <span class="lx-mono">{{ current() }}</span>@if (pageCount(); as count) { of <span class="lx-mono">{{ count }}</span>}
         </p>
         <button type="button" #nextButton class="lx-btn lx-btn-text lx-document-icon" [disabled]="!hasNext()"
-                (click)="go(1)" pTooltip="Next page" tooltipPosition="bottom" [showDelay]="300">
+                (click)="go(1)" lxTooltip="Next page" lxTooltipPosition="bottom" [lxTooltipShowDelay]="300">
           <ng-icon name="phosphorCaretRight" size="16" aria-hidden="true" /><span class="lx-sr-only">Next page</span>
         </button>
       </div>
@@ -64,8 +64,7 @@
 </figure>
 
 @if (selectable()) {
-  <p-dialog header="Select passage by character range" [visible]="rangeOpen()" (visibleChange)="rangeOpen.set($event)" [modal]="true" [draggable]="false"
-            [resizable]="false" [style]="{ width: '36rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel selection">
+  <lx-dialog header="Select passage by character range" [visible]="rangeOpen()" (visibleChange)="rangeOpen.set($event)" width="36rem" closeLabel="Cancel selection">
     @if (loaded(); as p) {
       <p class="lx-range-help" id="range-help">
         Offsets on page {{ p.pageNumber }}, counted in characters from 0 to {{ p.text.length }}. The end offset is not part of the passage.
@@ -91,9 +90,9 @@
         }
       </div>
     }
-    <ng-template #footer>
+    <ng-template lxDialogFooter>
       <button class="lx-btn lx-btn-outlined" type="button" (click)="rangeOpen.set(false)">Cancel</button>
       <button class="lx-btn" type="button" [disabled]="rangeQuote() === null" (click)="useRange()">Use this passage</button>
     </ng-template>
-  </p-dialog>
+  </lx-dialog>
 }

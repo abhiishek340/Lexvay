@@ -1,3 +1,4 @@
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { DOCUMENT } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
@@ -44,6 +45,9 @@ export const appConfig: ApplicationConfig = {
       ripple: false,
       ...(PRIMEUI_LICENSE ? { license: PRIMEUI_LICENSE } : {}),
     }),
+    // CDK overlays stack in the page's layers, not the browser's top layer, while PrimeNG still draws its select lists and
+    // date pickers on the body: in the top layer a dialog would cover the list its own select opens (D-740). LIB-12 drops it.
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
     provideIcons(SHELL_ICONS),
     MessageService,
     // The theme attribute must be on <html> before the first screen renders.

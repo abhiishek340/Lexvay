@@ -62,8 +62,13 @@
   }
 </div>
 
-<!-- ConfirmDialog does not pass closeAriaLabel to its dialog; the close button is named through pass-through. -->
-<p-confirmdialog [style]="{ width: '30rem', maxWidth: 'calc(100vw - 32px)' }" [pt]="{ pcCloseButton: { root: { 'aria-label': 'Close and keep editing' } } }" />
+<lx-confirm #discard header="Discard unsaved changes to this list?" closeLabel="Close and keep editing">
+  <p>The requirement list has edits that are not saved. Discarding them restores the list as it was last saved.</p>
+  <ng-template lxDialogFooter>
+    <button class="lx-btn" type="button" (click)="discard.answer(false)">Keep editing</button>
+    <button class="lx-btn lx-btn-outlined lx-btn-danger" type="button" (click)="discard.answer(true)">Discard changes</button>
+  </ng-template>
+</lx-confirm>
 
 @if (session.canEnterRules()) {
   <lx-new-rule-version [(visible)]="newOpen" (created)="onCreated($event)" (closed)="onNewClosed()" />

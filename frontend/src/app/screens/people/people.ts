@@ -2,8 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
-import { ConfirmDialog } from 'primeng/confirmdialog';
+import { MenuItem, MessageService } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
@@ -16,6 +15,8 @@ import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { Help, HelpTerm } from '../../ui/help';
 import { Label } from '../../ui/label';
+import { LxConfirm } from '../../ui/overlay/confirm';
+import { LxDialogFooter } from '../../ui/overlay/dialog';
 import { SkeletonRows } from '../../ui/skeleton-rows';
 import { PEOPLE_TOKENS } from './people-theme';
 import {
@@ -53,10 +54,9 @@ const ACTION_LABEL: Record<PersonAction, string> = {
 @Component({
   selector: 'lx-people',
   imports: [
-    DatePipe, FormsModule, NgIcon, ConfirmDialog, Menu, Message, Select, TableModule,
-    Help, Label, PersonDialog, SkeletonRows,
+    DatePipe, FormsModule, NgIcon, Menu, Message, Select, TableModule,
+    Help, Label, LxConfirm, LxDialogFooter, PersonDialog, SkeletonRows,
   ],
-  providers: [ConfirmationService],
   templateUrl: './people.html',
   styleUrl: './people.css',
 })
@@ -64,7 +64,6 @@ export class People {
   readonly help = HELP;
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
-  private readonly confirmation = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
 
   readonly roleOptions = ROLE_OPTIONS;
@@ -84,6 +83,12 @@ export class People {
   readonly menuOpen = signal(false);
 
   readonly pending = signal<Pending | null>(null);
+  /** The confirmation's question: what is about to happen, and to whom. */
+  readonly confirmHeader = computed(() => {
+    const p = this.pending();
+    if (!p) { return ''; }
+    return p.kind === 'role' ? 'Change role' : `${p.active ? 'Reactivate' : 'Deactivate'} ${p.account.displayName}?`;
+  });
   readonly newRole = signal<Role>('CONTRIBUTOR');
   readonly confirmError = signal<string | null>(null);
   readonly confirmBusy = signal(false);
@@ -142,16 +147,9 @@ export class People {
     } else {
       this.pending.set({ kind: 'access', account, active: action === 'reactivate' });
     }
-    this.confirmation.confirm({
-      key: 'people',
-      header: action === 'role' ? 'Change role' : `${action === 'deactivate' ? 'Deactivate' : 'Reactivate'} ${account.displayName}?`,
-      closeOnEscape: true,
-      reject: () => this.pending.set(null),
-    });
   }
 
   close(): void {
-    this.confirmation.close();
     this.pending.set(null);
   }
 
