@@ -450,3 +450,16 @@ test('UI3-1: Review and Coverage in design v3 at 1440 and 400 px', async ({ page
     await shoot(page, `ui3-1-coverage-filter-${width}`);
   }
 });
+
+test('LIB-3: a toast over the audit trail at 1440 and 400 px', async ({ page }) => {
+  await signIn(page, ADMIN);
+  for (const [width, height] of [[1440, 900], [400, 860]] as const) {
+    await page.setViewportSize({ width, height });
+    await goTo(page, 'Audit trail');
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await expect(page.getByTestId('verification')).toContainText(/^Intact: /);
+    await page.getByRole('button', { name: 'Copy head hash' }).click();
+    await expect(page.getByText('The full head hash is on the clipboard.')).toBeVisible();
+    await shoot(page, `lib-3/toast-${width}`);
+  }
+});
