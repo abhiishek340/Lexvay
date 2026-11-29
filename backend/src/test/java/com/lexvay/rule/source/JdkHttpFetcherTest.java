@@ -5,16 +5,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -256,20 +263,75 @@ class JdkHttpFetcherTest {
     /**
      * The chain a board's site was seen to answer with (SEC-4): the first address redirects to another host, which redirects to
      * a path that begins with a double slash. Both names are this machine; the point is that each hop is judged on its own.
+     * The server is a plain socket and not the JDK's {@code HttpServer}, which answers 400 to a request target that begins with
+     * {@code //} on Linux and 200 on macOS: it would have judged the hop, and the test is about the fetcher's.
      */
     @Test
-    void aRedirectChainThatChangesHostAndThenUsesADoubleSlashIsCheckedAtEveryHop() {
-        String other = "http://localhost:" + server.getAddress().getPort();
-        redirect("/start", other + "/dopl");
-        redirect("/dopl", other + "//wp-content/files/a.pdf");
-        serve("/", 200, "text/plain", "inside".getBytes(StandardCharsets.UTF_8));
-        var scope = new FetchScope(List.of("127.0.0.1", "localhost"), List.of("/start", "/dopl", "/wp-content/"));
+    void aRedirectChainThatChangesHostAndThenUsesADoubleSlashIsCheckedAtEveryHop() throws IOException {
+        try (RawServer raw = new RawServer()) {
+            String other = "http://localhost:" + raw.port();
+            raw.redirect("/start", other + "/dopl");
+            raw.redirect("/dopl", other + "//wp-content/files/a.pdf");
+            var scope = new FetchScope(List.of("127.0.0.1", "localhost"), List.of("/start", "/dopl", "/wp-content/"));
 
-        var fetched = fetcher().fetch(get("/start", scope, Validators.NONE));
+            var fetched = fetcher().fetch(new HttpFetcher.FetchRequest(URI.create("http://127.0.0.1:" + raw.port() + "/start"), scope, Validators.NONE));
 
-        assertThat(fetched.status()).isEqualTo(200);
-        assertThat(checked).extracting(URI::getHost).containsExactly("127.0.0.1", "localhost", "localhost");
-        assertThat(checked).extracting(URI::getPath).containsExactly("/start", "/dopl", "//wp-content/files/a.pdf");
+            assertThat(fetched.status()).isEqualTo(200);
+            assertThat(new String(fetched.body(), StandardCharsets.UTF_8)).isEqualTo("inside");
+            assertThat(checked).extracting(URI::getHost).containsExactly("127.0.0.1", "localhost", "localhost");
+            assertThat(checked).extracting(URI::getPath).containsExactly("/start", "/dopl", "//wp-content/files/a.pdf");
+            assertThat(raw.requestTargets()).as("the double slash is sent as it was written").containsExactly("/start", "/dopl", "//wp-content/files/a.pdf");
+        }
+    }
+
+    /** Answers every request on the loopback interface from its request line alone: a redirect it was told of, or 200 "inside". */
+    private static final class RawServer implements AutoCloseable {
+
+        private final ServerSocket socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        private final Map<String, String> redirects = new java.util.concurrent.ConcurrentHashMap<>();
+        private final List<String> targets = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        RawServer() throws IOException {
+            Thread.ofVirtual().start(this::serve);
+        }
+
+        int port() {
+            return socket.getLocalPort();
+        }
+
+        void redirect(String target, String location) {
+            redirects.put(target, location);
+        }
+
+        List<String> requestTargets() {
+            return List.copyOf(targets);
+        }
+
+        private void serve() {
+            while (!socket.isClosed()) {
+                try (Socket client = socket.accept()) {
+                    var in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
+                    String requestLine = in.readLine();
+                    for (String header = in.readLine(); header != null && !header.isEmpty(); header = in.readLine()) {
+                        // The headers are not needed.
+                    }
+                    String target = requestLine.split(" ")[1];
+                    targets.add(target);
+                    String location = redirects.get(target);
+                    String answer = location != null
+                            ? "HTTP/1.1 302 Found\r\nLocation: " + location + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            : "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 6\r\nConnection: close\r\n\r\ninside";
+                    client.getOutputStream().write(answer.getBytes(StandardCharsets.ISO_8859_1));
+                } catch (IOException | RuntimeException closedOrBroken) {
+                    // The test closes the socket; a broken connection ends that request only.
+                }
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            socket.close();
+        }
     }
 
     @Test
