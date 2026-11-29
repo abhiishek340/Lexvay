@@ -6925,3 +6925,29 @@ documents, the reason and the reading's line. The end-to-end test uploads AC-3's
 (`e2e/fixtures/catalog-degree-plan.txt`, a copy of `backend/src/test/resources/catalog/degree-plan.txt`), reads it, accepts a
 course and sees it in Courses, accepts the total and sees it leave the missing list, gets a 409 inline, rejects with a reason and
 accepts by keyboard as a reviewer, checks 400 px and the dark theme with axe, and finds no control for a contributor.
+
+### UI foundation without a licence key (D-732)
+**D-732 Angular CDK and Angular Aria replace PrimeNG (supersedes D-080's library choice).** PrimeNG 22 needs a PrimeUI
+licence key and shows an "Invalid PrimeUI License" banner without one. Its licence forbids hiding or circumventing that
+banner (LICENSE.md; EULA §6.1 and §6.4(d)). Under D-731 the owner will not obtain a key. The research is recorded in
+the UI library research report of 2026-11-28 (inventory: 211 imports across 35 entry points).
+- **Chosen:**
+  - `@angular/cdk` 22.3.0 and `@angular/aria` 22.3.0. Both are MIT and first-party, released with Angular; Aria has
+    been stable since v22, with no developer-preview tags in 22.3.0.
+  - Native HTML wherever the platform is accessible. This includes the date input (`<input type="date">`, already
+    ISO, dark via `color-scheme`).
+  - Lexvay's own small primitives in `frontend/src/app/ui/` (`lx-*`), styled only by the Ledger tokens as plain CSS
+    custom properties.
+  - Our own live-region toast.
+  "A real UI library" stays true: Angular's own accessibility layer.
+- **Rejected:**
+  - keeping PrimeNG with no key: illegal to hide the banner;
+  - MIT PrimeNG 21: unsupported on Angular 22, a maintenance-only line, and a backward migration;
+  - the MIT fork `@openng/optimus-ui`: bus factor, 4 months old, styled-mode debt;
+  - Spartan: requires Tailwind v4, against the single token table;
+  - ng-primitives: pre-1.0. It is the fallback for the date picker or toast only if the native or own versions fail
+    review.
+- **Migration:** LIB-0 to LIB-12 in docs/ROADMAP.md. PrimeNG and the new primitives coexist until LIB-12 removes
+  `primeng` and `@primeuix/*`. Every step keeps `make test` green and axe at zero serious or critical, and replaces
+  `.p-*` test selectors with roles or test ids. The banner disappears screen by screen once the shell (LIB-4) and that
+  screen render no PrimeNG component.

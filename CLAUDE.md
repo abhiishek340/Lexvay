@@ -49,7 +49,9 @@ Also: never invent regulatory content (seed data is fictional and labeled), and 
   selection. No amber, yellow, orange, teal or purple anywhere; no gradients; no colour outside the token table.
 - Structure with hairlines and space, not cards. No pills, no rings or gauges, no count-ups, no state map, no icon
   beside a heading, at most one help affordance per screen. Status is a small mark plus a word.
-- PrimeNG 22 for behaviour and accessibility, restyled completely by the Lexvay preset v3.
+- Angular CDK and Angular Aria 22 for behaviour and accessibility, with native HTML where the platform is accessible and
+  Lexvay's own `lx-*` primitives in `frontend/src/app/ui/`, styled only by the Ledger tokens (D-732). PrimeNG 22 is being
+  removed (LIB-0 to LIB-12): new code must not import `primeng`.
 - Fonts, self-hosted: Inter (UI), Source Serif 4 (rule text, quoted evidence, report body), IBM Plex Mono (hashes and
   offsets only). Phosphor regular icons at 16 px through `@ng-icons`.
 - Motion: 120–180 ms fades with at most a 4 px rise, through native CSS and View Transitions, and nothing that
@@ -85,7 +87,7 @@ Also: never invent regulatory content (seed data is fictional and labeled), and 
 ## Stack (pins in DECISIONS.md D-002)
 Java 21, Spring Boot 4.1.3, Spring JDBC (no ORM), PostgreSQL 18.7 with Flyway and RLS, job table with
 `FOR UPDATE SKIP LOCKED`, PostgreSQL full-text search behind `PassageSearch`, `FileStore` (local | S3),
-`LlmClient` (`FakeLlmClient` | `AnthropicLlmClient`), Angular 22 standalone with PrimeNG 22, Playwright + axe.
+`LlmClient` (`FakeLlmClient` | `AnthropicLlmClient`), Angular 22 standalone with Angular CDK and Angular Aria (PrimeNG 22 until LIB-12 removes it, D-732), Playwright + axe.
 
 ## Layout
 `backend/` `frontend/` `seed/` `eval/` `infra/` `scripts/` `docs/` `docker-compose.yml` `Makefile`
