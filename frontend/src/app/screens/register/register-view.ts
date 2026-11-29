@@ -1,11 +1,5 @@
-import { formatDate } from '@angular/common';
-import { OUTCOME_LABEL, OUT_OF_FORCE_LABEL } from '../../core/labels';
-import { DeterminationLists, DisclosureEntry, Outcome, RuleNoLongerInForce } from '../../core/models';
-
-/** Why a determination was reopened when its law ended, in the register's words: "Law cited is no longer in force: Repealed on 1 Dec 2026". */
-export function lawNoLongerInForce(cause: RuleNoLongerInForce | null): string | null {
-  return cause ? `Law cited is no longer in force: ${OUT_OF_FORCE_LABEL[cause.status]} on ${formatDate(cause.on, 'd MMM y', 'en-US')}` : null;
-}
+import { OUTCOME_LABEL, lawNoLongerInForce } from '../../core/labels';
+import { DeterminationLists, DisclosureEntry, Outcome } from '../../core/models';
 
 export interface DisclosureRow {
   code: string;

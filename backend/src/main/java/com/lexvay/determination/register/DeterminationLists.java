@@ -1,6 +1,7 @@
 package com.lexvay.determination.register;
 
 import com.lexvay.determination.Outcome;
+import com.lexvay.determination.RuleNoLongerInForce;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;

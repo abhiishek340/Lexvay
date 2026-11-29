@@ -2,6 +2,7 @@ package com.lexvay.determination.register;
 
 import com.lexvay.determination.DeterminationStatus;
 import com.lexvay.determination.Outcome;
+import com.lexvay.determination.RuleNoLongerInForce;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;

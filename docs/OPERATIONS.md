@@ -574,7 +574,9 @@ the rule in force uses. Two things reopen the determinations that cite it, throu
   other and runs again on the next night.
 
 The signed record is never changed (only its status), and the earlier signature stays. The register shows the determination as
-reopened with "Law cited is no longer in force: <status> on <date>", and the program's list moves it out of "Determined to meet".
+reopened with "Law cited is no longer in force: <status> on <date>", and the program's list moves it out of "Determined to meet". The
+same sentence is the last column of the register CSV ("Reopened because"), a line of the evidence report made after the reopening
+("Reopened because"), and part of the answer when a report file is checked.
 On the Changes screen the event reads "<state> rules are no longer in force", and "Re-run assessment" assesses the affected
 programs again as of today: with a successor in force it assesses against that version, without one it answers 409 "No rule in force"
 and the event stays open until a rule in force is approved.

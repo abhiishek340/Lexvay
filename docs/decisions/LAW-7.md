@@ -84,7 +84,11 @@ by `audit_log_entity_idx`, joined to the event by primary key; for a row that is
 register screen shows "Law cited is no longer in force: Repealed on 28 Nov 2026" as quiet meta under a reopened row (the "Reopened"
 label is the mark; the words are the line) and in the "No determination made" list beside "reopened <date> after a change". The signed
 record stays exactly as signed; the register moves the state out of "Determined to meet" because the determination is no longer SIGNED,
-as for every other reopening. The CSV is unchanged (its Status column says Reopened). EV-3 gains the scenario
+as for every other reopening. The sentence is worded once in the backend (`RuleNoLongerInForce.sentence()`, dates as ISO) for the places that print it: the register
+CSV has a last column "Reopened because" (empty for a row not reopened by a rule), the evidence report has a header row "Reopened because"
+under its Status when it is made for a reopened determination (`DeterminationRepository.ruleNoLongerInForce`, read only for a reopened one), and
+`POST /reports/check` carries `ruleNoLongerInForce` on its match, which the dialog shows as a line; the screens word the date their own way
+(`lawNoLongerInForce` in `core/labels.ts`). EV-3 gains the scenario
 `rule-repealed-after-signing` and two steps: `sign` (the lab's reviewer decides every finding of the state, a signer signs "meets") and
 `repeal` (a reviewer records the signed rule as repealed, then the register is read through `RegisterService.lists`). If the register
 still lists the state as determined to meet, the scenario is scored on the answers that signature rests on, and its two
@@ -100,6 +104,5 @@ imports nothing from `primeng`; the register's existing markup is unchanged apar
 `Rule9_AuditCoverageTest` keeps its list; its entry for `POST /rule-versions/{id}/status` now points to the test that asserts the new
 `CHANGE_EVENT_CREATED` and `DETERMINATION_REOPENED` entries, and the nightly job's entries (actor System) are asserted in
 `RuleExpiryJobTest`. Rule 7: `Rule7_RuleStatusIsolationTest` (another tenant or none sees and writes nothing, the event is append-only
-but for its status, the check of one tenant reaches no other tenant's determination). Not done: no register CSV column for the cause; the
-evidence report and the report check say "Reopened" without the cause; the register's row for a determination reopened by a different
+but for its status, the check of one tenant reaches no other tenant's determination). Not done: the register's row for a determination reopened by a different
 change shows no cause (only this item's is derived).

@@ -13,7 +13,7 @@ import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { OUTCOME_LABEL, STATUS_LABEL } from '../../core/labels';
+import { OUTCOME_LABEL, STATUS_LABEL, lawNoLongerInForce } from '../../core/labels';
 import { DeterminationLists, Jurisdiction, Outcome, Program, RegisterFilter, RegisterRow } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
@@ -25,7 +25,7 @@ import { Label } from '../../ui/label';
 import { Seal } from '../../ui/seal';
 import { SkeletonRows } from '../../ui/skeleton-rows';
 import { REGISTER_TOKENS } from './register-theme';
-import { DISCLOSURE_NOTE, disclosureSections, lawNoLongerInForce } from './register-view';
+import { DISCLOSURE_NOTE, disclosureSections } from './register-view';
 
 type TabId = 'register' | 'by-program';
 

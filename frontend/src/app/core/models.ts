@@ -149,6 +149,8 @@ export interface ReportCheckMatch {
   reportId: string; generatedAt: string; determinationId: string; programId: string; programName: string; jurisdictionCode: string;
   ruleVersionLabel: string; outcome: Outcome; signedByName: string; signedAt: string; determinationStatus: 'SIGNED' | 'REOPENED';
   reopenedAt: string | null; versionsHash: string;
+  /** Why the determination was reopened when the law it cites stopped being in force; null otherwise. */
+  ruleNoLongerInForce: RuleNoLongerInForce | null;
 }
 export interface ReportCheck { match: boolean; sha256: string; matchDetails: ReportCheckMatch | null; }
 /** What one reading of a catalog document stored, as its job reports it (JOB-1): proposals stored, and quotes not found on the page. */

@@ -4,6 +4,7 @@ import com.lexvay.common.WhereClause;
 import com.lexvay.determination.DeterminationRepository;
 import com.lexvay.determination.DeterminationStatus;
 import com.lexvay.determination.Outcome;
+import com.lexvay.determination.RuleNoLongerInForce;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;

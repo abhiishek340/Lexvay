@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { DecisionKind, DeterminationStatus, Finding, LegalStatus, NumericField, NumericOperator, Outcome, RequirementType, Role, RuleNoLongerInForce } from './models';
 
 /** Plain wording (spec section 9): the two phrases the spec forbids never appear anywhere in the UI. */
@@ -74,6 +75,11 @@ export const OUT_OF_FORCE_LABEL: Record<RuleNoLongerInForce['status'], string> =
   UNKNOWN: LEGAL_STATUS_LABEL.UNKNOWN,
   EXPIRED: 'Expired',
 };
+
+/** Why a determination was reopened when its law ended, as every screen words it: "Law cited is no longer in force: Repealed on 1 Dec 2026". */
+export function lawNoLongerInForce(cause: RuleNoLongerInForce | null | undefined): string | null {
+  return cause ? `Law cited is no longer in force: ${OUT_OF_FORCE_LABEL[cause.status]} on ${formatDate(cause.on, 'd MMM y', 'en-US')}` : null;
+}
 
 /**
  * "CLINICAL_MENTAL_HEALTH_COUNSELING" becomes "Clinical mental health counseling license". A license type already named

@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -173,6 +174,20 @@ class RuleStatusReopensTest extends AbstractAssessmentTest {
     }
 
     @Test
+    void theRegisterCsvSaysWhyForEveryReopenedRowThatHasARuleCauseAndNothingForTheOthers() throws Exception {
+        signedCalifornia("csv");
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        assertThat(recordStatus(scenario.ruleVersionId(), position("REPEALED", null))).hasStatus(200);
+
+        var csv = mvc.get().uri("/api/v1/determinations/register.csv?current=false").with(user(t.reviewer())).exchange();
+
+        String[] lines = new String(csv.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8).split("\r\n");
+        assertThat(lines[1]).as("the header").endsWith(",\"Reopened because\"");
+        assertThat(lines).filteredOn(l -> l.contains("\"Reopened\"")).singleElement(InstanceOfAssertFactories.STRING)
+                .endsWith(",\"Law cited is no longer in force: Repealed on " + today + "\"");
+    }
+
+    @Test
     void aDeterminationReopenedForAnotherReasonCarriesNoRuleCause() throws Exception {
         signedCalifornia("other-cause");
         UUID courseId = inTenant(() -> jdbc.sql("SELECT course_id FROM course_version WHERE id = :id").param("id", scenario.course605Version())
@@ -182,6 +197,9 @@ class RuleStatusReopensTest extends AbstractAssessmentTest {
 
         assertThat(statusOfDetermination()).isEqualTo("REOPENED");
         assertThat(registerRows(false).get(0).get("ruleNoLongerInForce").isNull()).isTrue();
+        var csv = mvc.get().uri("/api/v1/determinations/register.csv?current=false").with(user(t.reviewer())).exchange();
+        assertThat(new String(csv.getResponse().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8))
+                .contains("\"Reopened\"").doesNotContain("Law cited is no longer in force");
         assertThat(ruleStatusEvents()).isEmpty();
     }
 

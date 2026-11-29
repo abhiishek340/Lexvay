@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DeterminationLists, DisclosureEntry } from '../../core/models';
-import { disclosureSections, lawNoLongerInForce } from './register-view';
+import { lawNoLongerInForce } from '../../core/labels';
+import { disclosureSections } from './register-view';
 
 const unsigned: DisclosureEntry = {
   jurisdictionCode: 'TX', jurisdictionName: 'Texas', determinationId: null, signedBy: null, signedByName: null, signedAt: null,

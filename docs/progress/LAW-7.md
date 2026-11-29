@@ -31,6 +31,6 @@ Branch `law-out-of-force`, slot 8. Decisions D-816 to D-823 are in `docs/decisio
 - A RULE_STATUS re-run assesses every program the event reopened; the Changes screen waits for the first program's job (D-821).
 
 **Not done**
-- No register CSV column for the cause; the evidence report and the report check say "Reopened" without it.
+- The Review, Overview and report screens (not the report PDF or the report check) say "Reopened" without the cause.
 - No end-to-end test: the seeded demo tenant's one signature is shared by the other specs, and repealing its rule would reopen it
   for them; the behaviour is covered by the backend tests and the unit specs.

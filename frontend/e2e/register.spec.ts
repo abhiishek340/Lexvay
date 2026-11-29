@@ -9,7 +9,7 @@ const OTHER_TARGETS = ['Arizona', 'Colorado', 'Texas', 'Utah'];
 
 const CSV_HEADER = ['Determination ID', 'Program ID', 'Program', 'License type', 'Catalog year', 'Jurisdiction code', 'Jurisdiction',
   'Outcome', 'Status', 'Signed by (user ID)', 'Signed by', 'Signed at', 'Rule version ID', 'Rule version', 'Rule effective from',
-  'Versions hash', 'Assessment ID', 'Course versions'].map((label) => `"${label}"`).join(',');
+  'Versions hash', 'Assessment ID', 'Course versions', 'Reopened because'].map((label) => `"${label}"`).join(',');
 
 test('the register lists the California signature, filters, exports CSV, groups the program and prints', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

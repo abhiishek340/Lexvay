@@ -61,6 +61,16 @@ public class DeterminationRepository {
                 + "WHERE a.entity_id = " + determinationId + " AND a.action = 'DETERMINATION_REOPENED' AND ce.kind = 'RULE_STATUS' LIMIT 1)";
     }
 
+    /** Why the determination was reopened, when the law it cites stopped being in force; empty for any other state or reason. */
+    public java.util.Optional<RuleNoLongerInForce> ruleNoLongerInForce(UUID determinationId) {
+        return jdbc.sql("SELECT lc.rule_status, lc.rule_status_on FROM determination d LEFT JOIN LATERAL "
+                        + reopenedByRuleStatus("CASE WHEN d.status = 'REOPENED' THEN d.id END") + " lc ON true WHERE d.id = :id")
+                .param("id", determinationId)
+                .query((rs, i) -> rs.getString("rule_status") == null ? null
+                        : new RuleNoLongerInForce(rs.getString("rule_status"), rs.getObject("rule_status_on", java.time.LocalDate.class)))
+                .optional();
+    }
+
     private final JdbcClient jdbc;
 
     public DeterminationRepository(JdbcClient jdbc) {

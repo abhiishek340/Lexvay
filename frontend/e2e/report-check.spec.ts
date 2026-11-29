@@ -49,7 +49,8 @@ async function answerAsReopened(page: Page): Promise<void> {
   await page.route('**/api/v1/reports/check', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
-    body.matchDetails = { ...body.matchDetails, determinationStatus: 'REOPENED', reopenedAt: '2026-11-27T09:30:00Z' };
+    body.matchDetails = { ...body.matchDetails, determinationStatus: 'REOPENED', reopenedAt: '2026-11-27T09:30:00Z',
+      ruleNoLongerInForce: { status: 'REPEALED', on: '2026-11-27' } };
     await route.fulfill({ response, json: body });
   });
 }
@@ -134,6 +135,7 @@ for (const [width, height] of [[1440, 900], [400, 860]] as const) {
     await check(page, pdf);
     await expect(dialog(page).getByTestId('check-result')).toHaveAttribute('data-result', 'reopened');
     await expect(dialog(page).getByRole('heading', { level: 3 })).toHaveText('Matches, but this determination was reopened on 27 November 2026');
+    await expect(dialog(page).getByTestId('law-no-longer-in-force')).toHaveText('Law cited is no longer in force: Repealed on 27 Nov 2026');
     await expect(dialog(page).locator('lx-seal')).toHaveCount(0);
     await expectAccessible(page, `Check: reopened at ${width} px`);
   });
