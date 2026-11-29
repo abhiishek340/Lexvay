@@ -99,7 +99,11 @@ export interface RegisterRow {
   jurisdictionCode: string; jurisdictionName: string; outcome: Outcome; status: DeterminationStatus;
   signedBy: string; signedByName: string; signedAt: string; ruleVersionId: string; ruleVersionLabel: string;
   ruleEffectiveFrom: string; versionsHash: string; assessmentId: string; courseVersionCount: number;
+  /** Why the determination was reopened when the law it cites stopped being in force; null otherwise. The signed fields never change. */
+  ruleNoLongerInForce: RuleNoLongerInForce | null;
 }
+/** The word for why a rule is out of force (a recorded legal status that is not final, or EXPIRED when its end date passed) and the date it applies from. */
+export interface RuleNoLongerInForce { status: 'PROPOSED' | 'SUPERSEDED' | 'REPEALED' | 'WITHDRAWN' | 'UNKNOWN' | 'EXPIRED'; on: string; }
 export interface RegisterFilter { programId: string | null; jurisdiction: string | null; outcome: Outcome | null; includeReopened: boolean; }
 
 export type DisclosureReason = 'SIGNED_NO_DETERMINATION' | 'NO_CURRENT_SIGNATURE';
@@ -108,6 +112,8 @@ export interface DisclosureEntry {
   jurisdictionCode: string; jurisdictionName: string; determinationId: string | null; signedBy: string | null;
   signedByName: string | null; signedAt: string | null; ruleVersionLabel: string | null; versionsHash: string | null;
   reason: DisclosureReason | null; reopenedDeterminationId: string | null; reopenedAt: string | null;
+  /** Set when the latest signature was reopened because the law it cites stopped being in force. */
+  ruleNoLongerInForce: RuleNoLongerInForce | null;
 }
 /** GET /programs/{id}/determination-lists: every target jurisdiction in exactly one list. */
 export interface DeterminationLists {
@@ -119,13 +125,15 @@ export interface DeterminationLists {
 }
 
 export interface ChangeEvent {
-  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY' | 'WITHDRAWAL'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
+  id: string; kind: 'RULE_VERSION' | 'COURSE_VERSION' | 'PATHWAY' | 'WITHDRAWAL' | 'RULE_STATUS'; oldId: string; newId: string; status: 'OPEN' | 'HANDLED'; createdAt: string;
   jurisdiction: string | null; oldLabel: string | null; newLabel: string | null; newApproved: boolean;
   courseCode: string | null; oldCatalogYear: string | null; newCatalogYear: string | null; newVersionHasDocument: boolean;
   /** For a PATHWAY change: the program, the group's label, whether it was added, retired or replaced by a group with more courses (`addedCourses`: their codes). */
   programName: string | null; groupLabel: string | null; addedCourses: string | null; pathwayChange: 'ADDED' | 'RETIRED' | 'COURSE_ADDED' | null;
   /** For a WITHDRAWAL: the program's name is `programName`, `exportId` the export that withdrew, `withdrawnRecords` the course codes and file names its signed determinations cited. */
   exportId: string | null; withdrawnRecords: string | null;
+  /** For a RULE_STATUS: the rule version's `jurisdiction` and label (`oldLabel` and `newLabel`), why it is out of force and the date that applies from. */
+  ruleStatus: RuleNoLongerInForce['status'] | null; ruleStatusOn: string | null;
   reopenedDeterminationIds: string[];
 }
 export interface ReportStatusView { id: string; determinationId: string; status: 'QUEUED' | 'READY' | 'FAILED'; }

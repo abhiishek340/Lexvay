@@ -25,7 +25,7 @@ import { Label } from '../../ui/label';
 import { Seal } from '../../ui/seal';
 import { SkeletonRows } from '../../ui/skeleton-rows';
 import { REGISTER_TOKENS } from './register-theme';
-import { DISCLOSURE_NOTE, disclosureSections } from './register-view';
+import { DISCLOSURE_NOTE, disclosureSections, lawNoLongerInForce } from './register-view';
 
 type TabId = 'register' | 'by-program';
 
@@ -129,6 +129,11 @@ export class Register {
   /** A row's outcome in words, in its colour where it has one. */
   outcomeOf(row: RegisterRow): { label: string; tone: string } {
     return { label: OUTCOME_LABEL[row.outcome], tone: OUTCOME_TONE[row.outcome] };
+  }
+
+  /** The quiet line under a reopened row when its law stopped being in force; null otherwise. */
+  lawNoLongerInForce(row: RegisterRow): string | null {
+    return lawNoLongerInForce(row.ruleNoLongerInForce);
   }
 
   statusOf(row: RegisterRow): string {

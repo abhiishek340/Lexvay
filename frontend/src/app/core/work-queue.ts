@@ -13,7 +13,7 @@ export interface WorkItemView {
 export const WORK_QUEUE_LIMIT = 8;
 
 /** What an open change is, by its kind (CHANGES_OPEN carries `changeKind`). */
-const CHANGE_DETAIL: Record<string, string> = { RULE_VERSION: 'New rule versions', COURSE_VERSION: 'New course versions', PATHWAY: 'Pathway changes', WITHDRAWAL: 'Withdrawals' };
+const CHANGE_DETAIL: Record<string, string> = { RULE_VERSION: 'New rule versions', COURSE_VERSION: 'New course versions', PATHWAY: 'Pathway changes', WITHDRAWAL: 'Withdrawals', RULE_STATUS: 'Rules no longer in force' };
 
 const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 

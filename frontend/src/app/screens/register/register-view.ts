@@ -1,5 +1,11 @@
-import { OUTCOME_LABEL } from '../../core/labels';
-import { DeterminationLists, DisclosureEntry, Outcome } from '../../core/models';
+import { formatDate } from '@angular/common';
+import { OUTCOME_LABEL, OUT_OF_FORCE_LABEL } from '../../core/labels';
+import { DeterminationLists, DisclosureEntry, Outcome, RuleNoLongerInForce } from '../../core/models';
+
+/** Why a determination was reopened when its law ended, in the register's words: "Law cited is no longer in force: Repealed on 1 Dec 2026". */
+export function lawNoLongerInForce(cause: RuleNoLongerInForce | null): string | null {
+  return cause ? `Law cited is no longer in force: ${OUT_OF_FORCE_LABEL[cause.status]} on ${formatDate(cause.on, 'd MMM y', 'en-US')}` : null;
+}
 
 export interface DisclosureRow {
   code: string;
@@ -12,6 +18,8 @@ export interface DisclosureRow {
   note: string | null;
   /** When the latest signature was reopened by a change (only without a current signature). */
   reopenedAt: string | null;
+  /** Set when that reopening was because the law the signature cites stopped being in force. */
+  lawNoLongerInForce: string | null;
 }
 
 /** One of the three lists; `outcome` is what a signature in it recorded (the seal of each signed row). */
@@ -45,5 +53,6 @@ function disclosureRow(entry: DisclosureEntry): DisclosureRow {
     ruleVersionLabel: entry.ruleVersionLabel,
     note,
     reopenedAt: entry.reason === 'NO_CURRENT_SIGNATURE' && entry.reopenedDeterminationId ? entry.reopenedAt : null,
+    lawNoLongerInForce: entry.reason === 'NO_CURRENT_SIGNATURE' && entry.reopenedDeterminationId ? lawNoLongerInForce(entry.ruleNoLongerInForce) : null,
   };
 }

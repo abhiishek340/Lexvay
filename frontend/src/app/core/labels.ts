@@ -1,4 +1,4 @@
-import { DecisionKind, DeterminationStatus, Finding, LegalStatus, NumericField, NumericOperator, Outcome, RequirementType, Role } from './models';
+import { DecisionKind, DeterminationStatus, Finding, LegalStatus, NumericField, NumericOperator, Outcome, RequirementType, Role, RuleNoLongerInForce } from './models';
 
 /** Plain wording (spec section 9): the two phrases the spec forbids never appear anywhere in the UI. */
 export const FINDING_LABEL: Record<Finding, string> = {
@@ -63,6 +63,16 @@ export const LEGAL_STATUS_LABEL: Record<LegalStatus, string> = {
   REPEALED: 'Repealed',
   WITHDRAWN: 'Withdrawn',
   UNKNOWN: 'Status not recorded',
+};
+
+/** The word for why a cited rule is out of force: its recorded status, or "Expired" when its end date passed under a final status. */
+export const OUT_OF_FORCE_LABEL: Record<RuleNoLongerInForce['status'], string> = {
+  PROPOSED: LEGAL_STATUS_LABEL.PROPOSED,
+  SUPERSEDED: LEGAL_STATUS_LABEL.SUPERSEDED,
+  REPEALED: LEGAL_STATUS_LABEL.REPEALED,
+  WITHDRAWN: LEGAL_STATUS_LABEL.WITHDRAWN,
+  UNKNOWN: LEGAL_STATUS_LABEL.UNKNOWN,
+  EXPIRED: 'Expired',
 };
 
 /**

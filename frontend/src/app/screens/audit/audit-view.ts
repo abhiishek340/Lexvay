@@ -1,5 +1,5 @@
-import { DECISION_LABEL, LEGAL_STATUS_LABEL, NUMERIC_FIELD_LABEL, OUTCOME_LABEL, ROLE_LABEL, humanize } from '../../core/labels';
-import { AuditEntry, AuditVerification, DecisionKind, LegalStatus, NumericField, Outcome, Role, UserSummary } from '../../core/models';
+import { DECISION_LABEL, LEGAL_STATUS_LABEL, NUMERIC_FIELD_LABEL, OUT_OF_FORCE_LABEL, OUTCOME_LABEL, ROLE_LABEL, humanize } from '../../core/labels';
+import { AuditEntry, AuditVerification, DecisionKind, LegalStatus, NumericField, Outcome, Role, RuleNoLongerInForce, UserSummary } from '../../core/models';
 import { ACTION_LABEL, auditSentence, capitalize } from './audit-sentence';
 
 /** One detail of an entry, worded: "Decision: Gap confirmed". `mono` for ids and hashes. */
@@ -87,6 +87,8 @@ const DETAIL_KEYS: Record<string, DetailKey> = {
   observedAt: { label: 'Text observed' },
   legalStatus: { label: 'Legal status', format: (v) => LEGAL_STATUS_LABEL[v as LegalStatus] ?? capitalize(humanize(String(v))) },
   previousLegalStatus: { label: 'Before', format: (v) => LEGAL_STATUS_LABEL[v as LegalStatus] ?? capitalize(humanize(String(v))) },
+  ruleStatus: { label: 'No longer in force', format: (v) => OUT_OF_FORCE_LABEL[v as RuleNoLongerInForce['status']] ?? capitalize(humanize(String(v))) },
+  ruleStatusOn: { label: 'From' },
   assessmentAsOf: { label: 'Assessed as of' },
   jurisdictions: { label: 'Jurisdictions', format: (v) => (Array.isArray(v) ? v.join(', ') : String(v)) },
   requirementCount: { label: 'Requirements' },
