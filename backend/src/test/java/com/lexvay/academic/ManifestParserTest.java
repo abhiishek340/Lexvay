@@ -2,8 +2,10 @@ package com.lexvay.academic;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -147,5 +149,29 @@ class ManifestParserTest {
     void theReasonNamesTheKeyAndNeverItsValue() {
         assertThatThrownBy(() -> parse(manifest(",\"studentName\":\"Fictional Person\"")))
                 .hasMessageContaining("/studentName").hasMessageNotContaining("Fictional Person");
+    }
+
+    /** SEC-4: the text patterns of the schema once took time quadratic in the length of a string that ends in a control character. */
+    @Test
+    void aVeryLongNameThatEndsInAControlCharacterIsRefusedAtOnce() {
+        String name = "a".repeat(60_000) + "\\u0001";
+        String hostile = manifest("").replace("Fictional counseling", name);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(3), () ->
+                assertThatThrownBy(() -> parse(hostile)).isInstanceOf(ExportRejected.class).hasMessageContaining("schema 1"));
+    }
+
+    @Test
+    void aStringOfOnlyWhiteSpaceAndATrailingLineBreakAreRefused() {
+        assertThatThrownBy(() -> parse(manifest("").replace("Fictional counseling", "   \\t "))).isInstanceOf(ExportRejected.class);
+        assertThatThrownBy(() -> parse(manifest("").replace("Fictional counseling", "Fictional\\n"))).isInstanceOf(ExportRejected.class);
+    }
+
+    /** SEC-4: nesting deeper than the JSON reader allows is refused as unreadable, not recursed into. */
+    @Test
+    void aManifestNestedTooDeepIsRefused() {
+        String deep = "[".repeat(100_000) + "]".repeat(100_000);
+
+        assertThatThrownBy(() -> parse(deep)).isInstanceOf(ExportRejected.class).hasMessageContaining("not valid");
     }
 }

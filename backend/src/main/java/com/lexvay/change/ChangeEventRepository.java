@@ -14,11 +14,13 @@ public class ChangeEventRepository {
     /**
      * Change event {@code ce} touches program {@code p}: a new version of one of its courses ({@code c}), a
      * new rule version ({@code rn}) for one of its target jurisdictions and its license type, or a pathway group of
-     * it ({@code pg}) that was added or retired.
+     * it ({@code pg}) that was added or retired, or a withdrawal of what its signed determinations cite (both ids of that event
+     * are the program's).
      */
     public static final String AFFECTS_PROGRAM = """
             ((ce.kind = 'COURSE_VERSION' AND c.program_id = p.id)
              OR (ce.kind = 'PATHWAY' AND pg.program_id = p.id)
+             OR (ce.kind = 'WITHDRAWAL' AND ce.new_id = p.id)
              OR (ce.kind = 'RULE_VERSION' AND rn.license_type = p.license_type
                  AND rn.jurisdiction_id IN (SELECT pj.jurisdiction_id FROM program_jurisdiction pj WHERE pj.program_id = p.id)))
             """;
@@ -35,6 +37,7 @@ public class ChangeEventRepository {
             rs.getString("course_code"), rs.getString("old_year"), rs.getString("new_year"), rs.getBoolean("has_doc"),
             rs.getObject("program_id", UUID.class), rs.getString("program_name"), rs.getString("group_label"), rs.getString("added_courses"),
             rs.getString("pathway_change") == null ? null : PathwayChange.valueOf(rs.getString("pathway_change")),
+            rs.getString("export_id"), rs.getString("withdrawn_records"),
             List.of((UUID[]) rs.getArray("reopened").getArray()));
 
     private final JdbcClient jdbc;
@@ -58,6 +61,19 @@ public class ChangeEventRepository {
                         + "VALUES (:id, :tenantId, 'PATHWAY', :groupId, :groupId, :change, :createdBy)")
                 .param("id", id).param("tenantId", tenantId).param("groupId", groupId).param("change", change.name())
                 .param("createdBy", createdBy).update();
+        return id;
+    }
+
+    /**
+     * The event of an academic sync that withdrew records the program's signed determinations cite; both ids name the program
+     * (V036). {@code withdrawnIds} are the institution's ids of the cited courses and documents.
+     */
+    public UUID insertWithdrawal(UUID tenantId, UUID programId, String exportId, UUID syncId, List<String> withdrawnIds, UUID createdBy) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO change_event (id, tenant_id, kind, old_id, new_id, export_id, academic_sync_id, withdrawn_ids, created_by) "
+                        + "VALUES (:id, :tenantId, 'WITHDRAWAL', :programId, :programId, :exportId, :syncId, CAST(:withdrawnIds AS text[]), :createdBy)")
+                .param("id", id).param("tenantId", tenantId).param("programId", programId).param("exportId", exportId)
+                .param("syncId", syncId).param("withdrawnIds", withdrawnIds.toArray(String[]::new)).param("createdBy", createdBy).update();
         return id;
     }
 
@@ -93,10 +109,16 @@ public class ChangeEventRepository {
                        c.code AS course_code, co.catalog_year AS old_year, cn.catalog_year AS new_year,
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
                                WHERE d.course_version_id = cn.id) AS has_doc,
-                       pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change,
+                       pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change, ce.export_id,
                        (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
                         WHERE ce.pathway_change = 'COURSE_ADDED' AND m.group_id = pg.id
                           AND NOT EXISTS (SELECT 1 FROM pathway_group_course o WHERE o.group_id = pg.replaces_group_id AND o.course_id = m.course_id)) AS added_courses,
+                       (SELECT string_agg(w.label, ', ' ORDER BY w.label) FROM (
+                            SELECT wc.code AS label FROM academic_tombstone t JOIN course wc ON wc.id = t.entity_id
+                            WHERE t.source_id = sy.source_id AND t.kind = 'COURSE' AND t.external_id = ANY(ce.withdrawn_ids)
+                            UNION ALL
+                            SELECT wd.filename FROM academic_tombstone t JOIN document wd ON wd.id = t.entity_id
+                            WHERE t.source_id = sy.source_id AND t.kind = 'DOCUMENT' AND t.external_id = ANY(ce.withdrawn_ids)) w) AS withdrawn_records,
                        ARRAY(SELECT r.id FROM (
                                  SELECT d.id, d.signed_at FROM determination d
                                  WHERE ce.kind = 'RULE_VERSION' AND d.rule_version_id = ce.old_id AND d.status = 'REOPENED'
@@ -106,7 +128,7 @@ public class ChangeEventRepository {
                                  WHERE ce.kind = 'COURSE_VERSION' AND dcv.course_version_id = ce.old_id AND d.status = 'REOPENED'
                                  UNION ALL
                                  SELECT d.id, d.signed_at FROM determination d
-                                 WHERE ce.kind = 'PATHWAY' AND d.program_id = pg.program_id AND d.status = 'REOPENED'
+                                 WHERE ce.kind IN ('PATHWAY', 'WITHDRAWAL') AND d.program_id = pr.id AND d.status = 'REOPENED'
                                    AND EXISTS (SELECT 1 FROM audit_log a WHERE a.entity_id = d.id AND a.action = 'DETERMINATION_REOPENED'
                                                AND a.detail ->> 'changeEventId' = CAST(ce.id AS text))) r
                              ORDER BY r.signed_at) AS reopened
@@ -118,7 +140,8 @@ public class ChangeEventRepository {
                 LEFT JOIN course_version cn ON ce.kind = 'COURSE_VERSION' AND cn.id = ce.new_id
                 LEFT JOIN course c ON c.id = cn.course_id
                 LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
-                LEFT JOIN program pr ON pr.id = pg.program_id
+                LEFT JOIN academic_sync sy ON ce.kind = 'WITHDRAWAL' AND sy.id = ce.academic_sync_id
+                LEFT JOIN program pr ON pr.id = CASE WHEN ce.kind = 'WITHDRAWAL' THEN ce.new_id ELSE pg.program_id END
                 """ + where + " ORDER BY ce.created_at DESC, ce.id DESC");
         params.forEach(spec::param);
         return spec.query(VIEW).list();

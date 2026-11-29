@@ -16,11 +16,11 @@ class UtahAdminRuleProfileTest {
     private final UtahAdminRuleProfile profile = new UtahAdminRuleProfile();
 
     @Test
-    void handlesTheRuleSiteAndTheBoardsRulePdfsButNotItsOtherPages() {
+    void handlesTheRuleSiteAndNotTheBoardsFilesWhoseNamesStartWithARuleNumber() {
         assertThat(profile.handles(URI.create(RULE))).isTrue();
-        assertThat(profile.handles(URI.create("https://dopl.utah.gov/wp-content/uploads/2025/07/R156-60e-Synthetic-Rule.pdf"))).isTrue();
+        assertThat(profile.handles(URI.create("https://dopl.utah.gov/wp-content/uploads/2025/07/R156-60e-Synthetic-Rule.pdf")))
+                .as("a file of that name on the board's site is a Bulletin notice (D-723)").isFalse();
         assertThat(profile.handles(URI.create("https://dopl.utah.gov/"))).isFalse();
-        assertThat(profile.handles(URI.create("https://dopl.utah.gov/wp-content/uploads/2025/07/Synthetic-Application-Form.pdf"))).isFalse();
         assertThat(profile.handles(URI.create("https://example.test/public/rule/R156-60e/Current%20Rules"))).isFalse();
     }
 
@@ -30,9 +30,9 @@ class UtahAdminRuleProfileTest {
 
         assertThat(profiled.operativeText().lines()).containsExactly(
                 "R156-60e. Synthetic Mental Health Rule.",
-                "R156-60e-101. Synthetic Title.",
+                "R156-60e-101.1. Synthetic Title.",
                 "This synthetic rule is invented for a test.",
-                "R156-60e-302. Synthetic Qualifications.",
+                "R156-60e-302.4. Synthetic Qualifications.",
                 "(1) A synthetic applicant shall complete 30 synthetic hours of study.",
                 "Adopted: 12/15/2098",
                 "Effective Date: 01/01/2099",
@@ -45,7 +45,7 @@ class UtahAdminRuleProfileTest {
     void itFindsTheRuleAndSectionNumbersAndTheCodeSectionsTheAuthorizingLineCites() {
         Profiled profiled = UtahFixtures.profile(profile, RULE, "admin-rule.html", TODAY);
 
-        assertThat(profiled.identifiers()).containsExactly("R156-60e", "R156-60e-101", "R156-60e-302", "58-1-106", "58-60-205");
+        assertThat(profiled.identifiers()).containsExactly("R156-60e", "R156-60e-101.1", "R156-60e-302.4", "58-1-106", "58-60-205");
     }
 
     @Test

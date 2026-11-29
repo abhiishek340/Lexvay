@@ -182,6 +182,20 @@ class RobotsCheckTest extends AbstractRuleSourceTest {
         assertThat(robotsRequests()).as("and then trusted for another day").isEqualTo(2);
     }
 
+    /** SEC-4: a host chooses how large its robots.txt is, and only the part that is read is kept. */
+    @Test
+    void onlyTheReadablePartOfAHugeRobotsFileIsStored() {
+        String url = pageUrl("/rules");
+        fetcher.html(url, page("Applicants need 66 semester hours."));
+        fetcher.robots(url, 200, "User-agent: *\nDisallow: /nothing/\n" + "# padding\n".repeat(200_000));
+        UUID id = register("CA", url);
+
+        runner.runOne();
+
+        assertThat(latestCheck(id)).containsEntry("outcome", "CHANGED");
+        assertThat((String) robotsRow().get("robots_body")).hasSize(RobotsRules.MAX_CHARS).startsWith("User-agent: *\nDisallow: /nothing/\n");
+    }
+
     @Test
     void aCachedDisallowBlocksWithoutAskingTheHostAgain() {
         String url = pageUrl("/rules");

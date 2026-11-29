@@ -3963,3 +3963,236 @@ orchestrator when the item merges.
 
 - A job finished before V035 has no result; the Catalog step says only that it was read, as before. No backfill.
 - Other job types have no result yet; each adds a record to `JobResult` when a screen needs one.
+
+# RG-3b progress: the Utah adapter against the real public sources (PR #84)
+
+Branch `rg-utah-live`. Decisions D-721 to D-725 in `docs/decisions/RG-3b.md`; the findings per source in
+`docs/real-data/RG-3b-utah-sources.md`. Evidence class: authorized real data, local run (D-720). No cost: no paid service,
+no model call, no cloud resource. No migration.
+
+## Done
+
+- **Sources verified live** (robots.txt and terms read per host; each address fetched): the registry is five entries, each with
+  a verified `accessNote` and `provenance` and a recommendation of `PERMITTED` (the file stays `UNREVIEWED`: an import cannot
+  permit, D-581). Dropped: the Code section's stable address (a script shell), the `adminrules.utah.gov` address (404; the
+  site is drawn by JavaScript), the `commerce.utah.gov` directory, the DOPL root. Added: the section's versioned file, the
+  proposed rule filing, the change in proposed rule, the Bulletin excerpt of June 2025 (not rule text), the DOPL licensing
+  page on its real host.
+- **Run on a LIVE tenant on slot 2** (PostgreSQL 5435, backend 8083, torn down afterwards): the registry imported through
+  `POST /rule-sources/import`, the five sources permitted through the governance request, one "Check now" each. First run with
+  the RG-3 profiles, second run with the fixed ones.
+- **Profile fixes**, each with a test on invented fixtures that copy the real structure: Code section furniture (neighbour
+  links, download options); the agency's form and the Bulletin excerpt (start and end, running heads, "Filing ID"); no date from
+  "MAY become effective on"; dates read only from the form, not from the rule text it proposes; decimal section numbers and
+  bracketed deletions; the DOPL licensing page profile (new); DOPL R-numbered PDFs are not rule text. Profile names move to
+  `utah-code-section-2`, `utah-admin-rule-2`, `utah-bulletin-filing-2`, `utah-dopl-page-1`, so existing baselines are re-made once.
+- The three bugs the panel queued as LAW-1 (decimal section numbers, the filing pattern, "may become effective") are fixed here
+  because they blocked reading the real filings.
+
+## Tests
+
+`make backend-test` after the last change: see the pull request. Unit tests of the profiles ran first on their own; the
+fixtures are in `backend/src/test/resources/sources/utah/`.
+
+## Open
+
+DOM-1's list is in `docs/real-data/RG-3b-utah-sources.md`. Proposed: RG-3c, follow the current version of a Code section
+from the script of the stable address, and find a public address for the codified rule.
+
+## SEC-4 — Security pass over the real-data surfaces (PR #85)
+
+Branch `sec-real-data-surfaces`. Evidence class: unit and integration tests, local runs (loopback only, `FakeLlmClient`, no
+paid service, no host contacted). Decisions: `docs/decisions/SEC-4.md` (D-708 to D-715). The threat model is
+`docs/SECURITY.md`. No migration was needed; no dependency was added.
+
+## Findings
+
+Severity is the one the finding has where the entry point is reached today. Medium: holds a job thread or the heap for as long
+as the attacker likes, or reads where the policy says it must not. Low: bounded harm, or needs an administrator.
+
+| # | Entry point | Issue | Severity | Fix | Test |
+|---|---|---|---|---|---|
+| 1 | Manifest (`ManifestParser`, schema) | The text patterns of the schema took time quadratic in the length of a string ending in a control character: 40 000 characters 7 s, a 10 MB manifest hours; one hostile file stalls the one job thread for every tenant | Medium | Lookahead plus one loop, the same strings, linear time (D-709) | `ManifestParserTest.aVeryLongNameThatEndsInAControlCharacterIsRefusedAtOnce` |
+| 2 | Rule fetch (`FetchScope`) | A path prefix was checked on the raw path, so `/rules/%2e%2e/admin` passed the prefix `/rules/` and the server read `/admin`; also after a redirect | Medium | Percent-decode, backslash as slash, merge runs of slashes, then resolve dot segments (D-710) | `FetchScopeTest` (33 cases), `JdkHttpFetcherTest.aRedirectChainThatChangesHostAndThenUsesADoubleSlashIsCheckedAtEveryHop`, `aDoubleSlashDoesNotLetAHopOutOfItsPrefix`, `theHostThatTheChainChangesToMustBeAllowedToo` |
+| 3 | Rule fetch (`SsrfGuard`) | `192.0.0.0/24` (an old cloud metadata address), `198.18.0.0/15`, `240.0.0.0/4` and IPv6 NAT64 and 6to4 forms of internal IPv4 addresses were treated as public | Medium | Added the ranges and the embedded-address forms (D-710) | `SsrfGuardTest.internalAddressesAreRefused` (12 new cases), `publicAddressesAreAllowed` |
+| 4 | Rule fetch (`robots.txt` of the host) | A rule with many stars became a regular expression of exponential cost; 40 stars on a 300 character path never finished | Medium | Glob match by pieces, in time proportional to the path (D-711) | `RobotsRulesTest.aRuleWithManyStarsIsMatchedInTimeProportionalToThePath`, `starsMatchAnyRunAndTheAnchorNeedsTheEndOfThePath` |
+| 5 | Rule fetch (`robots.txt` storage) | The whole body, up to the 20 MB fetch cap, was stored for the host although only 512 KiB were read | Low | Store `RobotsRules.bounded` (D-711) | `RobotsCheckTest.onlyTheReadablePartOfAHugeRobotsFileIsStored` |
+| 6 | Rule fetch (profiles, `DateHints`) | One pass over the whole stored text per matching line, including repeats and dates that do not exist: a 1 MB page of dated lines cost tens of thousands of passes | Low | Skip impossible dates and repeated quotes, at most 50 hints (D-712) | `DateHintsTest.aPageOfThousandsOfDatedLinesYieldsAtMostFiftyHints`, `aLineThatRepeatsIsLookedUpOnce` |
+| 7 | Catalog reading (`CatalogReader.row`) | A cell of blanks or separators made the row patterns take time quadratic in its length: 80 000 characters held a thread for over 3 s | Medium | A cell longer than `MAX_TITLE + 100` is not a row (D-712) | `CatalogProfileTest.aHostileCellIsReadInTimeProportionalToItsLength`, `aTitleOfTheLongestSizeWithItsCreditsStillMakesARow` |
+| 8 | Drop folder (`DropFolderConnector`) | A hard link to a file outside the root passes every path check (it is a regular file with no symbolic link on the way) and was read | Medium | Refuse a file whose link count is above one (D-713) | `DropFolderConnectorTest.aHardLinkToAFileOutsideTheRootIsNotRead`, `aFileThatWasLinkedTwiceInsideTheRootIsNotReadEither`; `AcademicSyncTest.aHardLinkInTheExportIsNotReadEvenWhenTheHashIsRight` |
+| 9 | Export documents (`DocumentApplier`) | No bound on the sum of the files of an export: 20 000 files of 25 MB in one transaction | Medium | `lexvay.academic.max-export-bytes`, default 1 GB; the export is refused whole (D-713) | `AcademicSyncTest.anExportWhoseDocumentsAreLargerTogetherThanTheLimitIsRefusedAndNothingIsApplied`, `anExportWhoseDocumentsFitTheLimitTogetherIsApplied` |
+| 10 | Export paths and file names (`ExportPaths`, `DocumentService.requireUsableFile`) | Characters that reorder text (U+202E and its kind) and C1 control characters were allowed in a name, so a name could be shown as another | Low | Refused in both places (D-713) | `DropFolderConnectorTest.aNameThatHidesWhatItIsIsNotARelativePath`, `DocumentFileNameTest` |
+| 11 | Every JSON endpoint, the registry import first (`RuleSourceController`) | A request body was read whole whatever its size (the import checked 256 KiB after reading the file) | Medium | `BodySizeFilter`, 2 MB, 413 before reading, a chunked body cut off (D-714) | `BodySizeFilterTest` (6), `RuleSourceImportTest.aBodyBeyondTheRequestLimitIsRefusedBeforeAnythingReadsIt` |
+| 12 | Text extraction (`TextExtractor`, scanned PDF) | A page that declares an image of billions of pixels was rendered; the renderer allocates the declared size first | Medium | Refuse above 100 million declared pixels, on the page or in a form, before rendering (D-715) | `TextExtractorOcrTest.aScannedPageThatDeclaresAnImageBeyondTheLimitIsRefusedBeforeItIsRendered` (2), `aScannedPageWithAnImageUnderTheLimitIsStillRead` |
+
+Looked at and found sound: SFTP (pinned host key checked during key exchange with no trust on first use, the key file only from
+a `LEXVAY_ACADEMIC_KEY_*` variable, connect, login and idle timeouts, only `lstat` and reads, no command, remote paths checked
+as drop paths); manifest nesting and size (the reader's limits, 10 MB, array maxima in the schema); no YAML or archive on any
+request path; PDF page count, DOCX inflation, HTML (jsoup, no network, no script, served as `text/plain`); no XXE (Lexvay parses
+no XML itself; POI disables external entities); redirects re-checked on every hop; the 20 MB body cap and 30 s total; no
+decompression (no `Accept-Encoding` is sent); the registry import (administrator only, audited, 256 KiB, UNREVIEWED, no resolved
+host, fixed fields); the decision and proposal endpoints (roles, RLS on all new tables by `Rule7_EveryTableHasPolicyTest`, audit
+by `Rule9_AuditCoverageTest`, a proposal decided once); output: `frontend/src` has no `innerHTML`, `bypassSecurityTrust*`,
+`DomSanitizer`, `eval` or `document.write` (the only matches are a comment in `document-viewer.html` and a spec fixture);
+links to sources go through Angular's URL sanitiser; CSV formula prefix; evidence package entry names; the security headers.
+SEC-4 changed no frontend file.
+
+## Deferred (proposed item SEC-5, each written up in `docs/SECURITY.md`)
+
+| Finding | Why not here | Severity |
+|---|---|---|
+| DNS rebinding between the guard's lookup and the HTTP client's connect (rule fetch) | Needs a client that connects to the address the guard checked and keeps the host name for TLS and `Host`; the JDK client cannot, so it is a new dependency or a hand-made client. The JVM's lookup cache narrows the window | Medium |
+| No deadline for any job: a pinned SFTP server that sends a byte every few seconds keeps the one job thread busy | A cross-cutting change to `JobRunner`, which every handler shares | Low (needs an institution's server) |
+| Tenants share one drop root: tenant A's administrator can point a source at tenant B's folder and read its source id from the refusal, and learn which folder names exist | A change of layout (one folder per tenant) that operators and institutions already follow | Low |
+| The host of an SFTP source is not checked against internal addresses | A product decision: some institutions are reached on a private network | Low (administrator only, needs an SSH server with a pinned key) |
+| A PDF whose compressed streams inflate far beyond their size is decoded into memory by PDFBox 3.0.8, which has no limit on a decoded stream | Needs a bounded decode in front of PDFBox, or a separate process with a memory limit | Medium |
+| A drop folder directory swapped for a link between the check and the open | Needs `openat`-style access Java does not offer; only the writer of the folder can do it, and the export it writes is applied anyway | Low |
+
+CI on Linux found that the JDK `HttpServer` of the redirect-chain test answers 400 to a request target that begins with `//` (macOS answers 200), so the hop was judged by the test's server and not by the fetcher. The test's code was right and its server was wrong: the chain now runs against a plain socket server that answers from the request line alone and records the request targets, so the test also shows that the double slash goes out as written. Reproduced and fixed in an `eclipse-temurin:21-jdk` container; the tests of this item pass there too.
+
+No finding landed in `ChangeService`, the withdrawal code or the Program setup frontend.
+
+## Tests
+
+New: `FetchScopeTest`, `BodySizeFilterTest`, `DocumentFileNameTest`; cases in `ManifestParserTest`, `SsrfGuardTest`,
+`RobotsRulesTest`, `RobotsCheckTest`, `DateHintsTest`, `CatalogProfileTest`, `DropFolderConnectorTest`, `AcademicSyncTest`,
+`TextExtractorOcrTest`, `RuleSourceImportTest`; `TestDocuments.scannedPdfDeclaring`; two scenarios of `EndpointLatencyTest`
+(`GET /programs/{id}/proposals`, `GET /programs/{id}/evidence-manifest`). Each fix's tests were run against the code before the
+fix and failed (findings 1, 4, 7 by timeout; 2, 3, 5, 8, 10, 12 by assertion; 6, 9 and 11 need a new type or property, so they
+fail to compile there, which is a failure of another kind).
+
+## Results
+
+Run on this machine, 2026-11-28, on the branch merged with `origin/main` at 349b165:
+- `make backend-test`: exit 0, Tests run: 2183, Failures: 0, Errors: 0, Skipped: 0.
+- `make frontend-test`: exit 0, 61 files, 503 tests passed.
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 73 passed, 8 skipped.
+- `cd backend && ./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true -Dtest=EndpointLatencyTest`: exit 0, 1 test, 0
+  failures. `GET /programs/{id}/proposals` (20 proposals for each of the program's documents, 131 KB) p95 9.46 ms on the seed
+  and 4.11 ms with 62 tenants; `GET /programs/{id}/evidence-manifest` p95 10.33 ms and 3.85 ms; one connection each. A first run
+  failed on `/programs/{id}/overview` (p95 68 ms) and the three-request program screen while other test stacks were running on
+  the machine; neither is touched by this item, and the rerun on an idle machine had them at 11.4 ms and below. The latency test
+  seeds the proposals itself now (`PerfSeed.addCatalogProposals`), because without them the new scenario measured an empty list.
+- SEC-4 adds no migration, so no number is taken (V035 is JOB-1 and V036 is AC-2d). It changes no `JobHandler`.
+
+## AC-2d — A withdrawal reopens the signed determinations that cite it (PR #79)
+
+Work item AC-2d in `docs/ROADMAP.md`; decisions D-688 to D-693 in `docs/decisions/AC-2d.md`. Branch `ac-withdrawal-reopens`,
+migration V036 (V034 is AC-2c's, V035 JOB-1's). Folded into `PROGRESS.md` by the orchestrator when the item merges.
+
+## Plan
+
+A sync that withdraws a course or a document reopens, through `ChangeService`, the signed determinations whose accepted evidence
+cites it, with one `WITHDRAWAL` change event per sync and program, the audit entries of the other change kinds, and a re-run that
+assesses the program again. Nothing is reopened for what no accepted mapping cites.
+
+## Built
+
+- **V036**: `WITHDRAWAL` in the `change_event` kind CHECK; columns `export_id`, `academic_sync_id` (foreign key) and `withdrawn_ids text[]`;
+  two CHECKs that set them exactly for this kind and together. The table stays append-only (only `status` changes).
+- **Sync**: `WithdrawalApplier` keeps each withdrawn course and document on the `SyncRun` (`WithdrawnRecord`); `ExportApplier.apply` returns
+  them with the report; `SyncAcademicSourceHandler` calls `ChangeService.onWithdrawn` after it inserts the sync's row, in the sync's
+  transaction.
+- **Reopening**: `ChangeService.onWithdrawn`, one statement that finds the signed determinations with an accepted mapping whose evidence cites a
+  withdrawn document (or a document of a withdrawn course's versions) and reopens them; one `insertWithdrawal` per program; audit
+  `DETERMINATION_REOPENED` per determination and `CHANGE_EVENT_CREATED` with `kind=WITHDRAWAL`.
+- **Re-run**: `POST /change-events/{id}/rerun` for a `WITHDRAWAL` event assesses the program again and closes the event (`assessAgain`, shared
+  with the pathway kind).
+- **View**: `exportId` and `withdrawnRecords` on the change event view; the work queue's open changes include the kind (`AFFECTS_PROGRAM`).
+- **Frontend**: "Withdrawal" in `change-kind.ts`, the sentence "<program>: <codes or file names> withdrawn by export <id>" in `change-row.ts`,
+  the model, the work queue's change detail and the two audit sentences.
+- **Every version withdrawn (D-692, a correction to AC-2b)**: one rule, `Withdrawal.SAME_RECORD`, resolves "withdrawn" through `external_ref`, so
+  the older versions of a document are withdrawn with the newest. The passage search, views, `findByCourseVersion`, the pathway members, the
+  re-run's carry-over and the reopening are all built from it; V036 drops `academic_tombstone_entity_idx`.
+- **Docs**: the AC-2b with AC-1b follow-up is removed from `docs/ROADMAP.md`.
+
+## Tests added or changed
+
+`WithdrawalReopensTest` (11: a document, a course, uncited withdrawals, a confirmed gap, two withdrawals in one sync, two programs in
+one sync, the re-run for a document and for a course, the statement count, another tenant and append-only, the constraints);
+`AbstractExportedProgramTest` (the fixtures of `ExportedAssessmentTest`, moved so both share them); frontend `change-row.spec.ts`,
+`audit-sentence.spec.ts`, `work-queue.spec.ts`.
+
+## Test results
+
+After merging main (EV-3, UX-3 and JOB-1 in): `make backend-test`: 2102 tests, 0 failures, BUILD SUCCESS (exit 0). `make eval-lab`: RESULT pass
+(exit 0); the safeguards key, now with the scenario `withdrawn-older-version`, scores severe false assurance 0 / 17 (0.0 %, Wilson
+[0.0 %, 18.4 %]). `LEXVAY_E2E_SLOT=8 make e2e`: 73 passed (exit 0). `make frontend-test` passed (491 tests) before the last merge. The index-usage
+(`IndexUsageTest`) and endpoint-latency perf tests passed after the all-versions change (exit 0). Earlier end-to-end runs stopped once each at
+`people.spec.ts:110` (the machine slept for over an hour mid-test) and `sources.spec.ts:188` (axe, open select list), unrelated to this item
+and green on the next run.
+
+## Deferred
+
+- A screen for the withdrawal on the program and course pages, and a way to reinstate a withdrawn record (AC-2b, D-659 and D-604).
+
+## LIB-0 — Tokens off PrimeNG (PR #86)
+
+Branch `lib-0-tokens`, frontend only, no migration, decisions D-733 to D-735 in `docs/decisions/LIB-0.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges. Nothing on screen changes.
+
+## Built
+
+- **`frontend/src/app/theme/tokens.css`** (D-733): the Ledger tokens as plain CSS custom properties, the one place a colour
+  is written. The 13 rows of the DESIGN.md table are `--lx-paper`, `--lx-surface`, `--lx-sunken`, `--lx-line`,
+  `--lx-line-strong`, `--lx-line-control`, `--lx-ink`, `--lx-ink-2`, `--lx-ink-3`, `--lx-accent`, `--lx-accent-wash`,
+  `--lx-found` and `--lx-missing`. Each is one `light-dark()` pair, as D-081 requires. Beside them are `--lx-ink-hover`
+  (derived) and `--lx-overlay` (the elevation), and the `color-scheme` rules for `[data-theme]`. `styles.css` imports the
+  sheet first and no longer declares `color-scheme` itself.
+- **`frontend/src/app/theme/primeng-aliases.css`** (D-734): the 15 `--p-lx-*` names as bare `var(--lx-*)` references, so
+  every screen that still reads them renders unchanged. LIB-12 deletes the file.
+- **The preset reads the tokens.** `lexvayTokens` is a map of `var(--lx-*)` references, the neutral ramp mirrors them
+  inside `light-dark()`, and `extend.lx` is gone. The component token sets and their call sites are unchanged.
+  `theme/tokens.ts` is deleted.
+- **`styles.css`** reads `--lx-*` (44 references). Screens and `ui/` components still read `--p-lx-*`; LIB-1 to LIB-11
+  move them.
+- **`@angular/aria` 22.3.0**, pinned exactly (D-002 addendum in `docs/decisions/LIB-0.md`). Nothing imports it yet.
+- **Docs:** DESIGN.md's colour section names `tokens.css` and `--lx-*`, and its elevation is written over `--lx-line`.
+
+## Tests
+
+- `src/app/theme/tokens.spec.ts` (84 tests). It parses the DESIGN.md colour table and `tokens.css` and checks:
+  - every row is declared with the same light and dark values;
+  - no colour outside the table except `ink-hover`, which equals ink eased 14 % toward paper;
+  - the overlay is written over `var(--lx-line)`;
+  - both `color-scheme` rules are present;
+  - each of the 15 aliases is `var(--lx-<same name>)`, one per token;
+  - the WCAG AA text and mark pairs in both themes;
+  - the v2 names stay retired.
+
+  Changing one hex in `tokens.css` fails it.
+- `src/app/source-scan.spec.ts` takes the allowed `--p-lx-*` names from `primeng-aliases.css`. It also counts the
+  declarations in `tokens.css` when it checks that every `var(--lx-*)` is declared.
+- `e2e/tokens.spec.ts` runs on the sign-in screen in both themes. For every table token, `var(--lx-*)` and
+  `var(--p-lx-*)` must both compute to the table's colour. The hover and the overlay must agree under both names. PrimeNG's
+  `--p-primary-color`, `--p-text-muted-color` and `--p-form-field-border-color` must resolve to ink, ink-2 and line-control.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=5 make e2e`) ran on `main` before the change and on this
+branch after it. The 434 top-level `docs/screens` PNGs were compared pixel by pixel (8-bit RGB, decoded in Python). The
+before run rewrote 280 of them (they differ from the committed files); the other 154 are byte-identical in all three
+places.
+- **177** of the 280 rewritten screenshots are byte-identical before and after, in both themes:
+  sign-in, overview and its Help, the shell's menus, work queue and collapsed rail, Review (list, footer, ambiguous,
+  signing, viewer, shortcuts), Coverage, Rules (list, detail, approve, edit, compare, new version), eight Program setup
+  views, People, Requests and its drawer, and the draft report.
+- **103** differ. Each was classified by where it differs and by how much (channel delta per pixel), and crops of every
+  kind were inspected. Every cause is something other than colour:
+  - text that changes on every run: times in Changes, Audit trail, Register and Review; signing times; versions hashes
+    and SHA-256 values; setup links and their expiry;
+  - a toast caught or not;
+  - a different scroll offset: Rules Compare, and the command palette's list by a fraction of a pixel;
+  - anti-aliasing noise, a channel delta of 1 or 2 in at most 2,004 pixels.
+
+  No region changed colour.
+- The 100 screenshots in `docs/screens/ux-1`, `ux-2` and `ux-3` had no same-run baseline: the baseline run's copies were
+  restored before they were saved. They were compared with the committed files instead. 56 are byte-identical. The rest
+  differ in content added since they were committed (UX-3's Catalog step, the seeded governance, times), not in colour.
+
+The screenshots are not committed again, because nothing changed.
+
+## Not done
+
+- The screens and `ui/` components still read `--p-lx-*`, by design: LIB-1 to LIB-11 move each one as they rebuild it,
+  and LIB-12 deletes the aliases.
