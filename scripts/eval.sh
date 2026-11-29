@@ -18,6 +18,9 @@
 #   CONFIRM_HOLDOUT=1 scripts/eval.sh --holdout   the frozen holdout keys, after checking eval/holdout.lock; refused without CONFIRM_HOLDOUT=1
 # --live combines with every lab flag.
 #
+# A key with scenarios (eval/keys/safeguards.yml, "The safeguards key" in docs/OPERATIONS.md) needs a drop folder for its
+# academic exports; this script gives the run one inside its own file store.
+#
 # The stack comes from scripts/lib/stack.sh, shared with scripts/e2e.sh: LEXVAY_E2E_SLOT (0-9) shifts the PostgreSQL
 # port (5433 + slot) and the compose project is lexvay-eval-<slot>, which cannot collide with lexvay-e2e-<slot>.
 # The development database (:5432) is never touched. LEXVAY_EVAL_DIR overrides the directory holding golden.yml,
@@ -86,8 +89,13 @@ stack_package_backend
 
 if [ -n "$LAB" ]; then
   echo "$NAME: scoring the $LAB answer keys (${LEXVAY_LLM_PROVIDER} model, generic baseline: $BASELINE)"
+  # A scenario key brings its program in by an academic export (EV-3), which is read from a drop folder under this root; the
+  # folder is part of the run's file store, so it is removed with it.
+  DROP_ROOT="$LEXVAY_FILESTORE_PATH/lab-drop"
+  mkdir -p "$DROP_ROOT"
   java -jar "$JAR" --spring.profiles.active=eval --lexvay.seed.dir=seed --lexvay.eval.dir="${LEXVAY_EVAL_DIR:-eval}" \
-    --lexvay.eval.lab="$LAB" --lexvay.eval.baseline="$BASELINE" --logging.level.root=WARN --spring.main.banner-mode=off
+    --lexvay.eval.lab="$LAB" --lexvay.eval.baseline="$BASELINE" --lexvay.academic.drop-root="$DROP_ROOT" \
+    --logging.level.root=WARN --spring.main.banner-mode=off
 else
   echo "eval: running the pipeline (${LEXVAY_LLM_PROVIDER} model) and the retrieval measurement"
   java -jar "$JAR" --spring.profiles.active=eval --lexvay.seed.dir=seed --lexvay.eval.dir="${LEXVAY_EVAL_DIR:-eval}" \

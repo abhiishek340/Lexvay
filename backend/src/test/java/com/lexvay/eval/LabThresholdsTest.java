@@ -91,4 +91,44 @@ class LabThresholdsTest {
         assertThatThrownBy(() -> read("limits:\n  severeFalseAssurance: 0.0\n  findingAccuracy: unset\n  abstentionRate: unset\n"
                 + "  evidencePrecision: unset\n  evidenceRecall: unset\n  numericAccuracy: unset\n  invented: unset\n")).hasMessageContaining("exactly one limit");
     }
+
+    @Test
+    void theShippedFileHoldsTheSafeguardsKeyToZeroSevereFalseAssuranceOnItsOwn() {
+        LabThresholds shipped = YamlFile.read(FILE, LabThresholds.class);
+
+        assertThat(shipped.describe("safeguards", LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo("<= 0.0 %");
+        assertThat(shipped.describe("demo-northfield", LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo("unset");
+        assertThat(shipped.describe("safeguards", LabMetric.FINDING_ACCURACY)).isEqualTo("unset");
+        assertThat(shipped.status("safeguards", LabMetric.SEVERE_FALSE_ASSURANCE, new Ratio(1, 15))).isEqualTo(LabThresholds.Status.FAIL);
+        assertThat(shipped.status("safeguards", LabMetric.SEVERE_FALSE_ASSURANCE, new Ratio(0, 15))).isEqualTo(LabThresholds.Status.OK);
+        assertThat(shipped.status("demo-northfield", LabMetric.SEVERE_FALSE_ASSURANCE, new Ratio(1, 42))).isEqualTo(LabThresholds.Status.UNSET);
+    }
+
+    @Test
+    void aKeyLimitFailsOnlyThatKeyAndHoldsWhateverThePooledLimitIs() throws IOException {
+        LabThresholds limits = read("""
+                limits:
+                  severeFalseAssurance: unset
+                  findingAccuracy: unset
+                  abstentionRate: unset
+                  evidencePrecision: unset
+                  evidenceRecall: unset
+                  numericAccuracy: unset
+                keyLimits:
+                  strict:
+                    severeFalseAssurance: 0.0
+                """);
+        Map<LabMetric, Ratio> metrics = overall(eightRows("strict"));
+
+        assertThat(limits.breaches(metrics)).as("the pooled limit is unset").isEmpty();
+        assertThat(limits.breaches("strict", metrics)).containsExactly("key strict: severe false assurance 37.5 % (3 / 8) breaks the limit <= 0.0 %");
+        assertThat(limits.breaches("another", metrics)).isEmpty();
+    }
+
+    @Test
+    void aKeyLimitMustNameAMetricTheLabHas() {
+        assertThatThrownBy(() -> read("limits:\n  severeFalseAssurance: 0.0\n  findingAccuracy: unset\n  abstentionRate: unset\n"
+                + "  evidencePrecision: unset\n  evidenceRecall: unset\n  numericAccuracy: unset\nkeyLimits:\n  strict:\n    invented: 0.0\n"))
+                .hasMessageContaining("keyLimits of strict name a metric that is not one of");
+    }
 }

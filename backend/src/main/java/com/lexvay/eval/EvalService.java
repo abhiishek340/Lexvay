@@ -54,8 +54,15 @@ public class EvalService {
         this.clock = clock;
     }
 
-    /** The pipeline's answers for one fresh demo tenant, readable while {@link #assessed} runs: the tenant is the current one. */
-    record Assessed(EvalReport.Mode mode, String tenant, UUID assessmentId, EvalModel model) {
+    /**
+     * The pipeline's answers for one fresh demo tenant, readable while {@link #assessed} runs: the tenant is the current one.
+     * {@code spec} is the seeded tenant as it was loaded, whose users a scenario acts as.
+     */
+    record Assessed(EvalReport.Mode mode, SeedManifest.Tenant spec, UUID assessmentId, EvalModel model) {
+
+        String tenant() {
+            return spec.name();
+        }
     }
 
     public EvalReport run(Path seedDir, Golden golden, Thresholds thresholds) {
@@ -76,7 +83,7 @@ public class EvalService {
                 ruleVersions, json, mode.live() ? approved : null);
         SeedManifest.Tenant tenant = demoTenant(seedDir).isolated(UUID.randomUUID().toString().substring(0, 8));
         SeedLoader.Result loaded = seeds.loadTenant(tenant, seedDir, UUID.randomUUID().toString(), model);
-        return TenantContext.runAs(loaded.tenantId(), () -> use.apply(new Assessed(mode, tenant.name(), loaded.assessmentId(), model)));
+        return TenantContext.runAs(loaded.tenantId(), () -> use.apply(new Assessed(mode, tenant, loaded.assessmentId(), model)));
     }
 
     /** The seed's demo tenant: the program an evaluation assesses, as the manifest declares it. */

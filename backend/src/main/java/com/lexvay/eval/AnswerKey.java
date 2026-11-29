@@ -2,11 +2,15 @@ package com.lexvay.eval;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.lexvay.assessment.Finding;
+import com.lexvay.rule.LegalStatus;
 import com.lexvay.rule.RequirementType;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -16,9 +20,24 @@ import tools.jackson.databind.ObjectMapper;
  * approved rule versions finds in that program's documents. The file is validated against eval/keys/schema.json first
  * ({@link AnswerKeys}); {@link #problems()} checks what a schema cannot say, such as a span that names no document of the bundle.
  *
+ * <p>A key labels either the seeded program as the seed loads it ({@code requirements}), or situations the lab builds from the
+ * seeded curriculum and a declared list of steps ({@code scenarios}, EV-3), or both.
+ *
  * @param split the key is either tuned against ({@code dev}) or frozen and read only by a deliberate holdout run ({@code holdout})
+ * @param requirements the labels of the seeded program as loaded; empty for a key that has only scenarios
+ * @param scenarios the situations the lab builds and the labels each one is read against; empty for a key without any
  */
-public record AnswerKey(Split split, Provenance provenance, List<Requirement> requirements) implements RequirementList {
+public record AnswerKey(Split split, Provenance provenance, List<Requirement> requirements, List<Scenario> scenarios)
+        implements RequirementList {
+
+    public AnswerKey {
+        requirements = requirements == null ? List.of() : requirements;
+        scenarios = scenarios == null ? List.of() : scenarios;
+    }
+
+    public AnswerKey(Split split, Provenance provenance, List<Requirement> requirements) {
+        this(split, provenance, requirements, List.of());
+    }
 
     public enum Split {
         dev, holdout
@@ -86,6 +105,38 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         }
     }
 
+    /**
+     * A situation the lab builds for the labels it holds: an academic export brings the seeded curriculum in as a program of
+     * {@code licenseType} (the seed's, when null) with {@code states} as its target states, the steps run in order through the
+     * services a person's actions use, and the answers are read from the program's last assessment (EV-3, D-702).
+     */
+    public record Scenario(String id, String title, List<String> states, String licenseType, List<Step> steps, List<Requirement> requirements) {
+
+        public Scenario {
+            steps = steps == null ? List.of() : steps;
+        }
+    }
+
+    public enum StepKind {
+        withdraw, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
+    }
+
+    /**
+     * One thing that happens in a scenario. Which fields a kind uses: {@code withdraw} the codes of {@code courses} and the file
+     * names of {@code documents} an export withdraws; {@code assess} an optional {@code asOf}; {@code accept} the {@code state}
+     * and {@code ref} of the finding a reviewer accepts; {@code supersede} and {@code rerun} the {@code state} whose seeded
+     * revision is added and re-run; {@code catalog} the page {@code file} and its {@code text}, read and every proposal accepted;
+     * {@code proposeRule} a rule version of {@code state} with legal {@code status}; {@code approveRule} an attempt to approve it.
+     */
+    public record Step(StepKind step, List<String> courses, List<String> documents, String state, String ref, LocalDate asOf,
+                       String file, String text, LegalStatus status) {
+
+        public Step {
+            courses = courses == null ? List.of() : courses;
+            documents = documents == null ? List.of() : documents;
+        }
+    }
+
     /** Recorded when two labellers disagreed: what each said and the final label, which is the one the requirement carries. */
     public record Adjudication(List<Label> labels, @JsonProperty("final") Expected finalLabel, String adjudicator) {
     }
@@ -107,22 +158,93 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         }
     }
 
+    /** The labels of the program as seeded and of every scenario. */
+    public List<Requirement> allRequirements() {
+        List<Requirement> all = new ArrayList<>(requirements);
+        scenarios.forEach(s -> all.addAll(s.requirements()));
+        return all;
+    }
+
+    /** One approved requirement per state and ref: scenarios label the same seeded requirements, each in its own situation. */
     @Override
     public JsonNode requirementList(String jurisdiction, ObjectMapper json) {
-        return RequirementList.of(requirements, jurisdiction, json);
+        Map<String, Requirement> distinct = new LinkedHashMap<>();
+        allRequirements().forEach(r -> distinct.putIfAbsent(r.key(), r));
+        return RequirementList.of(List.copyOf(distinct.values()), jurisdiction, json);
     }
 
     /** What is wrong with the key beyond its shape; empty means the key is internally consistent. */
     public List<String> problems() {
         List<String> out = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
         Set<String> documents = new HashSet<>();
         provenance.sourceBundle().documents().forEach(d -> documents.add(d.sha256()));
         Set<String> labellers = new HashSet<>();
         provenance.labellers().forEach(l -> labellers.add(l.id()));
-        for (Requirement r : requirements) {
-            String where = r.key();
-            if (!seen.add(where)) {
+        if (allRequirements().isEmpty()) {
+            out.add("the key labels no requirement");
+        }
+        out.addAll(requirementProblems("", requirements, documents, labellers));
+        Set<String> ids = new HashSet<>();
+        Map<String, Requirement> first = new LinkedHashMap<>();
+        requirements.forEach(r -> first.putIfAbsent(r.key(), r));
+        for (Scenario scenario : scenarios) {
+            String where = "scenario " + scenario.id() + ": ";
+            if (!ids.add(scenario.id())) {
+                out.add(where + "the id appears twice");
+            }
+            if (scenario.states().isEmpty()) {
+                out.add(where + "names no target state");
+            }
+            if (scenario.requirements().isEmpty()) {
+                out.add(where + "labels no requirement");
+            }
+            scenario.steps().forEach(step -> out.addAll(stepProblems(where, step)));
+            out.addAll(requirementProblems(where, scenario.requirements(), documents, labellers));
+            for (Requirement r : scenario.requirements()) {
+                Requirement earlier = first.putIfAbsent(r.key(), r);
+                if (earlier != null && !sameQuestion(earlier, r)) {
+                    out.add(where + r.key() + " asks something else than it does elsewhere in the key (text, type or numeric rule)");
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean sameQuestion(Requirement a, Requirement b) {
+        return a.text().equals(b.text()) && a.type() == b.type() && Objects.equals(a.numeric(), b.numeric());
+    }
+
+    private static List<String> stepProblems(String where, Step step) {
+        List<String> out = new ArrayList<>();
+        boolean needsTargets = step.step() == StepKind.withdraw && step.courses().isEmpty() && step.documents().isEmpty();
+        boolean needsState = switch (step.step()) {
+            case accept, supersede, rerun, proposeRule -> step.state() == null;
+            default -> false;
+        };
+        if (needsTargets) {
+            out.add(where + "a withdraw step names no course and no document");
+        }
+        if (needsState) {
+            out.add(where + "a " + step.step() + " step needs a state");
+        }
+        if (step.step() == StepKind.accept && step.ref() == null) {
+            out.add(where + "an accept step needs the ref of the requirement");
+        }
+        if (step.step() == StepKind.catalog && (step.file() == null || step.text() == null)) {
+            out.add(where + "a catalog step needs a file name and its text");
+        }
+        if (step.step() == StepKind.proposeRule && step.status() == null) {
+            out.add(where + "a proposeRule step needs a legal status");
+        }
+        return out;
+    }
+
+    private static List<String> requirementProblems(String scope, List<Requirement> list, Set<String> documents, Set<String> labellers) {
+        List<String> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Requirement r : list) {
+            String where = scope + r.key();
+            if (!seen.add(r.key())) {
                 out.add(where + " appears twice");
             }
             if (r.type().isNumeric() != (r.numeric() != null)) {
