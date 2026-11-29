@@ -4,14 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCheckCircle, phosphorCircle, phosphorEye, phosphorEyeSlash } from '@ng-icons/phosphor-icons/regular';
-import auraIconfield from '@primeuix/themes/aura/iconfield';
 import auraInputtext from '@primeuix/themes/aura/inputtext';
 import { MessageService } from 'primeng/api';
-import { Button, ButtonDirective, ButtonLabel } from 'primeng/button';
-import { IconField } from 'primeng/iconfield';
-import { InputIcon } from 'primeng/inputicon';
 import { InputPassword } from 'primeng/inputpassword';
-import { Message } from 'primeng/message';
 import { MeterGroup, MeterItem } from 'primeng/metergroup';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -20,9 +15,9 @@ import { problemDetail } from '../../core/problem';
 import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayMetergroup } from '../../theme/metergroup-tokens';
-import { lexvayMessage } from '../../theme/message-tokens';
 import { AuthFrame } from '../../ui/auth-frame';
 import { StrengthLevel, passwordRules, passwordStrength } from './password-rules';
+import { Message } from '../../ui/message';
 
 /** The icons the setup page shows beyond SHELL_ICONS, provided by its route (setup.routes.ts). */
 export const SETUP_ICONS = { phosphorCheckCircle, phosphorCircle, phosphorEye, phosphorEyeSlash };
@@ -40,7 +35,7 @@ const STRENGTH_COLOUR: Record<StrengthLevel, string> = {
  */
 @Component({
   selector: 'lx-setup',
-  imports: [FormsModule, RouterLink, NgIcon, Button, ButtonDirective, ButtonLabel, IconField, InputIcon, InputPassword, Message, MeterGroup, AuthFrame],
+  imports: [FormsModule, RouterLink, NgIcon, InputPassword, Message, MeterGroup, AuthFrame],
   templateUrl: './setup.html',
   styleUrl: './setup.css',
 })
@@ -69,7 +64,7 @@ export class Setup {
   });
 
   constructor() {
-    registerComponentTokens({ iconfield: auraIconfield, inputtext: auraInputtext, message: lexvayMessage, metergroup: lexvayMetergroup });
+    registerComponentTokens({ inputtext: auraInputtext, metergroup: lexvayMetergroup });
     this.code = new URLSearchParams(location.hash.slice(1)).get('code') ?? '';
     history.replaceState(history.state, '', '/setup');
     this.invalid.set(this.code === '');

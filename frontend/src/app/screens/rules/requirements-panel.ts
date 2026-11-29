@@ -1,17 +1,13 @@
+import { CdkTextareaAutosize } from '@angular/cdk/text-field';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { AutoComplete } from 'primeng/autocomplete';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputNumber } from 'primeng/inputnumber';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { NUMERIC_FIELD_LABEL, NUMERIC_OPERATORS, NUMERIC_TYPES, REQUIREMENT_TYPE_LABEL, numericCheck } from '../../core/labels';
@@ -26,6 +22,7 @@ import { UnsavedChanges } from './unsaved-changes';
 import type { Notice } from './rule-version-detail';
 import { Figure } from '../../ui/figure';
 import { Label } from '../../ui/label';
+import { Message } from '../../ui/message';
 
 /**
  * The Requirements tab: the version's list as a table, and for a reviewer of an unapproved version the same table
@@ -33,7 +30,7 @@ import { Label } from '../../ui/label';
  */
 @Component({
   selector: 'lx-requirements-panel',
-  imports: [FormsModule, NgIcon, AutoComplete, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputNumber, InputText, Message, Select, Skeleton, TableModule, Figure, Label, Textarea, Clamp],
+  imports: [FormsModule, CdkTextareaAutosize, NgIcon, AutoComplete, LxDialog, LxDialogFooter, InputNumber, Message, Select, TableModule, Figure, Label, Clamp],
   templateUrl: './requirements-panel.html',
   styleUrl: './requirements-panel.css',
 })

@@ -7,21 +7,21 @@
     <div class="lx-title-actions">
       <!-- With no source yet, the empty state holds the one Add source. -->
       @if (actions().add && sources()?.length) {
-        <button pButton type="button" size="large" id="add-academic-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+        <button class="lx-btn lx-btn-lg" type="button" id="add-academic-source" (click)="addOpen.set(true)">Add source</button>
       }
       <lx-help [terms]="help" />
     </div>
   </header>
   <!-- What just happened, for assistive technology; the rows say it on screen. -->
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   @if (sources(); as list) {
     @if (list.length === 0) {
       <div class="lx-empty-state">
         <p>No academic sources yet.</p>
         @if (actions().add) {
-          <button pButton type="button" id="add-academic-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+          <button class="lx-btn" type="button" id="add-academic-source" (click)="addOpen.set(true)">Add source</button>
         }
       </div>
     } @else {
@@ -79,18 +79,18 @@
                     @if (actions().sync || actions().pause) {
                       <div class="lx-detail-actions">
                         @if (actions().sync) {
-                          <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="syncNow(s)">
-                            <span pButtonLabel>Sync now</span>
+                          <button class="lx-btn lx-btn-outlined" type="button" (click)="syncNow(s)">
+                            Sync now
                           </button>
                         }
                         @if (actions().pause) {
-                          <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="setActive(s, !s.active)">
-                            <span pButtonLabel>{{ s.active ? 'Pause' : 'Resume' }}</span>
+                          <button class="lx-btn lx-btn-outlined" type="button" (click)="setActive(s, !s.active)">
+                            {{ s.active ? 'Pause' : 'Resume' }}
                           </button>
                         }
                       </div>
                     }
-                    @if (rowErrors()[s.id]; as e) { <p-message severity="error" size="small" variant="simple" data-testid="academic-error">{{ e }}</p-message> }
+                    @if (rowErrors()[s.id]; as e) { <lx-message severity="error" size="small" data-testid="academic-error">{{ e }}</lx-message> }
 
                     <div class="lx-detail-columns">
                       <dl class="lx-detail-list" [attr.aria-label]="'How ' + s.label + ' is read'">
@@ -122,7 +122,7 @@
                       <section class="lx-history-section" [attr.aria-labelledby]="'syncs-' + s.id">
                         <h3 class="lx-history-title" [id]="'syncs-' + s.id">Last syncs</h3>
                         @if (historyError(s.id); as e) {
-                          <p-message severity="error" size="small" variant="simple">{{ e }}</p-message>
+                          <lx-message severity="error" size="small">{{ e }}</lx-message>
                         } @else if (syncsOf(s.id); as syncs) {
                           @if (syncs.length === 0) {
                             <p class="lx-muted lx-no-syncs">Not synced yet.</p>
@@ -160,7 +160,7 @@
                           }
                         } @else {
                           <div class="lx-history-loading" role="status" aria-label="Loading the last syncs">
-                            @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="1.25rem" /> }
+                            @for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 1.25rem"></span> }
                           </div>
                         }
                       </section>
@@ -175,7 +175,7 @@
     }
   } @else if (!error()) {
     <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading academic sources">
-      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="2.5rem" /> }
+      @for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 2.5rem"></span> }
     </div>
   }
 </div>

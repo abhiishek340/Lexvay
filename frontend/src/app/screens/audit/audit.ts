@@ -4,8 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -22,6 +20,7 @@ import {
   ACTION_OPTIONS, AuditQuery, NO_QUERY, PERIOD_OPTIONS, RECORD_TYPE_OPTIONS, VerificationView, auditCsvUrl, auditParams, auditRows, personOptions,
   verificationView,
 } from './audit-view';
+import { Message } from '../../ui/message';
 
 /** The icons the Audit trail shows beyond SHELL_ICONS, provided by its route (audit.routes.ts). */
 export const AUDIT_ICONS = { phosphorCopy };
@@ -42,7 +41,7 @@ const PAGE = 100;
  */
 @Component({
   selector: 'lx-audit',
-  imports: [DatePipe, FormsModule, NgIcon, ButtonDirective, ButtonLabel, Message, Select, Help, SkeletonRows],
+  imports: [DatePipe, FormsModule, NgIcon, Message, Select, Help, SkeletonRows],
   templateUrl: './audit.html',
   styleUrl: './audit.css',
 })

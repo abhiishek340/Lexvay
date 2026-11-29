@@ -6,7 +6,7 @@
     </div>
     <div class="lx-title-actions">
       @if (actions().add) {
-        <button pButton type="button" size="large" id="add-source" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+        <button class="lx-btn lx-btn-lg" type="button" id="add-source" (click)="addOpen.set(true)">Add source</button>
       }
       <lx-help [terms]="help" />
     </div>
@@ -14,8 +14,8 @@
   <lx-rules-views [programId]="programId()" current="sources" />
   <!-- What just happened, for assistive technology; the rows say it on screen. -->
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
-  @if (context.error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   @if (ready()) {
     <lx-state-tabs class="lx-state-filter" [states]="tabs()" [active]="selected()" />
@@ -27,7 +27,7 @@
               <div class="lx-empty-state">
                 <p>{{ selectedName() ? 'No sources for ' + selectedName() + ' yet.' : 'No sources yet.' }}</p>
                 @if (actions().add) {
-                  <button pButton type="button" severity="secondary" [outlined]="true" (click)="addOpen.set(true)"><span pButtonLabel>Add source</span></button>
+                  <button class="lx-btn lx-btn-outlined" type="button" (click)="addOpen.set(true)">Add source</button>
                 }
               </div>
             } @else {
@@ -86,18 +86,18 @@
                               @if (actions().check || actions().pause || actions().governance) {
                                 <div class="lx-detail-actions">
                                   @if (actions().check && offered(s.governance.accessStatus)) {
-                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="checkNow(s)">
-                                      <span pButtonLabel>Check now</span>
+                                    <button class="lx-btn lx-btn-outlined" type="button" (click)="checkNow(s)">
+                                      Check now
                                     </button>
                                   }
                                   @if (actions().pause) {
-                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" (click)="setActive(s, !s.active)">
-                                      <span pButtonLabel>{{ s.active ? 'Pause' : 'Resume' }}</span>
+                                    <button class="lx-btn lx-btn-outlined" type="button" (click)="setActive(s, !s.active)">
+                                      {{ s.active ? 'Pause' : 'Resume' }}
                                     </button>
                                   }
                                   @if (actions().governance) {
-                                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" [id]="'governance-' + s.id" (click)="editGovernance(s)">
-                                      <span pButtonLabel>Edit governance</span>
+                                    <button class="lx-btn lx-btn-outlined" type="button" [id]="'governance-' + s.id" (click)="editGovernance(s)">
+                                      Edit governance
                                     </button>
                                   }
                                   @if (actions().check && s.governance.accessStatus === 'UNREVIEWED') {
@@ -105,7 +105,7 @@
                                   }
                                 </div>
                               }
-                              @if (rowErrors()[s.id]; as e) { <p-message severity="error" size="small" variant="simple" data-testid="source-error">{{ e }}</p-message> }
+                              @if (rowErrors()[s.id]; as e) { <lx-message severity="error" size="small" data-testid="source-error">{{ e }}</lx-message> }
 
                               <div class="lx-detail-columns">
                                 <dl class="lx-detail-list" [attr.aria-label]="'Governance of ' + s.label">
@@ -130,7 +130,7 @@
                                 <section class="lx-history-section" [attr.aria-labelledby]="'history-' + s.id">
                                   <h3 class="lx-history-title" [id]="'history-' + s.id">Last checks</h3>
                                   @if (historyError(s.id); as e) {
-                                    <p-message severity="error" size="small" variant="simple">{{ e }}</p-message>
+                                    <lx-message severity="error" size="small">{{ e }}</lx-message>
                                   } @else if (checksOf(s.id); as checks) {
                                     @if (checks.length === 0) {
                                       <p class="lx-muted lx-no-checks">Not checked yet.</p>
@@ -156,7 +156,7 @@
                                     }
                                   } @else {
                                     <div class="lx-history-loading" role="status" aria-label="Loading the last checks">
-                                      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="1.25rem" /> }
+                                      @for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 1.25rem"></span> }
                                     </div>
                                   }
                                   @if (s.latestCheck?.outcome === 'FETCH_FAILED' && checksOf(s.id)) {
@@ -182,7 +182,7 @@
     </p-tabpanels>
   } @else if (!context.error() && !error()) {
     <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading rule sources">
-      @for (i of [1, 2, 3, 4]; track i) { <p-skeleton aria-hidden="true" height="2.5rem" /> }
+      @for (i of [1, 2, 3, 4]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 2.5rem"></span> }
     </div>
   }
 </p-tabs>

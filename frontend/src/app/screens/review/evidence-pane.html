@@ -16,7 +16,7 @@
       </section>
     }
     @if (v.providedLoading) {
-      <div class="lx-provided" role="status" aria-busy="true" aria-label="Loading the evidence people provided"><p-skeleton aria-hidden="true" width="14rem" height="1rem" /><p-skeleton aria-hidden="true" height="6rem" /></div>
+      <div class="lx-provided" role="status" aria-busy="true" aria-label="Loading the evidence people provided"><span class="lx-skeleton" aria-hidden="true" style="width: 14rem; height: 1rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 6rem"></span></div>
     }
   }
 </section>
@@ -36,16 +36,16 @@
     <div><dt>Characters</dt><dd class="lx-mono">{{ ev.charStart }}–{{ ev.charEnd }}</dd></div>
   </dl>
   @if (ev.courseRequired === false) {
-    <p-message severity="warn" size="small">From an elective. Not every student takes it.</p-message>
+    <lx-message severity="warn" size="small">From an elective. Not every student takes it.</lx-message>
   }
   <details class="lx-quote-only">
     <summary><ng-icon name="phosphorCaretRight" size="16" aria-hidden="true" />Quote only</summary>
     <blockquote class="lx-doc lx-quote" [attr.data-testid]="system ? 'evidence-quote' : 'provided-quote'">{{ ev.quote }}</blockquote>
   </details>
   @if (!wide()) {
-    <button pButton type="button" severity="secondary" [outlined]="true" size="small" class="lx-show-on-page"
+    <button type="button" class="lx-btn lx-btn-outlined lx-show-on-page"
             [attr.aria-expanded]="showOnPage().has(key)" [attr.aria-controls]="'evidence-page-' + key" (click)="toggleOnPage(key)">
-      <span pButtonLabel>Show on page</span>
+      Show on page
     </button>
   }
   <div [id]="'evidence-page-' + key" class="lx-evidence-page">

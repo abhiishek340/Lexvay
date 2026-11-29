@@ -3,12 +3,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { MenuItem, MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { IconField } from 'primeng/iconfield';
-import { InputIcon } from 'primeng/inputicon';
-import { InputText } from 'primeng/inputtext';
 import { Menu } from 'primeng/menu';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { firstValueFrom } from 'rxjs';
@@ -29,6 +24,7 @@ import {
   personActions, personStatus, upsert,
 } from './people-view';
 import { PersonDialog } from './person-dialog';
+import { Message } from '../../ui/message';
 
 /** People's definitions, behind its one Help button: how accounts work, then what each role may do. */
 const HELP: readonly HelpTerm[] = [
@@ -58,7 +54,7 @@ const ACTION_LABEL: Record<PersonAction, string> = {
 @Component({
   selector: 'lx-people',
   imports: [
-    DatePipe, FormsModule, NgIcon, ButtonDirective, ButtonLabel, IconField, InputIcon, InputText, Menu, Message, Select, TableModule,
+    DatePipe, FormsModule, NgIcon, Menu, Message, Select, TableModule,
     Help, Label, LxConfirm, LxDialogFooter, PersonDialog, SkeletonRows,
   ],
   templateUrl: './people.html',

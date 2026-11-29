@@ -2,14 +2,9 @@ import { Component, ElementRef, Injector, afterNextRender, inject, input, model,
 import { FormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorNotePencil } from '@ng-icons/phosphor-icons/regular';
-import auraTextarea from '@primeuix/themes/aura/textarea';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Textarea } from 'primeng/textarea';
 import { LxTooltip } from '../overlay/tooltip';
 import { DecisionKind } from '../../core/models';
-import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayMessage } from '../../theme/message-tokens';
+import { Message } from '../message';
 
 export const DECISION_BAR_ICONS = { phosphorNotePencil };
 
@@ -22,7 +17,7 @@ export const DECISION_BAR_ICONS = { phosphorNotePencil };
  */
 @Component({
   selector: 'lx-decision-bar',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, Message, Textarea, LxTooltip],
+  imports: [FormsModule, NgIcon, Message, LxTooltip],
   viewProviders: [provideIcons(DECISION_BAR_ICONS)],
   templateUrl: './decision-bar.html',
   styleUrl: './decision-bar.css',
@@ -41,10 +36,6 @@ export class DecisionBar {
 
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
   private readonly gapButton = viewChild<ElementRef<HTMLButtonElement>>('gapButton');
-
-  constructor() {
-    registerComponentTokens({ message: lexvayMessage, textarea: auraTextarea });
-  }
 
   /** Opens the note (Gap, G, the note button) and puts the cursor in it. */
   openNote(): void {

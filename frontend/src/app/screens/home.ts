@@ -1,33 +1,28 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { licenseLabel } from '../core/labels';
 import { Program } from '../core/models';
 import { problemDetail } from '../core/problem';
 import { SessionService } from '../core/session.service';
-import { registerComponentTokens } from '../theme/component-tokens';
-import { lexvayMessage } from '../theme/message-tokens';
-import { lexvaySkeleton } from '../theme/skeleton-tokens';
+import { Message } from '../ui/message';
 
 /** Lists the programs; the landing guard has already sent anyone with a single program to its overview. */
 @Component({
   selector: 'lx-home',
-  imports: [RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, Skeleton],
+  imports: [RouterLink, NgIcon, Message],
   template: `
     <div class="lx-page">
       <header class="lx-page-header">
         <div><h1>Programs</h1></div>
         @if (session.canSetUp()) {
-          <a pButton routerLink="/programs/new"><span pButtonLabel>New program</span></a>
+          <a class="lx-btn" routerLink="/programs/new">New program</a>
         }
       </header>
       @if (error(); as e) {
-        <p-message severity="error">{{ e }}</p-message>
+        <lx-message severity="error">{{ e }}</lx-message>
       } @else if (programs(); as list) {
         @if (list.length === 0) {
           <p class="lx-muted">No programs yet.</p>
@@ -43,7 +38,7 @@ import { lexvaySkeleton } from '../theme/skeleton-tokens';
           </ul>
         }
       } @else {
-        <div class="lx-skeleton" role="status" aria-busy="true" aria-label="Loading programs"><p-skeleton aria-hidden="true" width="24rem" height="2.5rem" /><p-skeleton aria-hidden="true" width="20rem" height="2.5rem" /></div>
+        <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading programs"><span class="lx-skeleton" aria-hidden="true" style="width: 24rem; height: 2.5rem"></span><span class="lx-skeleton" aria-hidden="true" style="width: 20rem; height: 2.5rem"></span></div>
       }
     </div>
   `,
@@ -52,7 +47,7 @@ import { lexvaySkeleton } from '../theme/skeleton-tokens';
     .lx-programs li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--p-lx-line); }
     .lx-programs a { font-weight: 500; }
     .lx-programs span { flex: 1; }
-    .lx-skeleton { display: flex; flex-direction: column; gap: 8px; }
+    .lx-loading { display: flex; flex-direction: column; gap: 8px; }
   `,
 })
 export class Home {
@@ -63,7 +58,6 @@ export class Home {
   readonly license = licenseLabel;
 
   constructor() {
-    registerComponentTokens({ message: lexvayMessage, skeleton: lexvaySkeleton });
     firstValueFrom(this.api.programs()).then((list) => this.programs.set(list))
       .catch((e: unknown) => this.error.set(problemDetail(e, 'The programs could not be loaded.')));
   }

@@ -3,10 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { phosphorArrowDown, phosphorArrowUp, phosphorTrash } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Listbox } from 'primeng/listbox';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { UserSummary } from '../../core/models';
@@ -25,6 +22,7 @@ import { Help, HelpTerm } from '../../ui/help';
 import { LxConfirm } from '../../ui/overlay/confirm';
 import { LxDialogFooter } from '../../ui/overlay/dialog';
 import { StatusMark } from '../../ui/status-mark';
+import { Message } from '../../ui/message';
 
 /** Rules' definitions, behind its one Help button (the screen, its new-version dialog and its requirement list). */
 const HELP: readonly HelpTerm[] = [
@@ -46,7 +44,7 @@ interface VersionGroup { label: string; code: string; name: string; items: Versi
 
 @Component({
   selector: 'lx-rules',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, LxConfirm, LxDialogFooter, Listbox, Message, Skeleton, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
+  imports: [FormsModule, LxConfirm, LxDialogFooter, Listbox, Message, NewRuleVersionDialog, RuleVersionDetail, RulesViews, Help, StatusMark],
   providers: [UnsavedChanges],
   templateUrl: './rules.html',
   styleUrl: './rules.css',

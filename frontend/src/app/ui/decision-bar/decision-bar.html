@@ -2,26 +2,26 @@
   <div class="lx-bar-note" id="decision-note" [hidden]="!open()">
     @if (open()) {
       <label for="decision-note-field" class="lx-bar-label">Note</label>
-      <textarea pTextarea id="decision-note-field" #field rows="3" [placeholder]="placeholder()" [ngModel]="note()" (ngModelChange)="note.set($event)"
-                [invalid]="!!error()" [attr.aria-describedby]="error() ? 'decision-note-error' : null" [fluid]="true"
+      <textarea class="lx-input" id="decision-note-field" #field rows="3" [placeholder]="placeholder()" [ngModel]="note()" (ngModelChange)="note.set($event)"
+                [attr.aria-invalid]="!!error() || null" [attr.aria-describedby]="error() ? 'decision-note-error' : null"
                 (keydown.escape)="closeIfEmpty($event)"></textarea>
-      @if (error(); as e) { <p-message id="decision-note-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+      @if (error(); as e) { <lx-message id="decision-note-error" severity="error" size="small">{{ e }}</lx-message> }
     }
   </div>
   <div class="lx-bar-actions">
-    <button pButton type="button" [disabled]="busy()" (click)="decide.emit('ACCEPTED')" aria-label="Accept evidence" aria-keyshortcuts="a"
+    <button class="lx-btn" type="button" [disabled]="busy()" (click)="decide.emit('ACCEPTED')" aria-label="Accept evidence" aria-keyshortcuts="a"
             lxTooltip="Accept, key A" lxTooltipPosition="top" [lxTooltipShowDelay]="500">
-      <span pButtonLabel>Accept</span>
+      Accept
     </button>
-    <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="busy()" (click)="decide.emit('EVIDENCE_REQUESTED')"
+    <button class="lx-btn lx-btn-outlined" type="button" [disabled]="busy()" (click)="decide.emit('EVIDENCE_REQUESTED')"
             aria-label="Request evidence" aria-keyshortcuts="r" lxTooltip="Request evidence, key R" lxTooltipPosition="top" [lxTooltipShowDelay]="500">
-      <span pButtonLabel>Request</span>
+      Request
     </button>
-    <button pButton type="button" #gapButton severity="danger" [outlined]="true" [disabled]="busy()" aria-keyshortcuts="g"
+    <button class="lx-btn lx-btn-outlined lx-btn-danger" type="button" #gapButton [disabled]="busy()" aria-keyshortcuts="g"
             [attr.aria-expanded]="open() ? null : false" [attr.aria-controls]="open() ? null : 'decision-note'"
             [lxTooltip]="open() ? '' : 'Confirm a gap, key G'" lxTooltipPosition="top" [lxTooltipShowDelay]="500"
             (click)="open() ? decide.emit('GAP_CONFIRMED') : openNote()">
-      <span pButtonLabel>{{ open() ? 'Confirm gap' : 'Gap' }}</span>
+      {{ open() ? 'Confirm gap' : 'Gap' }}
     </button>
     <button type="button" class="lx-bar-toggle" aria-label="Add note" [attr.aria-expanded]="open()" aria-controls="decision-note" (click)="toggleNote()">
       <ng-icon name="phosphorNotePencil" size="16" aria-hidden="true" />

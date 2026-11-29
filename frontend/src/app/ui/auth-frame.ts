@@ -27,7 +27,7 @@ import { Mark } from './mark';
     .lx-auth-column form { display: flex; flex-direction: column; gap: 16px; }
     .lx-auth-field { display: flex; flex-direction: column; gap: 6px; }
     .lx-auth-field label { font-size: 13px; line-height: 20px; font-weight: 500; }
-    .lx-auth-column form p-button { margin-top: 8px; }
+    .lx-auth-column form > .lx-btn { margin-top: 8px; }
   `,
 })
 export class AuthFrame {}

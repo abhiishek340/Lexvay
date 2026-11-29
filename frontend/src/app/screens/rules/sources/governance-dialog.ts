@@ -1,10 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { LxDialog, LxDialogFooter } from '../../../ui/overlay/dialog';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { RuleSourcesApi } from '../../../core/rule-sources-api';
 import { AccessStatus, Account, AuthorityClass, RuleSourceView, UserSummary } from '../../../core/models';
@@ -12,6 +9,7 @@ import { problemDetail } from '../../../core/problem';
 import { problemFieldOf } from '../../../core/problem-field';
 import { GOVERNANCE_WORDS, GovernanceField, GovernanceForm, Problems, governanceForm, governanceProblems, toGovernance } from './source-forms';
 import { ACCESS_LABEL, AUTHORITY_LABEL } from './source-view';
+import { Message } from '../../../ui/message';
 
 const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allowedPathPrefixes', 'expectedIdentifiers', 'accessStatus', 'accessNote', 'ownerUserId'];
 
@@ -22,13 +20,13 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
  */
 @Component({
   selector: 'lx-governance-dialog',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, Message, Select, Textarea],
+  imports: [FormsModule, LxDialog, LxDialogFooter, Message, Select],
   template: `
     <lx-dialog [header]="'Governance of ' + source().label" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="38rem" closeLabel="Cancel editing governance">
       @let f = form();
       @let p = problems();
       <form id="governance-form" class="lx-form" (ngSubmit)="submit()" novalidate>
-        @if (general(); as g) { <p-message severity="error" data-testid="governance-error">{{ g }}</p-message> }
+        @if (general(); as g) { <lx-message severity="error" data-testid="governance-error">{{ g }}</lx-message> }
         <div class="lx-field-row lx-even">
           <div class="lx-field">
             <span id="gov-authorityClass-label" class="lx-field-label">Class</span>
@@ -43,18 +41,18 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
         </div>
         <div class="lx-field">
           <label for="gov-accessNote" class="lx-field-label">Access note <span class="lx-muted">(optional)</span></label>
-          <textarea pTextarea id="gov-accessNote" rows="2" [ngModel]="f.accessNote" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('accessNote', $event)"
-                    [invalid]="!!p.accessNote" [attr.aria-describedby]="p.accessNote ? 'gov-accessNote-error' : null" [fluid]="true"></textarea>
-          @if (p.accessNote; as e) { <p-message id="gov-accessNote-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          <textarea class="lx-input" id="gov-accessNote" rows="2" [ngModel]="f.accessNote" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('accessNote', $event)"
+                    [attr.aria-invalid]="!!p.accessNote || null" [attr.aria-describedby]="p.accessNote ? 'gov-accessNote-error' : null"></textarea>
+          @if (p.accessNote; as e) { <lx-message id="gov-accessNote-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
         @for (list of lists; track list.field) {
           <div class="lx-field">
             <label [for]="'gov-' + list.field" class="lx-field-label">{{ list.label }}@if (list.optional) { <span class="lx-muted"> (optional)</span> }</label>
-            <textarea pTextarea [id]="'gov-' + list.field" rows="3" [ngModel]="f[list.field]" [ngModelOptions]="{ standalone: true }"
-                      (ngModelChange)="set(list.field, $event)" [invalid]="!!p[list.field]" [fluid]="true"
+            <textarea class="lx-input" [id]="'gov-' + list.field" rows="3" [ngModel]="f[list.field]" [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="set(list.field, $event)" [attr.aria-invalid]="!!p[list.field] || null"
                       [attr.aria-describedby]="'gov-' + list.field + '-hint' + (p[list.field] ? ' gov-' + list.field + '-error' : '')"></textarea>
             <p class="lx-meta" [id]="'gov-' + list.field + '-hint'">{{ list.hint }}</p>
-            @if (p[list.field]; as e) { <p-message [id]="'gov-' + list.field + '-error'" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            @if (p[list.field]; as e) { <lx-message [id]="'gov-' + list.field + '-error'" severity="error" size="small">{{ e }}</lx-message> }
           </div>
         }
         <div class="lx-field">
@@ -62,12 +60,12 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
           <p-select inputId="gov-ownerUserId" ariaLabelledBy="gov-ownerUserId-label" [options]="owners()" optionLabel="displayName" optionValue="id"
                     [showClear]="true" placeholder="No owner" [ngModel]="f.ownerUserId" [ngModelOptions]="{ standalone: true }"
                     (ngModelChange)="set('ownerUserId', $event ?? null)" [invalid]="!!p.ownerUserId" appendTo="body" [fluid]="true" />
-          @if (p.ownerUserId; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          @if (p.ownerUserId; as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
         </div>
       </form>
       <ng-template lxDialogFooter>
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
-        <button pButton type="submit" form="governance-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Save governance</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
+        <button class="lx-btn" type="submit" form="governance-form" [disabled]="busy()" [attr.aria-busy]="busy()">Save governance</button>
       </ng-template>
     </lx-dialog>
   `,

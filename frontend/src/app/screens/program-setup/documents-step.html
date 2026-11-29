@@ -13,7 +13,7 @@
     <p-fileupload #uploader mode="advanced" [multiple]="true" accept=".pdf,.docx,.txt" [customUpload]="true" [auto]="false" (onSelect)="chosen($event)"
                   styleClass="lx-dropzone">
       <ng-template #header let-choose="chooseCallback">
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="choose()"><span pButtonLabel>Choose files</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="choose()">Choose files</button>
       </ng-template>
       <ng-template #content>
         <p class="lx-drop-hint">PDF, Word or text<span aria-hidden="true">, or drop them here</span></p>
@@ -43,13 +43,13 @@
               <span class="lx-upload-word">{{ uploadLabel(entry) }}</span>
               @if (entry.state === 'FAILED') { <span class="lx-queue-message" role="status">{{ entry.message }}</span> }
               @if (entry.state === 'DUPLICATE' && entry.existingDocumentId; as existing) {
-                <button pButton type="button" [link]="true" size="small" (click)="open(existing, filenameOf(existing), $event.target)">
-                  <span pButtonLabel>Open {{ filenameOf(existing) }}</span>
+                <button class="lx-btn lx-btn-link" type="button" (click)="open(existing, filenameOf(existing), $event.target)">
+                  Open {{ filenameOf(existing) }}
                 </button>
               }
             </span>
             @if (entry.state !== 'UPLOADING' && entry.state !== 'READING') {
-              <button pButton type="button" [text]="true" severity="secondary" size="small" (click)="store.queue.remove(entry.key)"
+              <button class="lx-btn lx-btn-text" type="button" (click)="store.queue.remove(entry.key)"
                       [attr.aria-label]="'Remove ' + entry.file.name + ' from the list'"><ng-icon name="phosphorX" size="16" aria-hidden="true" /></button>
             }
           </li>
@@ -62,8 +62,8 @@
         </div>
       }
       <div class="lx-actions">
-        <button pButton type="button" [disabled]="store.queue.waiting().length === 0 || store.queue.busy() || !attested()" [loading]="store.queue.busy()" (click)="upload()">
-          <span pButtonLabel>Upload {{ store.queue.waiting().length || '' }} {{ store.queue.waiting().length === 1 ? 'file' : 'files' }}</span>
+        <button class="lx-btn" type="button" [disabled]="store.queue.waiting().length === 0 || store.queue.busy() || !attested()" [attr.aria-busy]="store.queue.busy()" (click)="upload()">
+          Upload {{ store.queue.waiting().length || '' }} {{ store.queue.waiting().length === 1 ? 'file' : 'files' }}
         </button>
       </div>
     }
@@ -119,7 +119,7 @@
     }
   </table>
 } @else {
-  <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading documents">@for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="3rem" /> }</div>
+  <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading documents">@for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3rem"></span> }</div>
 }
 
 <lx-sheet [heading]="reading()?.filename ?? 'Document'" headingId="document-sheet-heading" [open]="reading() !== null" (closed)="close()" size="narrow">

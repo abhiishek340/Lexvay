@@ -6,8 +6,8 @@
     </div>
     <lx-help [terms]="help" />
   </header>
-  @if (context.error(); as e) { <p-message severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
 
   @if (context.ready()) {
@@ -49,7 +49,7 @@
     } @empty {
       <div class="lx-empty-state">
         <p>No changes yet.</p>
-        <a pButton [outlined]="true" routerLink="../rules"><span pButtonLabel>Open rules</span></a>
+        <a class="lx-btn lx-btn-outlined" routerLink="../rules">Open rules</a>
       </div>
     }
   } @else if (!context.error()) {

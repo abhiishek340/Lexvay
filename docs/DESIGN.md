@@ -133,9 +133,14 @@ Status is always a mark plus a word; the mark alone is never the only carrier.
 - **StateMap** is retired from every screen and deleted with its tests; geography adds no information here.
 - **Buttons.** 32 px (36 px for the single primary action of a screen), radius 6, 13/500, 12 px horizontal padding.
   Primary: `ink` fill with `paper` text (dark: `ink` fill is light, text dark). Secondary: `surface` with a 1 px
-  `line-strong` border. Ghost: text only, `sunken` on hover. Destructive: secondary with `missing` text. Icons in
-  buttons only when the button has no text.
-- **Inputs.** 32 px, `surface`, 1 px `line-strong`, radius 6, 13 px text; focus is the 2 px accent ring (no glow).
+  `line-strong` border. Outlined: the same border on the page, no fill (Cancel, row actions). Ghost: text only,
+  `sunken` on hover. Destructive: secondary, outlined or ghost with `missing` text. Icons in buttons only when the
+  button has no text. Classes on a native `<button>` or `<a>` (`ui/button.css`: `lx-btn`, `lx-btn-secondary`,
+  `lx-btn-outlined`, `lx-btn-text`, `lx-btn-link`, `lx-btn-danger`, `lx-btn-lg`; D-736); busy is disabled with
+  `aria-busy`, never a spinner.
+- **Inputs.** 32 px, `surface`, 1 px `line-control`, radius 6, 13 px text; focus is the 2 px accent ring (no glow).
+  `lx-input` on a native `<input>` or `<textarea>`, invalid by `aria-invalid` (border in `missing`), the icon field and
+  the radio button beside it (`ui/input.css`, `ui/radio.css`; D-738). Messages are `lx-message` (D-737).
 - **Tables.** The default structure for lists. 40 px rows, 1 px `line` between rows, no outer card, header row in meta
   type on `paper` with a `line-strong` rule below. Hover is `sunken`; selection is `accent-wash` with a 2 px accent
   rule on the left. Numbers right aligned in `tnum`.

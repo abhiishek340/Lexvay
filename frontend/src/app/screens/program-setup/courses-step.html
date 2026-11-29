@@ -1,7 +1,7 @@
 <div class="lx-step-head">
   <h2 class="lx-panel-title">Courses</h2>
   @if (store.canEdit() && store.program()) {
-    <button pButton type="button" #addButton (click)="openAdd()"><span pButtonLabel>Add course</span></button>
+    <button class="lx-btn" type="button" #addButton (click)="openAdd()">Add course</button>
   }
 </div>
 
@@ -68,20 +68,20 @@
     }
   }
 } @else {
-  <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading courses">@for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="3.25rem" /> }</div>
+  <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading courses">@for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3.25rem"></span> }</div>
 }
 
 <lx-dialog header="Add course" [visible]="addOpen()" (visibleChange)="addOpen.set($event)" (hidden)="addClosed()" width="32rem" closeLabel="Cancel adding a course">
   @let c = course();
   @let p = courseProblems();
   <form id="add-course-form" class="lx-form" (ngSubmit)="addCourse()" novalidate>
-    @if (general(); as g) { <p-message severity="error">{{ g }}</p-message> }
+    @if (general(); as g) { <lx-message severity="error">{{ g }}</lx-message> }
     <div class="lx-field-row lx-field-row-code">
       <div class="lx-field">
         <label for="course-code">Code</label>
-        <input pInputText id="course-code" [ngModel]="c.code" name="code" (ngModelChange)="setCourse('code', $event)" [invalid]="!!p.code"
-               [attr.aria-describedby]="p.code ? 'course-code-error' : null" [fluid]="true" />
-        @if (p.code; as e) { <p-message id="course-code-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+        <input class="lx-input" id="course-code" [ngModel]="c.code" name="code" (ngModelChange)="setCourse('code', $event)" [attr.aria-invalid]="!!p.code || null"
+               [attr.aria-describedby]="p.code ? 'course-code-error' : null" />
+        @if (p.code; as e) { <lx-message id="course-code-error" severity="error" size="small">{{ e }}</lx-message> }
       </div>
       <div class="lx-field">
         <span class="lx-field-label">Catalog year</span>
@@ -90,9 +90,9 @@
     </div>
     <div class="lx-field">
       <label for="course-title">Title</label>
-      <input pInputText id="course-title" [ngModel]="c.title" name="title" (ngModelChange)="setCourse('title', $event)" [invalid]="!!p.title"
-             [attr.aria-describedby]="p.title ? 'course-title-error' : null" [fluid]="true" />
-      @if (p.title; as e) { <p-message id="course-title-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+      <input class="lx-input" id="course-title" [ngModel]="c.title" name="title" (ngModelChange)="setCourse('title', $event)" [attr.aria-invalid]="!!p.title || null"
+             [attr.aria-describedby]="p.title ? 'course-title-error' : null" />
+      @if (p.title; as e) { <lx-message id="course-title-error" severity="error" size="small">{{ e }}</lx-message> }
     </div>
     <div class="lx-switch">
       <p-toggleswitch inputId="course-required" [ngModel]="c.required" name="required" (ngModelChange)="setCourse('required', $event)" />
@@ -100,8 +100,8 @@
     </div>
   </form>
   <ng-template lxDialogFooter>
-    <button pButton type="button" severity="secondary" [outlined]="true" (click)="addOpen.set(false)"><span pButtonLabel>Cancel</span></button>
-    <button pButton type="submit" form="add-course-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Add course</span></button>
+    <button class="lx-btn lx-btn-outlined" type="button" (click)="addOpen.set(false)">Cancel</button>
+    <button class="lx-btn" type="submit" form="add-course-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add course</button>
   </ng-template>
 </lx-dialog>
 
@@ -109,12 +109,12 @@
   @if (versionOf(); as course) {
     <form id="add-version-form" class="lx-form" (ngSubmit)="addVersion()" novalidate>
       <p class="lx-version-course">{{ course.code }} {{ course.title }}<span class="lx-muted"> · now {{ currentYear(course) }}</span></p>
-      @if (general(); as g) { <p-message severity="error">{{ g }}</p-message> }
+      @if (general(); as g) { <lx-message severity="error">{{ g }}</lx-message> }
       <div class="lx-field">
         <label for="version-year">Catalog year</label>
-        <input pInputText id="version-year" placeholder="2027-28" [ngModel]="version().catalogYear" name="catalogYear"
-               (ngModelChange)="setVersion('catalogYear', $event)" [invalid]="!!versionProblem()" [attr.aria-describedby]="versionProblem() ? 'version-year-error' : 'version-year-note'" [fluid]="true" />
-        @if (versionProblem(); as e) { <p-message id="version-year-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+        <input class="lx-input" id="version-year" placeholder="2027-28" [ngModel]="version().catalogYear" name="catalogYear"
+               (ngModelChange)="setVersion('catalogYear', $event)" [attr.aria-invalid]="!!versionProblem() || null" [attr.aria-describedby]="versionProblem() ? 'version-year-error' : 'version-year-note'" />
+        @if (versionProblem(); as e) { <lx-message id="version-year-error" severity="error" size="small">{{ e }}</lx-message> }
       </div>
       <div class="lx-switch">
         <p-toggleswitch inputId="version-required" [ngModel]="version().required" name="required" (ngModelChange)="setVersion('required', $event)" />
@@ -124,7 +124,7 @@
     </form>
   }
   <ng-template lxDialogFooter>
-    <button pButton type="button" severity="secondary" [outlined]="true" (click)="versionOf.set(null)"><span pButtonLabel>Cancel</span></button>
-    <button pButton type="submit" form="add-version-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Add catalog year</span></button>
+    <button class="lx-btn lx-btn-outlined" type="button" (click)="versionOf.set(null)">Cancel</button>
+    <button class="lx-btn" type="submit" form="add-version-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add catalog year</button>
   </ng-template>
 </lx-dialog>

@@ -32,6 +32,17 @@ focus that now returns to a dialog's opener.
   now provides as `aria-describedby` (D-743).
 - `app.config.ts` keeps CDK overlays out of the browser's top layer while PrimeNG still draws select lists on the body.
 
+## Merged with LIB-1
+
+LIB-1 (D-736 to D-739) landed on `main` first. In the merge every overlay is LIB-2's and every button, message, field and
+skeleton inside it is LIB-1's: the dialog footers and the two confirmations (People, Rules' discard guard) draw `lx-btn`
+classes, with `[attr.aria-busy]` on the busy submit buttons, and the document viewer's tool buttons carry `lxTooltip`. The
+screen token sets drop what neither side still renders (`dialog`, `drawer`, `confirmdialog`, and LIB-1's message, skeleton,
+textarea, radio, icon field and text field where it removed them). `styles.css` keeps LIB-1's `primitives` layer and loses the
+last `.p-dialog-title` rule. `source-scan.spec.ts` gains a second scan, beside LIB-1's, that fails on any import of PrimeNG's
+Dialog, ConfirmDialog, Drawer, Tooltip or Popover, a `<p-dialog>`, `<p-confirmdialog>`, `<p-drawer>` or `<p-popover>`, or a
+`pTooltip` in `src`.
+
 ## Tests
 
 - **Vitest, one spec per primitive** (27 tests), in jsdom with every element given a box so CDK's focus checks apply:

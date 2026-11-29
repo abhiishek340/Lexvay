@@ -6,11 +6,11 @@
 <section class="lx-catalog-part" aria-labelledby="catalog-documents-heading">
   <h3 id="catalog-documents-heading" class="lx-catalog-heading">Catalog documents</h3>
   @if (store.documents() === null) {
-    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading catalog documents"><p-skeleton aria-hidden="true" height="2.5rem" /></div>
+    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading catalog documents"><span class="lx-skeleton" aria-hidden="true" style="height: 2.5rem"></span></div>
   } @else if (documents().length === 0) {
     <div class="lx-catalog-empty lx-catalog-empty-action" data-testid="catalog-documents-empty">
       <p>No degree plan or handbook yet.</p>
-      <button pButton type="button" severity="secondary" [outlined]="true" (click)="goTo.emit('DOCUMENTS')"><span pButtonLabel>Open Documents</span></button>
+      <button class="lx-btn lx-btn-outlined" type="button" (click)="goTo.emit('DOCUMENTS')">Open Documents</button>
     </div>
   } @else {
     <ul class="lx-catalog-docs" aria-label="Catalog documents">
@@ -24,9 +24,8 @@
           <!-- The workspace's live region says the result once; the row keeps it in view. -->
           <p class="lx-catalog-doc-result" [attr.data-state]="r?.state ?? null" data-testid="reading-result">{{ r ? (r.state === 'READING' ? 'Reading the catalog' : r.text) : '' }}</p>
           @if (store.canActOnCatalog()) {
-            <button pButton type="button" severity="secondary" [outlined]="true" size="small" class="lx-catalog-read" [disabled]="d.state !== 'READY' || isReading(d.document.id)"
-                    [loading]="isReading(d.document.id)" (click)="read(d)" [attr.aria-label]="'Read catalog: ' + d.document.filename">
-              <span pButtonLabel>Read catalog</span>
+            <button type="button" class="lx-btn lx-btn-outlined lx-catalog-read" [disabled]="d.state !== 'READY' || isReading(d.document.id)" [attr.aria-busy]="isReading(d.document.id)" (click)="read(d)" [attr.aria-label]="'Read catalog: ' + d.document.filename">
+              Read catalog
             </button>
           }
         </li>
@@ -71,10 +70,10 @@
                   </div>
                   @if (store.canActOnCatalog() && !p.decision) {
                     <div class="lx-actions">
-                      <button pButton type="button" severity="secondary" [outlined]="true" size="small" [disabled]="deciding().has(p.id)" [loading]="deciding().has(p.id)"
-                              (click)="accept(p)" [attr.aria-label]="'Accept: ' + fact(p)"><span pButtonLabel>Accept</span></button>
-                      <button pButton type="button" severity="secondary" [outlined]="true" size="small" [id]="'proposal-reject-' + p.id" [disabled]="deciding().has(p.id)"
-                              (click)="reject(p)" [attr.aria-label]="'Reject: ' + fact(p)"><span pButtonLabel>Reject</span></button>
+                      <button class="lx-btn lx-btn-outlined" type="button" [disabled]="deciding().has(p.id)" [attr.aria-busy]="deciding().has(p.id)"
+                              (click)="accept(p)" [attr.aria-label]="'Accept: ' + fact(p)">Accept</button>
+                      <button class="lx-btn lx-btn-outlined" type="button" [id]="'proposal-reject-' + p.id" [disabled]="deciding().has(p.id)"
+                              (click)="reject(p)" [attr.aria-label]="'Reject: ' + fact(p)">Reject</button>
                     </div>
                   }
                 </div>
@@ -89,7 +88,7 @@
     </section>
   }
 } @else {
-  <div class="lx-panel-skeleton lx-catalog-part" role="status" aria-busy="true" aria-label="Loading proposed facts">@for (i of [1, 2]; track i) { <p-skeleton aria-hidden="true" height="5rem" /> }</div>
+  <div class="lx-panel-skeleton lx-catalog-part" role="status" aria-busy="true" aria-label="Loading proposed facts">@for (i of [1, 2]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 5rem"></span> }</div>
 }
 
 <!-- What the stored documents and accepted facts do not supply yet, for the approved requirements: gaps in evidence, never a verdict. -->
@@ -123,7 +122,7 @@
   } @else if (manifestError(); as e) {
     <p class="lx-proposal-error" role="alert">{{ e }}</p>
   } @else {
-    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading what the documents do not show yet">@for (i of [1, 2]; track i) { <p-skeleton aria-hidden="true" height="3rem" /> }</div>
+    <div class="lx-panel-skeleton" role="status" aria-busy="true" aria-label="Loading what the documents do not show yet">@for (i of [1, 2]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3rem"></span> }</div>
   }
 </section>
 
