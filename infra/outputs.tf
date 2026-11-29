@@ -29,8 +29,18 @@ output "database_admin_secret_arn" {
 }
 
 output "database_secret_arn" {
-  description = "Passwords of the application database roles; create the roles with these values."
+  description = "Password of the application database role (the service's); create the role with this value."
   value       = aws_secretsmanager_secret.database.arn
+}
+
+output "database_owner_secret_arn" {
+  description = "Password of the schema owner role, under the admin key; create the role with this value. Only the migration task reads it."
+  value       = aws_secretsmanager_secret.database_owner.arn
+}
+
+output "migrate_task_definition_arn" {
+  description = "Run this task once, and wait for exit code 0, before a new image goes to the service: it applies the migrations as the schema owner."
+  value       = aws_ecs_task_definition.migrate.arn
 }
 
 output "anthropic_secret_arn" {

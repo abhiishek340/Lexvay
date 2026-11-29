@@ -112,6 +112,12 @@ describe('source scan', () => {
     expect(undeclared).toEqual([]);
   });
 
+  it('imports none of the PrimeNG pieces the static primitives replaced (LIB-1)', () => {
+    const replaced = /from 'primeng\/(?:button|message|skeleton|inputtext|textarea|iconfield|inputicon|radiobutton)'|<p-(?:button|message|skeleton|iconfield|inputicon|radiobutton)\b|\b(?:pButton|pButtonLabel|pInputText|pTextarea)\b/;
+    const all = [...SOURCES, ...files(THEME).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }))];
+    expect(all.filter(({ path, text }) => !path.endsWith('.spec.ts') && replaced.test(text)).map(({ path }) => path)).toEqual([]);
+  });
+
   it('catches what it is meant to catch', () => {
     expect('color: #FFF;'.match(HEX)).toEqual(['#FFF']);
     expect('<div #field (click)="x">'.match(HEX)).toBeNull();

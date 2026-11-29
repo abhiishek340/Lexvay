@@ -6,8 +6,8 @@
     </div>
     <div class="lx-title-actions"><lx-help [terms]="help" /></div>
   </header>
-  @if (context.error(); as e) { <p-message severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
   <!-- What just happened, for assistive technology: the toast says it on screen. -->
   <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
 
@@ -28,7 +28,7 @@
         <div class="lx-empty-state" data-testid="requests-empty">
           <p>{{ emptyText() }}</p>
           @if (filter() !== 'ANSWERED') {
-            <a pButton [routerLink]="['/programs', programId(), 'review']" severity="secondary" [outlined]="true"><span pButtonLabel>Open Review</span></a>
+            <a class="lx-btn lx-btn-outlined" [routerLink]="['/programs', programId(), 'review']">Open Review</a>
           }
         </div>
       } @else {
@@ -49,7 +49,7 @@
             @let reason = blocked(row);
             <tr [attr.data-ref]="row.requirementRef" [attr.data-state]="st.key">
               <td class="lx-toggle-cell">
-                <button pButton type="button" [pRowToggler]="row" severity="secondary" [text]="true" class="lx-toggle"
+                <button type="button" [pRowToggler]="row" class="lx-btn lx-btn-text lx-toggle"
                         [attr.aria-expanded]="isExpanded" [attr.aria-controls]="'request-detail-' + row.mappingId"
                         [attr.aria-label]="(isExpanded ? 'Hide' : 'Show') + ' details for ' + row.requirementRef">
                   <ng-icon name="phosphorCaretRight" size="16" aria-hidden="true" [class.lx-turned]="isExpanded" />
@@ -106,9 +106,9 @@
       }
     </section>
   } @else if (!context.error()) {
-    <div class="lx-skeleton" role="status" aria-busy="true" aria-label="Loading evidence requests">
-      <p-skeleton aria-hidden="true" width="16rem" height="2.5rem" />
-      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="3.5rem" /> }
+    <div class="lx-loading" role="status" aria-busy="true" aria-label="Loading evidence requests">
+      <span class="lx-skeleton" aria-hidden="true" style="width: 16rem; height: 2.5rem"></span>
+      @for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 3.5rem"></span> }
     </div>
   }
 </div>

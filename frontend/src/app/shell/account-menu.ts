@@ -1,7 +1,6 @@
 import { Component, inject, output, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Popover } from 'primeng/popover';
 import { SelectButton } from 'primeng/selectbutton';
 import { ROLE_LABEL } from '../core/labels';
@@ -18,7 +17,7 @@ import { SEGMENTED_TOKENS } from '../theme/segmented-tokens';
  */
 @Component({
   selector: 'lx-account-menu',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Popover, SelectButton],
+  imports: [FormsModule, Popover, SelectButton],
   template: `
     <p-popover #menu ariaLabel="Account" (onShow)="opened.emit(true)" (onHide)="opened.emit(false)">
       @if (session.user(); as user) {
@@ -31,8 +30,8 @@ import { SEGMENTED_TOKENS } from '../theme/segmented-tokens';
           <p-selectbutton [options]="themes" optionLabel="label" optionValue="value" [allowEmpty]="false"
                           [ngModel]="theme.theme()" (ngModelChange)="theme.set($event)" ariaLabelledBy="theme-label" />
         </div>
-        <button pButton type="button" [text]="true" severity="secondary" class="lx-account-out" (click)="signOut()">
-          <span pButtonLabel>Sign out</span>
+        <button type="button" class="lx-btn lx-btn-text lx-account-out" (click)="signOut()">
+          Sign out
         </button>
       }
     </p-popover>

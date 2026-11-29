@@ -5,17 +5,17 @@
       <p class="lx-meta lx-count" role="status" aria-live="polite" data-testid="message">{{ count() }}</p>
     </div>
     <div class="lx-title-actions">
-      <button pButton type="button" size="large" (click)="add()"><span pButtonLabel>Add person</span></button>
+      <button class="lx-btn lx-btn-lg" type="button" (click)="add()">Add person</button>
       <lx-help [terms]="help" />
     </div>
   </header>
 
   <div class="lx-toolbar" role="search" aria-label="Find people">
-    <p-iconfield class="lx-search">
-      <p-inputicon><ng-icon name="phosphorMagnifyingGlass" size="16" aria-hidden="true" /></p-inputicon>
-      <input pInputText type="search" aria-label="Search by name or email" placeholder="Search name or email" [ngModel]="query().text"
-             (ngModelChange)="set('text', $event)" fluid />
-    </p-iconfield>
+    <span class="lx-icon-field lx-search">
+      <span class="lx-input-icon"><ng-icon name="phosphorMagnifyingGlass" size="16" aria-hidden="true" /></span>
+      <input class="lx-input" type="search" aria-label="Search by name or email" placeholder="Search name or email" [ngModel]="query().text"
+             (ngModelChange)="set('text', $event)" />
+    </span>
     <p-select [options]="roleOptions" optionLabel="label" optionValue="value"
               [ngModel]="query().role" (ngModelChange)="set('role', $event)" placeholder="Role" ariaLabel="Role"
               [showClear]="true" appendTo="body" />
@@ -23,11 +23,11 @@
               [ngModel]="query().status" (ngModelChange)="set('status', $event)" placeholder="Status" ariaLabel="Status"
               [showClear]="true" appendTo="body" />
     @if (filtered()) {
-      <button pButton type="button" [text]="true" (click)="clear()"><span pButtonLabel>Clear</span></button>
+      <button class="lx-btn lx-btn-text" type="button" (click)="clear()">Clear</button>
     }
   </div>
 
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   @if (accounts()) {
     <div class="lx-table-frame">
@@ -53,7 +53,7 @@
             </td>
             <td class="lx-nowrap lx-created"><time [attr.datetime]="a.createdAt">{{ a.createdAt | date: 'd MMM y' }}</time></td>
             <td class="lx-actions">
-              <button pButton type="button" [text]="true" severity="secondary" class="lx-row-menu"
+              <button type="button" class="lx-btn lx-btn-text lx-row-menu"
                       [attr.aria-label]="'Actions for ' + a.displayName" aria-haspopup="menu"
                       [attr.aria-expanded]="menuOpen() && menuFor() === a.id" (click)="openMenu($event, a)">
                 <ng-icon name="phosphorDotsThree" size="16" aria-hidden="true" />
@@ -67,9 +67,9 @@
               <div class="lx-empty-state">
                 <p>{{ filtered() ? 'No one matches these filters.' : 'No people yet.' }}</p>
                 @if (filtered()) {
-                  <button pButton type="button" [outlined]="true" (click)="clear()"><span pButtonLabel>Clear filters</span></button>
+                  <button class="lx-btn lx-btn-outlined" type="button" (click)="clear()">Clear filters</button>
                 } @else {
-                  <button pButton type="button" [outlined]="true" (click)="add()"><span pButtonLabel>Add person</span></button>
+                  <button class="lx-btn lx-btn-outlined" type="button" (click)="add()">Add person</button>
                 }
               </div>
             </td>
@@ -98,19 +98,19 @@
           </div>
         }
         <p class="lx-consequence">{{ p.kind === 'access' && p.active ? 'They can sign in again.' : 'Their current session ends.' }}</p>
-        @if (confirmError(); as e) { <p-message severity="error" size="small" data-testid="confirm-error">{{ e }}</p-message> }
+        @if (confirmError(); as e) { <lx-message severity="error" size="small" data-testid="confirm-error">{{ e }}</lx-message> }
       </div>
     }
   </ng-template>
   <ng-template #footer>
     @if (pending(); as p) {
-      <button pButton type="button" severity="secondary" [outlined]="true" (click)="close()"><span pButtonLabel>Cancel</span></button>
+      <button class="lx-btn lx-btn-outlined" type="button" (click)="close()">Cancel</button>
       @if (p.kind === 'role') {
-        <button pButton type="button" [disabled]="confirmBusy() || newRole() === p.account.role" (click)="apply()"><span pButtonLabel>Change role</span></button>
+        <button class="lx-btn" type="button" [disabled]="confirmBusy() || newRole() === p.account.role" (click)="apply()">Change role</button>
       } @else if (p.active) {
-        <button pButton type="button" [disabled]="confirmBusy()" (click)="apply()"><span pButtonLabel>Reactivate</span></button>
+        <button class="lx-btn" type="button" [disabled]="confirmBusy()" (click)="apply()">Reactivate</button>
       } @else {
-        <button pButton type="button" severity="danger" [disabled]="confirmBusy()" (click)="apply()"><span pButtonLabel>Deactivate</span></button>
+        <button class="lx-btn lx-btn-secondary lx-btn-danger" type="button" [disabled]="confirmBusy()" (click)="apply()">Deactivate</button>
       }
     }
   </ng-template>

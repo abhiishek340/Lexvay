@@ -20,12 +20,12 @@
           <p-select inputId="add-state" ariaLabelledBy="add-state-label" [options]="store.addableStates()" optionLabel="name" optionValue="code" [filter]="true"
                     filterBy="name" placeholder="Choose a state" [ngModel]="chosen()" (ngModelChange)="chosen.set($event)" appendTo="body" class="lx-add-state-select"
                     />
-          <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="!chosen() || adding()" [loading]="adding()" (click)="addState()">
-            <span pButtonLabel>Add state</span>
+          <button class="lx-btn lx-btn-outlined" type="button" [disabled]="!chosen() || adding()" [attr.aria-busy]="adding()" (click)="addState()">
+            Add state
           </button>
         </div>
         <p class="lx-meta" id="add-state-help">A state cannot be removed: which states a program targets is not versioned, so removing one would rewrite what its earlier assessments covered.</p>
-        @if (stateError(); as e) { <p-message severity="error" size="small" variant="simple" data-testid="add-state-error">{{ e }}</p-message> }
+        @if (stateError(); as e) { <lx-message severity="error" size="small" data-testid="add-state-error">{{ e }}</lx-message> }
       </div>
     </div>
   }
@@ -52,7 +52,7 @@
     }
   </ul>
 
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
 
   <div class="lx-run">
     @if (store.run(); as r) {
@@ -74,9 +74,9 @@
     @if (store.program()?.withdrawn) {
       <p class="lx-muted lx-not-offered" data-testid="run-not-offered">Run assessment is not offered: an export withdrew this program.</p>
     } @else if (store.canRun() && !running()) {
-      <button pButton type="button" size="large" [disabled]="blocked() || starting()" [loading]="starting()" (click)="run()"
-              [severity]="store.run()?.view.status === 'FINISHED' ? 'secondary' : 'primary'" [outlined]="store.run()?.view.status === 'FINISHED'">
-        <span pButtonLabel>Run assessment</span>
+      <button type="button" class="lx-btn lx-btn-lg" [class.lx-btn-outlined]="store.run()?.view.status === 'FINISHED'"
+              [disabled]="blocked() || starting()" [attr.aria-busy]="starting()" (click)="run()">
+        Run assessment
       </button>
     }
   </div>

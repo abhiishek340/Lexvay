@@ -49,5 +49,7 @@ VOLUME /var/lexvay
 EXPOSE 8080 8090
 HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=3 \
     CMD curl --fail --silent --output /dev/null "http://localhost:${LEXVAY_PORT}/readyz" || exit 1
-# exec so the JVM is PID 1 and receives SIGTERM, which starts the graceful shutdown.
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+# exec so the JVM is PID 1 and receives SIGTERM, which starts the graceful shutdown. Arguments reach the application: the
+# migration step of a deployment runs this same image with the argument `migrate` (SEC-5), which applies the migrations as the
+# schema owner and exits; the service itself never holds the owner's credentials.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar \"$@\"", "lexvay"]

@@ -1,0 +1,33 @@
+/* Buttons (DESIGN.md "Buttons", D-736): classes on a native <button> or <a>, so the platform gives focus, Enter and Space,
+   form submission and the disabled state. 32 px, radius 6, 13/500 in Inter, 12 px horizontal padding.
+     <button type="submit" class="lx-btn">Save</button>                       primary: ink fill, paper words
+     <button type="button" class="lx-btn lx-btn-outlined">Cancel</button>     a 1 px line-strong border on the page
+     <button type="button" class="lx-btn lx-btn-secondary">Deactivate</button> the same border on surface
+     <button type="button" class="lx-btn lx-btn-text">Clear</button>          ghost: words only, sunken under the pointer
+     <button type="button" class="lx-btn lx-btn-link">Open file</button>      accent words, underlined under the pointer
+   lx-btn-danger gives secondary, outlined and text buttons `missing` words (destructive); lx-btn-lg is the single primary
+   action of a screen (36 px). Busy is [disabled] with [attr.aria-busy]; nothing spins. An icon (an ng-icon) goes only in
+   a button without visible words, which carries an aria-label. Its words keep proportional figures, as every control
+   has drawn them (D-736). */
+.lx-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden;
+  box-sizing: border-box; min-height: 32px; margin: 0; padding: 5px 12px;
+  font: inherit; font-feature-settings: inherit; font-family: var(--lx-font-sans); font-size: 13px; line-height: 20px; font-weight: 500;
+  font-variant-numeric: normal; letter-spacing: inherit; text-transform: none; white-space: nowrap; text-decoration: none; cursor: pointer; user-select: none;
+  color: var(--lx-paper); background: var(--lx-ink); border: 1px solid var(--lx-ink); border-radius: var(--lx-r-control);
+  transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease), border-color var(--lx-t-fast) var(--lx-ease);
+}
+.lx-btn:not(:disabled):is(:hover, :active) { background: var(--lx-ink-hover); border-color: var(--lx-ink-hover); }
+.lx-btn:disabled { cursor: default; opacity: .6; }
+
+.lx-btn-lg { min-height: 36px; padding: 7px 14px; }
+
+.lx-btn-outlined, .lx-btn-secondary { color: var(--lx-ink); background: transparent; border-color: var(--lx-line-strong); }
+.lx-btn-secondary { background: var(--lx-surface); }
+.lx-btn-text, .lx-btn-link { color: var(--lx-ink); background: transparent; border-color: transparent; }
+.lx-btn-link { color: var(--lx-accent); }
+.lx-btn-danger { color: var(--lx-missing); }
+.lx-btn-outlined:not(:disabled):is(:hover, :active),
+.lx-btn-secondary:not(:disabled):is(:hover, :active) { background: var(--lx-sunken); border-color: var(--lx-line-strong); }
+.lx-btn-text:not(:disabled):is(:hover, :active) { background: var(--lx-sunken); border-color: transparent; }
+.lx-btn-link:not(:disabled):is(:hover, :active) { background: transparent; border-color: transparent; text-decoration: underline; }

@@ -19,5 +19,5 @@
 
 /* On a phone the three actions share one row. */
 @media (max-width: 640px) {
-  .lx-bar-actions .p-button { flex: 1 1 auto; justify-content: center; }
+  .lx-bar-actions .lx-btn { flex: 1 1 auto; justify-content: center; }
 }

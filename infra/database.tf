@@ -33,11 +33,12 @@ resource "aws_db_instance" "main" {
   storage_encrypted     = true
   kms_key_id            = aws_kms_key.data.arn
 
-  # The administrator password is created and rotated by RDS in Secrets Manager. The application roles in
-  # local.db_owner_user and local.db_app_user are created from db/initdb/01-roles.sh, using that administrator.
+  # The administrator password is created and rotated by RDS in Secrets Manager, under the admin key that the service's roles
+  # cannot use. The database roles (local.db_owner_user, local.db_app_user and lexvay_definer, which nobody logs in as) are
+  # created from db/initdb/01-roles.sh, using that administrator.
   username                      = "lexvay_admin"
   manage_master_user_password   = true
-  master_user_secret_kms_key_id = aws_kms_key.data.arn
+  master_user_secret_kms_key_id = aws_kms_key.admin.arn
 
   db_subnet_group_name   = aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.database.id]

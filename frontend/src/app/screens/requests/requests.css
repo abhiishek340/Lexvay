@@ -44,7 +44,7 @@
 .lx-request-detail { display: grid; gap: 12px; padding: 4px 0 8px 32px; }
 .lx-request-detail div { display: flex; flex-direction: column; gap: 4px; }
 .lx-request-note { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
-.lx-skeleton { display: flex; flex-direction: column; gap: 8px; }
+.lx-loading { display: flex; flex-direction: column; gap: 8px; }
 
 /* Under 720 px each request is a block: the toggle at its left, the rest stacked, the answer count in words. */
 @media (max-width: 720px) {

@@ -1,0 +1,34 @@
+/* Text fields (DESIGN.md "Inputs", D-738): one class on a native <input> or <textarea>, which fills its field. 32 px,
+   surface, a 1 px line-control border (3:1, WCAG 1.4.11), radius 6, 13 px text; the pointer darkens the border, focus
+   turns it accent under the 2 px accent ring every focusable element draws (styles.css). An invalid field says so with
+   aria-invalid, which also draws its border in missing; its message is named by aria-describedby. What is typed keeps
+   proportional figures, as every field has drawn it (D-738).
+     <input class="lx-input" id="label" [attr.aria-invalid]="!!problem || null" [attr.aria-describedby]="problem ? 'label-error' : null" />
+     <textarea class="lx-input" rows="3"></textarea>
+     <textarea class="lx-input" rows="2" cdkTextareaAutosize></textarea>       grows with its text */
+.lx-input {
+  box-sizing: border-box; width: 100%; min-height: 32px; margin: 0; padding: 5px 12px;
+  font: inherit; font-feature-settings: inherit; font-size: 13px; line-height: 20px; font-weight: 400; font-variant-numeric: normal; letter-spacing: inherit;
+  color: var(--lx-ink); background: var(--lx-surface); border: 1px solid var(--lx-line-control); border-radius: var(--lx-r-control);
+  appearance: none;
+  transition: background-color var(--lx-t-fast), color var(--lx-t-fast), border-color var(--lx-t-fast);
+}
+.lx-input:enabled:hover { border-color: var(--lx-ink-2); }
+.lx-input:enabled:focus { border-color: var(--lx-accent); }
+.lx-input[aria-invalid='true'] { border-color: var(--lx-missing); }
+.lx-input:disabled { background: var(--lx-sunken); color: var(--lx-ink-2); }
+.lx-input::placeholder { color: var(--lx-ink-2); opacity: 1; }
+.lx-input[aria-invalid='true']::placeholder { color: var(--lx-missing); }
+textarea.lx-input { resize: vertical; }
+/* cdkTextareaAutosize sets the height of the content box, so the padding and border sit outside it, and the field fills
+   its container by stretching rather than by a 100 % width. */
+textarea.lx-input.cdk-textarea-autosize { box-sizing: content-box; width: -webkit-fill-available; width: stretch; overflow: hidden; }
+
+/* An icon inside a text field, 16 px, 12 px from the edge it sits on; the field's text keeps clear of it.
+     <span class="lx-icon-field"><span class="lx-input-icon"><ng-icon … /></span><input class="lx-input" … /></span> */
+.lx-icon-field { position: relative; display: block; }
+.lx-input-icon { position: absolute; z-index: 1; top: 50%; margin-top: -8px; line-height: 1; color: var(--lx-ink-2); }
+.lx-icon-field > .lx-input-icon:first-child { inset-inline-start: 12px; }
+.lx-icon-field > .lx-input-icon:last-child { inset-inline-end: 12px; }
+.lx-icon-field > input:not(:first-child) { padding-inline-start: 40px; }
+.lx-icon-field > input:not(:last-child) { padding-inline-end: 40px; }
