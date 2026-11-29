@@ -454,6 +454,13 @@ of every tenant's courses and documents (`PerfSeed.addAcademicExports`) and requ
 Index Scan using academic_tombstone_entity_idx on academic_tombstone t
 ```
 
+V036 dropped that index (AC-2d, D-692): the lookup is now `external_ref_entity_idx` for the record and the tombstone's unique key
+(source, kind, external id) for the tombstone. `IndexUsageTest` requires the key in the plan, and since PERF-4 (D-840 to D-842) it
+does so on a measured tenant with 2 000 withdrawals whose table is clustered by tenant (`PerfSeed.addWithdrawalVolume`). Before that,
+the tenant had 7 to 19 tombstones and the planner chose the key or `academic_tombstone_tenant_idx` depending on the physical order of
+the table, so one run in a while failed on a docs-only commit. A seed for a statement that competes with a tenant index must give the
+measured tenant enough rows that the intended index wins in the worst order.
+
 ## Audit trail seal (SEC-3)
 
 `AuditSealPerfTest` (`make perf`, `docs/decisions/SEC-3.md` D-537): 20 000 audit entries of the perf seed's volume are

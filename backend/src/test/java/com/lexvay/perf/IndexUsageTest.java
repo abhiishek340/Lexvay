@@ -67,6 +67,8 @@ class IndexUsageTest extends AbstractDatabaseTest {
     /** Audit entries added to every tenant, and to the tenant the statements run as: about 60 000 and 20 000 rows in all. */
     static final int AUDIT_ROWS_PER_TENANT = 300;
     static final int AUDIT_ROWS_OF_MEASURED_TENANT = 20_000;
+    /** Withdrawals added to the tenant the statements run as, so that the unique key of the tombstone wins by volume, not by insertion order (D-840). */
+    static final int WITHDRAWALS_OF_MEASURED_TENANT = 2_000;
     /** A plain Sort holds every matching row before the first leaves; an Incremental Sort only the rows of one timestamp. */
     static final Predicate<String> FULL_SORT = line -> line.matches("^\\s*(->\\s*)?Sort\\s+\\(cost=.*");
     static final Predicate<String> AUDIT_SEQUENTIAL_SCAN = line -> line.matches(".*Seq Scan on audit_log\\b.*");
@@ -118,6 +120,7 @@ class IndexUsageTest extends AbstractDatabaseTest {
              Statement statement = admin.createStatement()) {
             PerfSeed.addHistoryVolume(statement);
             PerfSeed.addAcademicExports(statement);
+            PerfSeed.addWithdrawalVolume(statement, tenantId, WITHDRAWALS_OF_MEASURED_TENANT);
             PerfSeed.addCatalogProposals(statement);
             large = PerfSeed.addLargeAssessments(statement, tenantId);
             PerfSeed.addAuditVolume(statement, tenantId, AUDIT_ROWS_PER_TENANT, AUDIT_ROWS_OF_MEASURED_TENANT);
