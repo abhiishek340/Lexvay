@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, model, output, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { RadioButton } from 'primeng/radiobutton';
 import { OUTCOME_LABEL } from '../../core/labels';
 import { Determination, Outcome } from '../../core/models';
@@ -18,7 +18,7 @@ const OUTCOMES: readonly Outcome[] = ['MEETS', 'DOES_NOT_MEET', 'NOT_DETERMINED'
  */
 @Component({
   selector: 'lx-sign-dialog',
-  imports: [DatePipe, FormsModule, ButtonDirective, ButtonLabel, Dialog, RadioButton, Seal],
+  imports: [DatePipe, FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, RadioButton, Seal],
   templateUrl: './sign-dialog.html',
   styleUrl: './sign-dialog.css',
 })

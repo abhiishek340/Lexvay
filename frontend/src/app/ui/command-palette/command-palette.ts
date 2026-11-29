@@ -9,7 +9,6 @@ import auraMenu from '@primeuix/themes/aura/menu';
 import { MenuItem } from 'primeng/api';
 import { CommandMenu } from 'primeng/commandmenu';
 import type { CommandMenuPassThrough } from 'primeng/types/commandmenu';
-import { Dialog } from 'primeng/dialog';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AssessmentRunner } from '../../core/assessment-runner';
@@ -17,8 +16,8 @@ import { ProgramContext } from '../../core/program-context';
 import { NO_FILTER, registerCsvUrl } from '../../core/register';
 import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayTokens as t } from '../../theme/lexvay-preset';
+import { LxDialog } from '../overlay/dialog';
 import { Command, CommandRun, PaletteAction, paletteCommands, paletteSections, pushRecent } from './commands';
 import { commandScore } from './fuzzy';
 
@@ -26,7 +25,6 @@ import { commandScore } from './fuzzy';
 export const PALETTE_ICONS = { phosphorBuildings, phosphorDownloadSimple, phosphorMapTrifold, phosphorPlay, phosphorPlus, phosphorTextAlignLeft };
 
 const PALETTE_TOKENS = {
-  dialog: lexvayDialog,
   menu: { ...auraMenu, root: { ...auraMenu.root, background: 'transparent', borderColor: 'transparent' } },
   commandmenu: {
     ...auraCommandmenu,
@@ -50,7 +48,7 @@ interface PaletteItem extends MenuItem { command$: Command }
  */
 @Component({
   selector: 'lx-command-palette',
-  imports: [NgIcon, CommandMenu, Dialog],
+  imports: [NgIcon, CommandMenu, LxDialog],
   templateUrl: './command-palette.html',
   styleUrl: './command-palette.css',
   viewProviders: [provideIcons(PALETTE_ICONS)],

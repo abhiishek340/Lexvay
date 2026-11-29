@@ -1,5 +1,4 @@
 import auraRadiobutton from '@primeuix/themes/aura/radiobutton';
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayTokens as t } from '../../theme/lexvay-preset';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { lexvaySkeleton } from '../../theme/skeleton-tokens';
@@ -11,7 +10,6 @@ import { lexvayTabs } from '../../theme/tabs-tokens';
  * with an ink-2 ring that reaches 3:1.
  */
 export const REVIEW_TOKENS = {
-  dialog: lexvayDialog,
   message: lexvayMessage,
   radiobutton: {
     ...auraRadiobutton,

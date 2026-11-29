@@ -2,7 +2,7 @@ import { Component, effect, inject, input, model, output, signal, untracked } fr
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
@@ -26,10 +26,9 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
  */
 @Component({
   selector: 'lx-record-status',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, Dialog, Message, Select, Textarea],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, LxDialog, LxDialogFooter, Message, Select, Textarea],
   template: `
-    <p-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-              [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel recording a status">
+    <lx-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel recording a status">
       @let f = form();
       @let p = problems();
       <form id="record-status-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -60,11 +59,11 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
           @if (p.datesBasis; as e) { <p-message id="st-datesBasis-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
         <button pButton type="submit" form="record-status-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Record status</span></button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
 })

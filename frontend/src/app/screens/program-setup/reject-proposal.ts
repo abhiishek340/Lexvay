@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
 import { Proposal } from '../../core/models';
@@ -17,11 +17,10 @@ import { SetupStore } from './setup-store';
  */
 @Component({
   selector: 'lx-reject-proposal',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, Message, Textarea],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, Message, Textarea],
   template: `
-    <p-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (onShow)="focusReason()" (onHide)="closed.emit()" [modal]="true"
-              [draggable]="false" [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body"
-              closeAriaLabel="Cancel rejecting">
+    <lx-dialog header="Reject proposed fact" [visible]="visible()" (visibleChange)="visible.set($event)" (shown)="focusReason()" (hidden)="closed.emit()" width="34rem"
+              closeLabel="Cancel rejecting">
       <form id="reject-proposal-form" class="lx-form" (ngSubmit)="submit()" novalidate>
         @if (proposal()) { <p class="lx-reject-fact" data-testid="reject-fact">{{ fact() }}</p> }
         <div class="lx-field">
@@ -33,11 +32,11 @@ import { SetupStore } from './setup-store';
           @if (problem(); as e) { <p-message id="reject-reason-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
         <button pButton type="submit" form="reject-proposal-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Reject</span></button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
   styles: `

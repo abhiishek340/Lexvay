@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../../ui/overlay/dialog';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
@@ -22,10 +22,9 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
  */
 @Component({
   selector: 'lx-governance-dialog',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, Message, Select, Textarea],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, Message, Select, Textarea],
   template: `
-    <p-dialog [header]="'Governance of ' + source().label" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true"
-              [draggable]="false" [resizable]="false" [style]="{ width: '38rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel editing governance">
+    <lx-dialog [header]="'Governance of ' + source().label" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="38rem" closeLabel="Cancel editing governance">
       @let f = form();
       @let p = problems();
       <form id="governance-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -66,11 +65,11 @@ const FIELD_ORDER: GovernanceField[] = ['authorityClass', 'allowedHosts', 'allow
           @if (p.ownerUserId; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
         <button pButton type="submit" form="governance-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Save governance</span></button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../../ui/form-dialog.css',
 })

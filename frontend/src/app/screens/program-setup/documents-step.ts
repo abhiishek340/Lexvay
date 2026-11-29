@@ -7,7 +7,7 @@ import { Select } from 'primeng/select';
 import { Skeleton } from 'primeng/skeleton';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
-import { Sheet } from '../../shared/sheet/sheet';
+import { Sheet } from '../../ui/overlay/sheet';
 import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
 import { DocumentState, currentVersion, documentKindLabel } from './setup-model';

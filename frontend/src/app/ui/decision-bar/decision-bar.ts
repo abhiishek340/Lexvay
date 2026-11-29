@@ -6,7 +6,7 @@ import auraTextarea from '@primeuix/themes/aura/textarea';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
 import { Textarea } from 'primeng/textarea';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../overlay/tooltip';
 import { DecisionKind } from '../../core/models';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
@@ -22,7 +22,7 @@ export const DECISION_BAR_ICONS = { phosphorNotePencil };
  */
 @Component({
   selector: 'lx-decision-bar',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, Message, Textarea, Tooltip],
+  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, Message, Textarea, LxTooltip],
   viewProviders: [provideIcons(DECISION_BAR_ICONS)],
   templateUrl: './decision-bar.html',
   styleUrl: './decision-bar.css',

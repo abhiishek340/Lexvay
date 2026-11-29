@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
@@ -22,7 +22,7 @@ type Phase = 'form' | 'code';
  */
 @Component({
   selector: 'lx-person-dialog',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Select, Skeleton],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputText, Message, Select, Skeleton],
   templateUrl: './person-dialog.html',
   styleUrl: './person-dialog.css',
 })

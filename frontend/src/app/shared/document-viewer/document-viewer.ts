@@ -5,16 +5,15 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorArrowSquareOut, phosphorCaretLeft, phosphorCaretRight, phosphorWarning } from '@ng-icons/phosphor-icons/regular';
 import auraInputnumber from '@primeuix/themes/aura/inputnumber';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { Message } from 'primeng/message';
 import { Skeleton } from 'primeng/skeleton';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { ApiService } from '../../core/api.service';
 import { DocumentPageCache } from '../../core/document-page-cache';
 import { problemDetail } from '../../core/problem';
 import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { lexvaySkeleton } from '../../theme/skeleton-tokens';
 import { CharRange, PassageSelection, isRange, ocrNote, rangeOffsets, softWrap, splitForHighlight } from './page-text';
@@ -37,7 +36,7 @@ const TOOLBAR_WIDTH = 168;
  */
 @Component({
   selector: 'lx-document-viewer',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, Dialog, InputNumber, Message, Skeleton, Tooltip],
+  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputNumber, Message, Skeleton, LxTooltip],
   viewProviders: [provideIcons(DOCUMENT_VIEWER_ICONS)],
   templateUrl: './document-viewer.html',
   styleUrl: './document-viewer.css',
@@ -122,7 +121,7 @@ export class DocumentViewer {
   private focused = false;
 
   constructor() {
-    registerComponentTokens({ dialog: lexvayDialog, inputnumber: auraInputnumber, message: lexvayMessage, skeleton: lexvaySkeleton });
+    registerComponentTokens({ inputnumber: auraInputnumber, message: lexvayMessage, skeleton: lexvaySkeleton });
     // After the cited page renders (and whenever the cited span changes), bring the mark into view.
     afterRenderEffect(() => {
       this.parts();

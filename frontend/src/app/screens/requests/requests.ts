@@ -10,7 +10,7 @@ import { Message } from 'primeng/message';
 import { SelectButton } from 'primeng/selectbutton';
 import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { BlockedReason, REQUEST_FILTERS, RequestFilter, RequestState, answersText, blockedReason, canAnswer, matchesRequestFilter, requestCounts, requestState } from '../../core/evidence-requests';
 import { EvidenceRequest, EvidenceResponse } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -54,7 +54,7 @@ export const BLOCKED_TEXT: Record<BlockedReason, { short: string; why: string }>
  */
 @Component({
   selector: 'lx-requests',
-  imports: [DatePipe, FormsModule, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, SelectButton, Skeleton, TableModule, Tooltip, Help, StatusMark, EvidenceDrawer],
+  imports: [DatePipe, FormsModule, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, SelectButton, Skeleton, TableModule, LxTooltip, Help, StatusMark, EvidenceDrawer],
   templateUrl: './requests.html',
   styleUrl: './requests.css',
 })

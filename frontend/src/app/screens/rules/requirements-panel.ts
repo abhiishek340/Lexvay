@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { AutoComplete } from 'primeng/autocomplete';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
@@ -33,7 +33,7 @@ import { Label } from '../../ui/label';
  */
 @Component({
   selector: 'lx-requirements-panel',
-  imports: [FormsModule, NgIcon, AutoComplete, ButtonDirective, ButtonLabel, Dialog, InputNumber, InputText, Message, Select, Skeleton, TableModule, Figure, Label, Textarea, Clamp],
+  imports: [FormsModule, NgIcon, AutoComplete, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputNumber, InputText, Message, Select, Skeleton, TableModule, Figure, Label, Textarea, Clamp],
   templateUrl: './requirements-panel.html',
   styleUrl: './requirements-panel.css',
 })

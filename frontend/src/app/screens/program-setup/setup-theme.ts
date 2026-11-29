@@ -3,8 +3,6 @@ import auraInputtext from '@primeuix/themes/aura/inputtext';
 import auraSelect from '@primeuix/themes/aura/select';
 import auraTextarea from '@primeuix/themes/aura/textarea';
 import { lexvayDatatable } from '../../theme/datatable-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
-import { lexvayDrawer } from '../../theme/drawer-tokens';
 import { lexvayFileupload } from '../../theme/fileupload-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { MULTISELECT_TOKENS } from '../../theme/multiselect-tokens';
@@ -18,7 +16,7 @@ import { lexvayToggleswitch } from '../../theme/toggleswitch-tokens';
  */
 export const SETUP_TOKENS = {
   ...MULTISELECT_TOKENS,
-  datatable: lexvayDatatable, dialog: lexvayDialog, drawer: lexvayDrawer, fileupload: lexvayFileupload, inputnumber: auraInputnumber, inputtext: auraInputtext,
+  datatable: lexvayDatatable, fileupload: lexvayFileupload, inputnumber: auraInputnumber, inputtext: auraInputtext,
   message: lexvayMessage, select: auraSelect, skeleton: lexvaySkeleton, stepper: lexvayStepper, textarea: auraTextarea,
   toggleswitch: lexvayToggleswitch,
 };

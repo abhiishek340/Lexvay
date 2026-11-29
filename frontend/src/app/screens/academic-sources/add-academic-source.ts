@@ -1,7 +1,7 @@
 import { Component, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
@@ -24,10 +24,9 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
  */
 @Component({
   selector: 'lx-add-academic-source',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Select, SelectButton],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputText, Message, Select, SelectButton],
   template: `
-    <p-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-              [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel adding a source">
+    <lx-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel adding a source">
       @let f = form();
       @let p = problems();
       <form id="add-academic-source-form" class="lx-form" (ngSubmit)="submit()" novalidate>
@@ -109,11 +108,11 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
                     [ngModel]="f.scheduleMinutes" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('scheduleMinutes', $event)" appendTo="body" [fluid]="true" />
         </div>
       </form>
-      <ng-template #footer>
+      <ng-template lxDialogFooter>
         <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
         <button pButton type="submit" form="add-academic-source-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Add source</span></button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
   styles: `

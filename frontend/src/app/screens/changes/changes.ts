@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Message } from 'primeng/message';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { problemDetail } from '../../core/problem';
@@ -36,7 +36,7 @@ export type RerunPhase = 'Queued' | 'Re-running' | 'Updating';
  */
 @Component({
   selector: 'lx-changes',
-  imports: [DatePipe, RouterLink, ButtonDirective, ButtonLabel, Message, Tooltip, Help, SkeletonRows],
+  imports: [DatePipe, RouterLink, ButtonDirective, ButtonLabel, Message, LxTooltip, Help, SkeletonRows],
   templateUrl: './changes.html',
   styleUrl: './changes.css',
 })

@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, model, output, signal, untracked }
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
@@ -21,7 +21,7 @@ const FIELD_ORDER: RuleVersionField[] = ['jurisdiction', 'licenseType', 'label',
 /** "New rule version": a contributor enters the rule text; the server stores it and queues extraction (202). */
 @Component({
   selector: 'lx-new-rule-version',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, Dialog, InputText, Message, Select, Textarea],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, LxDialog, LxDialogFooter, InputText, Message, Select, Textarea],
   templateUrl: './new-rule-version.html',
   styleUrl: '../../ui/form-dialog.css',
 })
@@ -105,16 +105,6 @@ export class NewRuleVersionDialog {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  /**
-   * Escape closes the calendar of the date picker, not the dialog. The picker takes the key (it marks it as handled) but
-   * lets it travel on, and the dialog's own Escape listener on the document skips a key only once the calendar has been
-   * rendered and has raised its layer above the dialog's. A key pressed before that, which is what a slow machine or fast
-   * typing gives, would close the dialog and drop what was entered, so a key the picker took stops here.
-   */
-  keepOpenWhenEscapeWasTaken(event: Event): void {
-    if (event.defaultPrevented) { event.stopPropagation(); }
   }
 
   private focusFirstProblem(): void {

@@ -1,5 +1,4 @@
-<p-dialog [header]="header()" [visible]="open()" (visibleChange)="open.set($event)" [modal]="true" [draggable]="false" [resizable]="false"
-          [style]="{ width: '32rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Close signing">
+<lx-dialog [header]="header()" [visible]="open()" (visibleChange)="open.set($event)" width="32rem" closeLabel="Close signing">
   @if (signed(); as d) {
     <div class="lx-signed" data-testid="signed-seal">
       <lx-seal [outcome]="d.outcome" [signer]="d.signedByName" [signedAt]="d.signedAt" />
@@ -27,7 +26,7 @@
       </div>
     </div>
   }
-  <ng-template #footer>
+  <ng-template lxDialogFooter>
     @if (signed()) {
       <button pButton type="button" #done (click)="open.set(false)"><span pButtonLabel>Done</span></button>
     } @else {
@@ -35,4 +34,4 @@
       <button pButton type="button" [disabled]="!outcome() || busy()" [loading]="busy()" (click)="submit()"><span pButtonLabel>Sign</span></button>
     }
   </ng-template>
-</p-dialog>
+</lx-dialog>
