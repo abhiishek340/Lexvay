@@ -71,6 +71,7 @@
                       <span [class]="o.tone">{{ o.label }}</span>
                       @if (r.status === 'REOPENED') { <lx-label>{{ statusOf(r) }}</lx-label> }
                     </span>
+                    @if (lawNoLongerInForce(r); as why) { <span class="lx-meta lx-cause" data-testid="law-no-longer-in-force">{{ why }}</span> }
                   </td>
                   <td class="lx-nowrap">{{ r.signedByName }}</td>
                   <td class="lx-nowrap"><time [attr.datetime]="r.signedAt" [attr.title]="r.signedAt | date: 'd MMMM y, HH:mm'">{{ r.signedAt | date: 'd MMM y' }}</time></td>
@@ -141,6 +142,7 @@
                       } @else {
                         <span class="lx-list-signature lx-muted">
                           {{ row.note }}@if (row.reopenedAt) { · reopened {{ row.reopenedAt | date: 'd MMM y' }} after a change }
+                          @if (row.lawNoLongerInForce) { <span class="lx-cause" data-testid="law-no-longer-in-force">{{ row.lawNoLongerInForce }}</span> }
                         </span>
                       }
                     </li>

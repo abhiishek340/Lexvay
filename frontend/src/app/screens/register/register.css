@@ -17,6 +17,8 @@
 .lx-row-link { cursor: pointer; }
 .lx-outcome { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--lx-space-1) var(--lx-space-2); }
 .lx-nowrap { white-space: nowrap; }
+/* The reason a row was reopened, quiet meta under its outcome; in a list row it follows the note on its own line. */
+.lx-cause { display: block; white-space: normal; max-width: 24rem; }
 .lx-copy { width: 32px; height: 32px; margin: -6px 0 -6px var(--lx-space-1); padding: 0; vertical-align: middle; }
 
 /* By program: three plain lists, each under its heading on a line-strong rule, a signed row led by its compact seal. */

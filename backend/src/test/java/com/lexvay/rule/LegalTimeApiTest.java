@@ -372,7 +372,11 @@ class LegalTimeApiTest extends AbstractAssessmentTest {
         assertThat(recordStatus(ruleVersionId, Map.of("legalStatus", "REPEALED", "effectiveFrom", "2026-01-01", "effectiveTo", "2026-12-01",
                 "datesBasis", "Repealed by a later notice"))).hasStatus(200);
 
-        assertThat(determinationRow(determinationId)).as("the signed record is exactly as it was").isEqualTo(before);
+        var after = new HashMap<>(determinationRow(determinationId));
+        assertThat(after.remove("status")).as("a repealed rule reopens the determination that cites it (LAW-7)").isEqualTo("REOPENED");
+        var signed = new HashMap<>(before);
+        signed.remove("status");
+        assertThat(after).as("the signed record is exactly as it was").isEqualTo(signed);
         assertThat(view(ruleVersionId).get("legalStatus").asString()).isEqualTo("REPEALED");
         assertThat(inForce("CA", LocalDate.now(java.time.ZoneOffset.UTC))).as("a new assessment no longer uses it").isEmpty();
     }

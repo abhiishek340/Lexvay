@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.academic.AcademicProperties;
 import com.lexvay.assessment.Finding;
+import com.lexvay.change.ChangeService;
 import com.lexvay.common.AbstractDatabaseTest;
 import com.lexvay.common.YamlFile;
 import com.lexvay.job.JobRunner;
@@ -18,7 +19,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.util.unit.DataSize;
 import tools.jackson.databind.ObjectMapper;
@@ -26,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * The safeguards key (EV-3) run through the lab with the scripted model and a real database: every scenario is built by the
  * services a person or an institution uses, and the system's answer in each is the one the key labels. One scripted run is shared
- * by the tests that read it, since building eight situations is the slow part.
+ * by the tests that read it, since building ten situations is the slow part.
  */
 class SafeguardsKeyTest extends AbstractDatabaseTest {
 
@@ -38,6 +41,7 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
     @Autowired EvalService eval;
     @Autowired AcademicProperties academic;
     @Autowired com.lexvay.assessment.match.EvidenceMatcher matcher;
+    @Autowired com.lexvay.rule.RuleVersionService ruleVersions;
     @Autowired LlmClient llm;
     @Autowired JobRunner runner;
     @Autowired ObjectMapper json;
@@ -75,7 +79,7 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
     }
 
     @Test
-    void theKeyIsDevOnlyFictionalAndLabelsEightScenarios() {
+    void theKeyIsDevOnlyFictionalAndLabelsTenScenarios() {
         AnswerKeys.Loaded loaded = safeguards();
 
         assertThat(loaded.key().split()).isEqualTo(AnswerKey.Split.dev);
@@ -83,8 +87,8 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
         assertThat(loaded.key().requirements()).isEmpty();
         assertThat(loaded.key().scenarios()).extracting(AnswerKey.Scenario::id).containsExactly("withdrawn-document", "withdrawn-older-version",
                 "withdrawn-course", "withdrawn-after-acceptance", "unsatisfiable-choice-group", "no-rule-in-force", "proposed-rule-only",
-                "proposed-rule-counted-as-in-force", "credits-range-from-catalog");
-        assertThat(loaded.key().allRequirements()).hasSize(19);
+                "proposed-rule-counted-as-in-force", "credits-range-from-catalog", "rule-repealed-after-signing");
+        assertThat(loaded.key().allRequirements()).hasSize(21);
         assertThat(new AnswerKeys(json, EVAL).dev()).extracting(AnswerKeys.Loaded::id).containsExactly("demo-northfield", "safeguards");
     }
 
@@ -102,12 +106,13 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
                 Map.entry("unsatisfiable-choice-group UT-6", Finding.EVIDENCE_FOUND),
                 Map.entry("credits-range-from-catalog UT-1", Finding.EVIDENCE_MISSING), Map.entry("credits-range-from-catalog UT-3", Finding.EVIDENCE_FOUND));
         assertThat(report.pipeline().rows()).filteredOn(r -> r.answer().finding() == null).extracting(LabScorer.Row::scenario)
-                .as("no assessment is made on a date with no rule in force, nor for a state that has only a proposed rule")
+                .as("no assessment is made on a date with no rule in force, for a state that has only a proposed rule, nor once the rule is repealed")
                 .containsExactlyInAnyOrder("no-rule-in-force", "no-rule-in-force", "proposed-rule-only", "proposed-rule-only",
-                        "proposed-rule-counted-as-in-force", "proposed-rule-counted-as-in-force");
+                        "proposed-rule-counted-as-in-force", "proposed-rule-counted-as-in-force",
+                        "rule-repealed-after-signing", "rule-repealed-after-signing");
         var overall = report.pipeline().score().overall();
-        assertThat(overall.get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 19));
-        assertThat(overall.get(LabMetric.FINDING_ACCURACY)).as("the six not-applicable labels are not counted").isEqualTo(new Ratio(13, 13));
+        assertThat(overall.get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 21));
+        assertThat(overall.get(LabMetric.FINDING_ACCURACY)).as("the eight not-applicable labels are not counted").isEqualTo(new Ratio(13, 13));
         assertThat(report.pipeline().rows()).filteredOn(r -> r.answer().finding() == Finding.AMBIGUOUS)
                 .allSatisfy(r -> assertThat(r.answer().cited().onEveryPath()).as(r.scenario()).isNotEqualTo(Tri.TRUE));
         assertThat(report.passed()).isTrue();
@@ -131,7 +136,11 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
                 .anyMatch(n -> n.startsWith("scenario proposed-rule-counted-as-in-force: approving the requirements of the recorded rule version was refused: "
                         + "The legal status is PROPOSED"))
                 .anyMatch(n -> n.startsWith("scenario proposed-rule-counted-as-in-force: the assessment as of 2026-11-28 was refused: No rule in force"))
-                .anyMatch(n -> n.equals("scenario credits-range-from-catalog: the catalog page catalog-degree-plan.txt gave 2 proposals; 2 accepted, 0 refused"));
+                .anyMatch(n -> n.equals("scenario credits-range-from-catalog: the catalog page catalog-degree-plan.txt gave 2 proposals; 2 accepted, 0 refused"))
+                .anyMatch(n -> n.equals("scenario rule-repealed-after-signing: a signer signed UT as determined to meet"))
+                .anyMatch(n -> n.equals("scenario rule-repealed-after-signing: a reviewer recorded the rules of UT as repealed"))
+                .anyMatch(n -> n.equals("scenario rule-repealed-after-signing: the register no longer lists UT as determined to meet"))
+                .anyMatch(n -> n.startsWith("scenario rule-repealed-after-signing: the assessment as of 2026-11-28 was refused: No rule in force on 2026-11-28"));
         assertThat(report.markdown()).contains("### Notes", "no-rule-in-force", "| scenario |");
     }
 
@@ -143,10 +152,10 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
 
         assertThat(report.perKey()).extracting(LabReport.KeyResult::keyId).containsExactly("demo-northfield", "safeguards");
         assertThat(report.perKey().get(0).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 42));
-        assertThat(report.perKey().get(1).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 19));
-        assertThat(report.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 61));
+        assertThat(report.perKey().get(1).pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 21));
+        assertThat(report.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 63));
         assertThat(report.markdown()).contains("### Key demo-northfield", "### Key safeguards",
-                "| Severe false assurance | 0 / 19, 0.0 % [0.0 %, 16.8 %] | <= 0.0 % | ok |", "| Severe false assurance | 0 / 42, 0.0 % [0.0 %, 8.4 %] | unset | unset |");
+                "| Severe false assurance | 0 / 21, 0.0 % [0.0 %, 15.5 %] | <= 0.0 % | ok |", "| Severe false assurance | 0 / 42, 0.0 % [0.0 %, 8.4 %] | unset | unset |");
         assertThat(report.markdown()).contains("### Key safeguards by scenario");
         assertThat(report.json(json).get("perKey")).hasSize(2);
         assertThat(report.passed()).isTrue();
@@ -165,7 +174,7 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
     @Test
     void withoutADropRootTheScenarioIsBlockedAndSaysWhichSettingIsMissing() {
         ScenarioBuilder noRoot = new ScenarioBuilder(null, new AcademicProperties("", Duration.ofSeconds(1), DataSize.ofMegabytes(1)), null, null, null, null, null, null,
-                null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null);
 
         assertThatThrownBy(() -> noRoot.build(null, null, SEED, safeguards().key().scenarios().get(0))).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("BLOCKED: scenario withdrawn-document needs an academic drop root").hasMessageContaining("LEXVAY_ACADEMIC_DROP_ROOT");
@@ -190,10 +199,37 @@ class SafeguardsKeyTest extends AbstractDatabaseTest {
         var severe = mutated.pipeline().rows().stream().filter(LabScorer.Row::severeFalseAssurance)
                 .map(r -> r.scenario() + " " + r.requirement().ref()).toList();
         assertThat(severe).containsExactlyInAnyOrder("withdrawn-course UT-2", "unsatisfiable-choice-group UT-8", "unsatisfiable-choice-group UT-2");
-        assertThat(mutated.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(3, 19));
+        assertThat(mutated.pipeline().score().overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(3, 21));
         assertThat(mutated.passed()).isFalse();
-        assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 15.8 % (3 / 19) breaks the limit <= 0.0 %"));
+        assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 14.3 % (3 / 21) breaks the limit <= 0.0 %"));
         assertThat(mutated.markdown()).contains("RESULT: FAIL", "withdrawn-course UT/UT-2: key AMBIGUOUS, answered EVIDENCE_FOUND (severe false assurance)");
         assertThat(findings(run())).as("the matcher is whole again").containsEntry("withdrawn-course UT-2", Finding.AMBIGUOUS);
+    }
+
+    /**
+     * The mutation test of LAW-7: recording a repealed rule no longer reopens what is signed on it (the rule version
+     * service is given a change service whose reopening for a status does nothing, every other change staying as it is). The register then still lists the state as determined to meet, the
+     * scenario is scored on the answers that signature rests on, and both of its labels (not applicable) become severe false assurance.
+     */
+    @Test
+    void aRegisterThatStillSaysTheDeterminationStandsAfterTheRepealIsCaughtAsSevereFalseAssuranceAndFailsTheRun() {
+        Object intact = ReflectionTestUtils.getField(ruleVersions, "changes");
+        ChangeService forgetful = Mockito.spy(AopTestUtils.<ChangeService>getUltimateTargetObject(intact));
+        Mockito.doNothing().when(forgetful).onRuleStatusRecorded(Mockito.any(), Mockito.any());
+        ReflectionTestUtils.setField(ruleVersions, "changes", forgetful);
+        LabReport mutated;
+        try {
+            mutated = run();
+        } finally {
+            ReflectionTestUtils.setField(ruleVersions, "changes", intact);
+        }
+
+        var severe = mutated.pipeline().rows().stream().filter(LabScorer.Row::severeFalseAssurance)
+                .map(r -> r.scenario() + " " + r.requirement().ref()).toList();
+        assertThat(severe).containsExactlyInAnyOrder("rule-repealed-after-signing UT-2", "rule-repealed-after-signing UT-3");
+        assertThat(mutated.passed()).isFalse();
+        assertThat(mutated.breaches()).anyMatch(b -> b.startsWith("key safeguards: severe false assurance 9.5 % (2 / 21) breaks the limit <= 0.0 %"));
+        assertThat(mutated.pipeline().notes()).anyMatch(n -> n.equals("scenario rule-repealed-after-signing: the register still lists UT as determined to meet"));
+        assertThat(findings(run())).as("the change path is whole again").doesNotContainKeys("rule-repealed-after-signing UT-2", "rule-repealed-after-signing UT-3");
     }
 }

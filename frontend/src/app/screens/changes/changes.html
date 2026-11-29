@@ -37,7 +37,7 @@
                 <dl class="lx-log-details" [id]="'change-' + r.id">
                   <div><dt>Reopened</dt><dd>{{ r.affects }}</dd></div>
                   <div><dt>{{ r.versionNoun }}</dt><dd>{{ r.fromFull }}</dd></div>
-                  <div><dt>Replaced by</dt><dd>{{ r.toFull }}</dd></div>
+                  <div><dt>{{ r.becomes }}</dt><dd>{{ r.toFull }}</dd></div>
                   @if (r.event.courseCode) { <div><dt>Course</dt><dd>{{ r.event.courseCode }}</dd></div> }
                   <div><dt>Recorded</dt><dd>{{ r.createdAt | date: 'd MMM y, HH:mm' }}</dd></div>
                 </dl>

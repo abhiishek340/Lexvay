@@ -1,3 +1,5 @@
+import { formatDate } from '@angular/common';
+import { OUT_OF_FORCE_LABEL } from '../../core/labels';
 import { ChangeEvent, Determination } from '../../core/models';
 import { CHANGE_KIND } from './change-kind';
 import { rerunBlocker } from './change-rules';
@@ -16,6 +18,8 @@ export interface ChangeRow {
   fromFull: string;
   toFull: string;
   versionNoun: string;
+  /** The label of `toFull` in the details: "Replaced by" for a change of version, "Now" for a rule that is no longer in force. */
+  becomes: string;
   open: boolean;
   /** "Re-run assessment" or "Re-run matching" (CHANGE_KIND). */
   action: string;
@@ -66,7 +70,7 @@ export function affects(ids: string[], jurisdictionName: (code: string) => strin
 export function changeRow(e: ChangeEvent, jurisdictionName: (code: string) => string, determinations: Determination[]): ChangeRow {
   const kind = CHANGE_KIND[e.kind];
   const base = {
-    id: e.id, event: e, open: e.status === 'OPEN', action: kind.action, blocker: rerunBlocker(e),
+    id: e.id, event: e, becomes: 'Replaced by', open: e.status === 'OPEN', action: kind.action, blocker: rerunBlocker(e),
     affects: affects(e.reopenedDeterminationIds, jurisdictionName, determinations), createdAt: e.createdAt,
   };
   if (e.kind === 'RULE_VERSION') {
@@ -92,6 +96,14 @@ export function changeRow(e: ChangeEvent, jurisdictionName: (code: string) => st
     return {
       ...base, subject, rest: ` pathway changed: ${label} ${change}`, name: `${subject} pathway, ${label} ${change}`,
       fromFull: change === 'added' ? 'Not in the pathway' : label, toFull: change === 'added' ? label : 'Retired', versionNoun: 'Pathway group',
+    };
+  }
+  if (e.kind === 'RULE_STATUS') {
+    const subject = `${e.jurisdiction ? jurisdictionName(e.jurisdiction) : 'State'} rules`;
+    const now = `${OUT_OF_FORCE_LABEL[e.ruleStatus ?? 'UNKNOWN']} on ${formatDate(e.ruleStatusOn ?? e.createdAt, 'd MMM y', 'en-US')}`;
+    return {
+      ...base, becomes: 'Now', subject, rest: ` are no longer in force: ${now.charAt(0).toLowerCase()}${now.slice(1)}`,
+      name: `${subject}, no longer in force`, fromFull: e.oldLabel ?? 'Rule version', toFull: now, versionNoun: 'Rule version',
     };
   }
   if (e.kind === 'WITHDRAWAL') {

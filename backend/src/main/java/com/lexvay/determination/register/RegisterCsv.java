@@ -33,7 +33,8 @@ final class RegisterCsv {
             new Column("Rule effective from", RegisterRow::ruleEffectiveFrom),
             new Column("Versions hash", RegisterRow::versionsHash),
             new Column("Assessment ID", RegisterRow::assessmentId),
-            new Column("Course versions", RegisterRow::courseVersionCount));
+            new Column("Course versions", RegisterRow::courseVersionCount),
+            new Column("Reopened because", r -> r.ruleNoLongerInForce() == null ? null : r.ruleNoLongerInForce().sentence()));
 
     private RegisterCsv() {
     }

@@ -3,6 +3,8 @@ package com.lexvay.report;
 import com.lexvay.determination.DeterminationRepository;
 import com.lexvay.determination.DeterminationStatus;
 import com.lexvay.determination.Outcome;
+import com.lexvay.determination.RuleNoLongerInForce;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -28,24 +30,27 @@ public class ReportRepository {
             SELECT r.id AS report_id, r.created_at AS generated_at, d.id AS determination_id, p.id AS program_id,
                    p.name AS program_name, j.code AS jurisdiction_code, rv.label AS rule_version_label, d.outcome,
                    u.display_name AS signed_by_name, d.signed_at, d.status, d.versions_hash,
-                   CASE WHEN d.status = 'REOPENED' THEN %s END AS reopened_at
+                   CASE WHEN d.status = 'REOPENED' THEN %s END AS reopened_at, lc.rule_status, lc.rule_status_on
             FROM report r
             JOIN determination d ON d.id = r.determination_id
             JOIN program p ON p.id = d.program_id
             JOIN jurisdiction j ON j.id = d.jurisdiction_id
             JOIN rule_version rv ON rv.id = d.rule_version_id
             JOIN app_user u ON u.id = d.signed_by
+            LEFT JOIN LATERAL %s lc ON true
             WHERE r.content_sha256 = :h
             ORDER BY r.created_at DESC, r.id DESC
             LIMIT 2
-            """.formatted(DeterminationRepository.reopenedAt("d.id"));
+            """.formatted(DeterminationRepository.reopenedAt("d.id"),
+            DeterminationRepository.reopenedByRuleStatus("CASE WHEN d.status = 'REOPENED' THEN d.id END"));
 
     private static final RowMapper<ReportCheck.Match> MATCH = (rs, i) -> new ReportCheck.Match(
             rs.getObject("report_id", UUID.class), rs.getObject("generated_at", OffsetDateTime.class),
             rs.getObject("determination_id", UUID.class), rs.getObject("program_id", UUID.class), rs.getString("program_name"),
             rs.getString("jurisdiction_code"), rs.getString("rule_version_label"), Outcome.valueOf(rs.getString("outcome")),
             rs.getString("signed_by_name"), rs.getObject("signed_at", OffsetDateTime.class), DeterminationStatus.valueOf(rs.getString("status")),
-            rs.getObject("reopened_at", OffsetDateTime.class), rs.getString("versions_hash"));
+            rs.getObject("reopened_at", OffsetDateTime.class), rs.getString("versions_hash"),
+            rs.getString("rule_status") == null ? null : new RuleNoLongerInForce(rs.getString("rule_status"), rs.getObject("rule_status_on", LocalDate.class)));
 
     private final JdbcClient jdbc;
 

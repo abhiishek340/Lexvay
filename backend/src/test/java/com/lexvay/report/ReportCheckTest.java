@@ -26,6 +26,8 @@ import tools.jackson.databind.JsonNode;
 class ReportCheckTest extends AbstractAssessmentTest {
 
     @Autowired JdbcClient jdbc;
+    @Autowired ReportService reports;
+    @Autowired com.lexvay.determination.DeterminationRepository determinations;
 
     ReviewFixtures rf;
     ReviewFixtures.Scenario s;
@@ -168,6 +170,49 @@ class ReportCheckTest extends AbstractAssessmentTest {
             assertThat(entry.get("entity_id")).isEqualTo(reportId);
             assertThat(detail(entry).get("match").asBoolean()).isTrue();
         });
+    }
+
+    /**
+     * LAW-7: a determination reopened because the law it cites stopped being in force says so, in the check of its report and in the
+     * header of a report made after the reopening; a determination reopened for another reason says only that it was reopened.
+     */
+    @Test
+    void aDeterminationReopenedBecauseItsLawEndedSaysWhyInTheCheckAndInANewReport() throws Exception {
+        var body = Map.of("legalStatus", "REPEALED", "effectiveFrom", "2026-01-01", "datesBasis", "Fictional notice");
+        assertThat(mvc.post().uri("/api/v1/rule-versions/" + s.ruleVersionId() + "/status").with(user(t.reviewer())).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)).exchange()).hasStatus(200);
+        String today = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString();
+
+        JsonNode m = fx.read(check(t.signer(), pdf)).get("matchDetails");
+
+        assertThat(m.get("determinationStatus").asString()).isEqualTo("REOPENED");
+        assertThat(m.get("ruleNoLongerInForce").get("status").asString()).isEqualTo("REPEALED");
+        assertThat(m.get("ruleNoLongerInForce").get("on").asString()).isEqualTo(today);
+        var content = TenantContext.runAs(t.tenantId(), () -> reports.content(determinations.findById(determinationId).orElseThrow()));
+        assertThat(content.header()).anySatisfy(row -> assertThat(row).containsExactly("Reopened because",
+                "Law cited is no longer in force: Repealed on " + today));
+        assertThat(content.header()).anySatisfy(row -> assertThat(row).containsExactly("Status", "Reopened by a later change"));
+    }
+
+    @Test
+    void aDeterminationReopenedForAnotherReasonHasNoRuleCauseInTheCheckOrANewReport() throws Exception {
+        JsonNode courses = fx.read(mvc.get().uri("/api/v1/programs/" + s.programId() + "/courses").with(user(t.reviewer())).exchange());
+        String course605 = null;
+        for (JsonNode course : courses) {
+            if (course.get("code").asString().equals("COUN 605")) {
+                course605 = course.get("id").asString();
+            }
+        }
+        assertThat(mvc.post().uri("/api/v1/courses/" + course605 + "/versions").with(user(t.contributor())).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("catalogYear", "2027-28", "required", true)))
+                .exchange()).hasStatus(201);
+
+        JsonNode m = fx.read(check(t.signer(), pdf)).get("matchDetails");
+
+        assertThat(m.get("determinationStatus").asString()).isEqualTo("REOPENED");
+        assertThat(m.get("ruleNoLongerInForce").isNull()).isTrue();
+        var content = TenantContext.runAs(t.tenantId(), () -> reports.content(determinations.findById(determinationId).orElseThrow()));
+        assertThat(content.header()).noneSatisfy(row -> assertThat(row[0]).isEqualTo("Reopened because"));
     }
 
     @Test

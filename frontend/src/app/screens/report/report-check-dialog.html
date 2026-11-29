@@ -17,7 +17,10 @@
           <a class="lx-row-action lx-open" [routerLink]="['/programs', v.report.programId, 'report']" [queryParams]="{ jurisdiction: v.report.jurisdiction }"
              (click)="open.set(false)">Open report</a>
         } @else if (v.kind === 'reopened') {
-          <ul class="lx-facts" aria-label="Report facts"><li>{{ v.place }}</li></ul>
+          <ul class="lx-facts" aria-label="Report facts">
+            <li>{{ v.place }}</li>
+            @if (v.reason) { <li data-testid="law-no-longer-in-force">{{ v.reason }}</li> }
+          </ul>
         } @else {
           <p class="lx-facts">Any change to the file, even saving it again, changes its fingerprint.</p>
         }

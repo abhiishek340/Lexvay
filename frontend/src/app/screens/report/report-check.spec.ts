@@ -8,7 +8,7 @@ const names = (code: string): string => ({ CA: 'California' })[code] ?? code;
 const signed: ReportCheckMatch = {
   reportId: 'r', generatedAt: '2026-11-26T15:04:00Z', determinationId: 'd', programId: 'p', programName: 'M.S. Clinical Mental Health Counseling',
   jurisdictionCode: 'CA', ruleVersionLabel: 'Demo rule set California 2026', outcome: 'DOES_NOT_MEET', signedByName: 'Dana Whitfield',
-  signedAt: '2026-11-25T10:00:00Z', determinationStatus: 'SIGNED', reopenedAt: null, versionsHash: 'a'.repeat(64),
+  signedAt: '2026-11-25T10:00:00Z', determinationStatus: 'SIGNED', reopenedAt: null, ruleNoLongerInForce: null, versionsHash: 'a'.repeat(64),
 };
 const matched = (m: ReportCheckMatch): ReportCheck => ({ match: true, sha256: SHA, matchDetails: m });
 
@@ -33,9 +33,16 @@ describe('report check result views', () => {
       kind: 'reopened',
       headline: 'Matches, but this determination was reopened on 27 November 2026',
       place: 'California · M.S. Clinical Mental Health Counseling',
+      reason: null,
       fingerprint: { sha256: SHA, short: '3f9a1c0be47d2e85' },
     });
     expect(view).not.toHaveProperty('seal');
+  });
+
+  it('says why a determination was reopened when the law it cites stopped being in force', () => {
+    const view = checkView(matched({ ...signed, determinationStatus: 'REOPENED', reopenedAt: '2026-11-27T09:30:00Z',
+      ruleNoLongerInForce: { status: 'REPEALED', on: '2026-11-27' } }), names);
+    expect(view).toMatchObject({ kind: 'reopened', reason: 'Law cited is no longer in force: Repealed on 27 Nov 2026' });
   });
 
   it('shows no match as one fact about the workspace, with the fingerprint of the file', () => {

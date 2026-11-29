@@ -10,6 +10,8 @@ import com.lexvay.common.TenantContext;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
 import com.lexvay.program.Withdrawal;
+import com.lexvay.rule.RuleVersionRepository;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,7 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Spec section 7. A new rule version or course version creates a change event, reopens the signed
  * determinations that depend on the old version (D-029) and marks the mappings that cite it stale. A pathway group
  * that is added or retired creates one as well and reopens the program's signed determinations (D-667), and so does a
- * course or document an academic export withdrew that a signed determination's evidence cites (D-688). The re-run is a
+ * course or document an academic export withdrew that a signed determination's evidence cites (D-688), and so does a rule
+ * version that is recorded as, or found to be, out of force while a signed determination names it (LAW-7). The re-run is a
  * job; its preconditions are checked here so the caller gets a 409 instead of a failed job.
  */
 @Service
@@ -196,6 +199,85 @@ public class ChangeService {
         });
     }
 
+    /** A signed determination that rests on a rule version now out of force, and why that version is. */
+    private record OutOfForceCitation(UUID determinationId, UUID ruleVersionId, String label, String cause, LocalDate on, UUID statusRowId) {
+    }
+
+    /**
+     * Finds the signed determinations whose rule version is out of force on {@code :asOf} and reopens them, in one statement. The
+     * condition is {@link RuleVersionRepository#OUT_OF_FORCE}, the negation of what the selection of the rule in force asks (D-556),
+     * read from {@code rule_version_current}, so the version's newest status row decides. {@code :ruleVersionId} limits it to one
+     * version; null checks them all. The cause is the recorded status when it is not a final one, else EXPIRED (the end date passed),
+     * and it applies from the end date when that is not in the future, else from {@code :asOf}. The status row it rests on is the
+     * version's newest, null when no correction was ever recorded. The outer select reports each reopened determination from the
+     * rows it saw before the update.
+     */
+    private static final String REOPEN_OUT_OF_FORCE = """
+            WITH out_of_force AS (
+                SELECT d.id AS determination_id, rv.id AS rule_version_id, rv.label,
+                       CASE WHEN %1$s THEN 'EXPIRED' ELSE rv.legal_status END AS cause,
+                       LEAST(rv.effective_to, CAST(:asOf AS date)) AS on_date,
+                       (SELECT s.id FROM rule_version_status s WHERE s.rule_version_id = rv.id
+                        ORDER BY s.recorded_at DESC, s.id DESC LIMIT 1) AS status_row_id
+                FROM determination d
+                JOIN rule_version_current rv ON rv.id = d.rule_version_id
+                WHERE d.status = 'SIGNED' AND (CAST(:ruleVersionId AS uuid) IS NULL OR rv.id = :ruleVersionId) AND %2$s
+            ), reopened AS (
+                UPDATE determination SET status = 'REOPENED' WHERE id IN (SELECT determination_id FROM out_of_force) RETURNING id
+            )
+            SELECT o.* FROM out_of_force o JOIN reopened r ON r.id = o.determination_id
+            ORDER BY o.rule_version_id, o.determination_id
+            """.formatted(RuleVersionRepository.FINAL_STATUS, RuleVersionRepository.OUT_OF_FORCE);
+
+    /**
+     * Called inside the transaction that records a status or an end date for a rule version, once that position is out of force on
+     * {@code today} ({@link com.lexvay.rule.LegalPosition#outOfForce}). The version's signed determinations are reopened and one
+     * event names the status row (LAW-7, D-816). A version no signed determination cites has nothing reopened and no event.
+     */
+    public void onRuleStatusRecorded(UUID ruleVersionId, LocalDate today) {
+        reopenOutOfForce(ruleVersionId, today);
+    }
+
+    /**
+     * The nightly check of one tenant: every signed determination whose rule version is out of force on {@code today} is reopened,
+     * with one event per version. A reopened determination is no longer signed, so a second run finds nothing and makes no event
+     * (D-819). Returns how many determinations it reopened.
+     */
+    public int onRuleExpiryChecked(LocalDate today) {
+        return reopenOutOfForce(null, today);
+    }
+
+    private int reopenOutOfForce(UUID ruleVersionId, LocalDate today) {
+        Map<UUID, List<OutOfForceCitation>> byVersion = jdbc.sql(REOPEN_OUT_OF_FORCE).param("asOf", today).param("ruleVersionId", ruleVersionId)
+                .query((rs, i) -> new OutOfForceCitation(rs.getObject("determination_id", UUID.class), rs.getObject("rule_version_id", UUID.class),
+                        rs.getString("label"), rs.getString("cause"), rs.getObject("on_date", LocalDate.class),
+                        rs.getObject("status_row_id", UUID.class)))
+                .list().stream().collect(Collectors.groupingBy(OutOfForceCitation::ruleVersionId, LinkedHashMap::new, Collectors.toList()));
+        byVersion.forEach((versionId, citations) -> {
+            OutOfForceCitation first = citations.get(0);
+            UUID eventId = changes.insertRuleStatus(TenantContext.require(), versionId, first.cause(), first.on(), first.statusRowId(),
+                    CurrentUser.idOrNull());
+            String reason = "Law cited is no longer in force: " + first.label() + ", " + first.cause() + " on " + first.on();
+            for (OutOfForceCitation citation : citations) {
+                audit.record("DETERMINATION_REOPENED", "determination", citation.determinationId(),
+                        Map.of("changeEventId", eventId.toString(), "reason", reason));
+            }
+            Map<String, Object> detail = new LinkedHashMap<>();
+            detail.put("kind", "RULE_STATUS");
+            detail.put("oldId", versionId.toString());
+            detail.put("newId", versionId.toString());
+            detail.put("ruleStatus", first.cause());
+            detail.put("ruleStatusOn", first.on().toString());
+            if (first.statusRowId() != null) {
+                detail.put("ruleVersionStatusId", first.statusRowId().toString());
+            }
+            detail.put("reopenedDeterminations", citations.size());
+            detail.put("staleMappings", 0);
+            audit.record("CHANGE_EVENT_CREATED", "change_event", eventId, detail);
+        });
+        return byVersion.values().stream().mapToInt(List::size).sum();
+    }
+
     @Transactional(readOnly = true)
     public List<ChangeEventView> list() {
         return changes.findViews();
@@ -213,20 +295,26 @@ public class ChangeService {
         if (view.kind() == ChangeKind.COURSE_VERSION && !view.newVersionHasDocument()) {
             throw new ConflictException("Upload a document for the new course version before re-running");
         }
-        UUID jobId = view.kind() == ChangeKind.PATHWAY || view.kind() == ChangeKind.WITHDRAWAL ? assessAgain(view)
-                : jobs.enqueue(JobType.RERUN_CHANGE, changeEventId, Map.of("changeEventId", changeEventId.toString()));
+        UUID jobId = switch (view.kind()) {
+            case PATHWAY, WITHDRAWAL, RULE_STATUS -> assessAgain(view);
+            case RULE_VERSION, COURSE_VERSION -> jobs.enqueue(JobType.RERUN_CHANGE, changeEventId, Map.of("changeEventId", changeEventId.toString()));
+        };
         audit.record("CHANGE_RERUN_REQUESTED", "change_event", changeEventId, Map.of("kind", view.kind().name(), "jobId", jobId.toString()));
         return new RerunResult(changeEventId, jobId);
     }
 
     /**
-     * A pathway change or a withdrawal is handled by assessing the program again: the new assessment records the pathway in
-     * force (D-664), which is what the signing guard compares, and reads the withdrawals again, so it cites nothing an export
-     * withdrew (AC-2b, D-656, D-657). The assessment's job is the re-run, and the event is closed with the request (D-668, D-691).
+     * A pathway change, a withdrawal or a rule that went out of force is handled by assessing the program again: the new assessment
+     * records the pathway in force (D-664), which is what the signing guard compares, reads the withdrawals again, so it cites nothing
+     * an export withdrew (AC-2b, D-656, D-657), and selects the rule in force today (D-556), which may be the version that replaced
+     * the one that ended, or none (409 "No rule in force", and the event stays open). The assessment's job is the re-run, and the event
+     * is closed with the request (D-668, D-691, D-821). A rule version's event belongs to every program whose determination it reopened;
+     * each is assessed, and the job returned is the first one's.
      */
     private UUID assessAgain(ChangeEventView view) {
-        UUID jobId = assessments.start(view.programId(), null).jobId();
+        List<UUID> programs = view.kind() == ChangeKind.RULE_STATUS ? changes.programsOf(view.reopenedDeterminationIds()) : List.of(view.programId());
+        List<UUID> jobIds = programs.stream().map(program -> assessments.start(program, null).jobId()).toList();
         changes.markHandled(view.id());
-        return jobId;
+        return jobIds.getFirst();
     }
 }

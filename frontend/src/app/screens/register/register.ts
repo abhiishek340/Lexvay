@@ -11,7 +11,7 @@ import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { ToggleSwitch } from 'primeng/toggleswitch';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
-import { OUTCOME_LABEL, STATUS_LABEL } from '../../core/labels';
+import { OUTCOME_LABEL, STATUS_LABEL, lawNoLongerInForce } from '../../core/labels';
 import { DeterminationLists, Jurisdiction, Outcome, Program, RegisterFilter, RegisterRow } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
@@ -128,6 +128,11 @@ export class Register {
   /** A row's outcome in words, in its colour where it has one. */
   outcomeOf(row: RegisterRow): { label: string; tone: string } {
     return { label: OUTCOME_LABEL[row.outcome], tone: OUTCOME_TONE[row.outcome] };
+  }
+
+  /** The quiet line under a reopened row when its law stopped being in force; null otherwise. */
+  lawNoLongerInForce(row: RegisterRow): string | null {
+    return lawNoLongerInForce(row.ruleNoLongerInForce);
   }
 
   statusOf(row: RegisterRow): string {

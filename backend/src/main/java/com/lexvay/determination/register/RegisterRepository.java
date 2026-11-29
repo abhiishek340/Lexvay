@@ -4,6 +4,7 @@ import com.lexvay.common.WhereClause;
 import com.lexvay.determination.DeterminationRepository;
 import com.lexvay.determination.DeterminationStatus;
 import com.lexvay.determination.Outcome;
+import com.lexvay.determination.RuleNoLongerInForce;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -26,13 +27,15 @@ public class RegisterRepository {
                    d.signed_by, u.display_name AS signed_by_name, d.signed_at,
                    d.rule_version_id, rv.label AS rule_version_label, rv.effective_from AS rule_effective_from,
                    d.versions_hash, d.assessment_id,
-                   (SELECT count(*) FROM determination_course_version dcv WHERE dcv.determination_id = d.id) AS course_version_count
+                   (SELECT count(*) FROM determination_course_version dcv WHERE dcv.determination_id = d.id) AS course_version_count,
+                   lc.rule_status, lc.rule_status_on
             FROM determination d
             JOIN program p ON p.id = d.program_id
             JOIN jurisdiction j ON j.id = d.jurisdiction_id
             JOIN rule_version_current rv ON rv.id = d.rule_version_id
             JOIN app_user u ON u.id = d.signed_by
-            """;
+            LEFT JOIN LATERAL %s lc ON true
+            """.formatted(DeterminationRepository.reopenedByRuleStatus("CASE WHEN d.status = 'REOPENED' THEN d.id END"));
 
     /**
      * One row per target jurisdiction of the program (one row with a null code when it has none). {@code s} is the
@@ -45,7 +48,7 @@ public class RegisterRepository {
                    j.code AS jurisdiction_code, j.name AS jurisdiction_name,
                    s.id AS determination_id, s.outcome, s.signed_by, u.display_name AS signed_by_name, s.signed_at,
                    rv.label AS rule_version_label, s.versions_hash,
-                   r.id AS reopened_id, %s AS reopened_at
+                   r.id AS reopened_id, %s AS reopened_at, lc.rule_status, lc.rule_status_on
             FROM program p
             LEFT JOIN program_jurisdiction pj ON pj.program_id = p.id
             LEFT JOIN jurisdiction j ON j.id = pj.jurisdiction_id
@@ -59,9 +62,10 @@ public class RegisterRepository {
                 SELECT d.id FROM determination d
                 WHERE s.id IS NULL AND d.program_id = p.id AND d.jurisdiction_id = pj.jurisdiction_id AND d.status = 'REOPENED'
                 ORDER BY d.signed_at DESC, d.id DESC LIMIT 1) r ON true
+            LEFT JOIN LATERAL %s lc ON true
             WHERE p.id = :programId
             ORDER BY j.code
-            """.formatted(DeterminationRepository.reopenedAt("r.id"));
+            """.formatted(DeterminationRepository.reopenedAt("r.id"), DeterminationRepository.reopenedByRuleStatus("r.id"));
 
     private static final ResultSetExtractor<Optional<DeterminationLists>> LISTS = RegisterRepository::readLists;
 
@@ -95,7 +99,13 @@ public class RegisterRepository {
                 rs.getString("signed_by_name"), rs.getObject("signed_at", OffsetDateTime.class),
                 rs.getObject("rule_version_id", UUID.class), rs.getString("rule_version_label"),
                 rs.getObject("rule_effective_from", LocalDate.class), rs.getString("versions_hash"),
-                rs.getObject("assessment_id", UUID.class), rs.getInt("course_version_count"));
+                rs.getObject("assessment_id", UUID.class), rs.getInt("course_version_count"), cause(rs));
+    }
+
+    /** The cause of a reopening by a rule that stopped being in force; null for a determination reopened otherwise or not at all. */
+    private static RuleNoLongerInForce cause(ResultSet rs) throws SQLException {
+        String status = rs.getString("rule_status");
+        return status == null ? null : new RuleNoLongerInForce(status, rs.getObject("rule_status_on", LocalDate.class));
     }
 
     private static Optional<DeterminationLists> readLists(ResultSet rs) throws SQLException {
@@ -118,7 +128,7 @@ public class RegisterRepository {
                     rs.getObject("signed_by", UUID.class), rs.getString("signed_by_name"),
                     rs.getObject("signed_at", OffsetDateTime.class), rs.getString("rule_version_label"),
                     rs.getString("versions_hash"), rs.getObject("reopened_id", UUID.class),
-                    rs.getObject("reopened_at", OffsetDateTime.class)));
+                    rs.getObject("reopened_at", OffsetDateTime.class), cause(rs)));
         }
         return program == null ? Optional.empty() : Optional.of(DeterminationLists.of(program, generatedAt, targets));
     }
