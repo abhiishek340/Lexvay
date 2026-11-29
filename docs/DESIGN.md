@@ -50,8 +50,9 @@ around it.
 - Motion: native CSS and View Transitions only.
 
 ## Colour tokens
-Defined once in the preset as `light-dark()` pairs, published as `--p-lx-*`. No other colour may appear in any
-stylesheet (a unit test scans `frontend/src` for hex, rgb and hsl literals outside the token files).
+Defined once as `light-dark()` pairs in plain CSS, `frontend/src/app/theme/tokens.css`, published as `--lx-<token>`
+(D-733); the `--p-lx-*` names remain aliases until LIB-12 (D-734). No other colour may appear in any stylesheet (a unit
+test scans `frontend/src` for hex, rgb and hsl literals outside the token files).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -76,7 +77,7 @@ pair passes WCAG AA; `tokens.spec.ts` proves it over this table.
 **Radius.** 6 px for controls and labels, 8 px for overlays and the report sheet, 0 for page sections and tables,
 full circle only for status dots and avatars.
 **Elevation.** Page content has none. Overlays (menu, popover, dialog, toast): `0 12px 32px -8px rgb(20 21 23 /
-.14), 0 0 0 1px var(--p-lx-line)`; dark mode uses the 1 px line plus `0 12px 32px -8px rgb(0 0 0 / .5)`.
+.14), 0 0 0 1px var(--lx-line)`; dark mode uses the 1 px line plus `0 12px 32px -8px rgb(0 0 0 / .5)`.
 **Spacing.** A 4 px grid: 4, 8, 12, 16, 24, 32, 40, 56, 80. Page padding 40 px (20 px under 640 px). Content max width
 1200 px, left aligned under the title (not centred in a void). Sections are 40 px apart with a hairline between them.
 
