@@ -9,6 +9,7 @@ import com.lexvay.document.Document;
 import com.lexvay.document.DocumentRepository;
 import com.lexvay.job.JobRepository;
 import com.lexvay.job.JobType;
+import com.lexvay.privacy.PrivacyRepository;
 import com.lexvay.program.ProgramService;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,9 +33,10 @@ public class ProposalService {
     private final DocumentRepository documents;
     private final JobRepository jobs;
     private final AuditService audit;
+    private final PrivacyRepository privacy;
 
     ProposalService(ProposalRepository proposals, ProposalApplier applier, CatalogProfiles profiles, ProgramService programs,
-                    DocumentRepository documents, JobRepository jobs, AuditService audit) {
+                    DocumentRepository documents, JobRepository jobs, AuditService audit, PrivacyRepository privacy) {
         this.proposals = proposals;
         this.applier = applier;
         this.profiles = profiles;
@@ -42,6 +44,7 @@ public class ProposalService {
         this.documents = documents;
         this.jobs = jobs;
         this.audit = audit;
+        this.privacy = privacy;
     }
 
     /** Queues the reading of a document of the program; the id of the job. The result is audited when the job has run. */
@@ -51,6 +54,9 @@ public class ProposalService {
         Document document = documents.findById(documentId).filter(d -> programId.equals(d.programId()))
                 .orElseThrow(() -> new NotFoundException("Document not found in this program"));
         profiles.select(document);
+        if (privacy.held(documentId)) {
+            throw new ConflictException("The document is held for privacy review; an administrator decides before it is read");
+        }
         if (documents.page(documentId, 1).isEmpty()) {
             throw new ConflictException("The document has not been read yet; ask again when its text is ready");
         }

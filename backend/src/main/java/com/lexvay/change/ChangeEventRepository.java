@@ -1,5 +1,6 @@
 package com.lexvay.change;
 
+import com.lexvay.privacy.DocumentPrivacy;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -92,7 +93,7 @@ public class ChangeEventRepository {
                        (rn.requirements_approved_at IS NOT NULL) AS approved,
                        c.code AS course_code, co.catalog_year AS old_year, cn.catalog_year AS new_year,
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
-                               WHERE d.course_version_id = cn.id) AS has_doc,
+                               WHERE d.course_version_id = cn.id AND %s) AS has_doc,
                        pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change,
                        (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
                         WHERE ce.pathway_change = 'COURSE_ADDED' AND m.group_id = pg.id
@@ -119,7 +120,7 @@ public class ChangeEventRepository {
                 LEFT JOIN course c ON c.id = cn.course_id
                 LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
                 LEFT JOIN program pr ON pr.id = pg.program_id
-                """ + where + " ORDER BY ce.created_at DESC, ce.id DESC");
+                """.formatted(DocumentPrivacy.released("d")) + where + " ORDER BY ce.created_at DESC, ce.id DESC");
         params.forEach(spec::param);
         return spec.query(VIEW).list();
     }

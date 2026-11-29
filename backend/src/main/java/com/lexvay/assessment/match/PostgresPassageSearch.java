@@ -1,6 +1,7 @@
 package com.lexvay.assessment.match;
 
 import com.lexvay.document.TextSource;
+import com.lexvay.privacy.DocumentPrivacy;
 import com.lexvay.program.Withdrawal;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -88,6 +89,12 @@ public class PostgresPassageSearch implements PassageSearch {
     private static final String NOT_WITHDRAWN = "NOT EXISTS (SELECT 1 FROM academic_tombstone td WHERE td.kind = 'DOCUMENT' AND td.entity_id = d.id)";
 
     /**
+     * A page is a candidate only when its document is neither withdrawn by an export nor held by the privacy screen (PRIV-1):
+     * a held document's text never reaches a ranking, a requirement's evidence or a model.
+     */
+    private static final String READABLE = NOT_WITHDRAWN + " AND " + DocumentPrivacy.released("d");
+
+    /**
      * The query lexemes are those of the title (boost 2), the text (1) and the search terms (1); a lexeme of several
      * sources keeps the highest boost and, on a tie, the source of the requirement's own words. A page is labelled with
      * the source of the highest-boost lexeme that matched it (D-251).
@@ -117,7 +124,7 @@ public class PostgresPassageSearch implements PassageSearch {
                 SELECT dp.id, dp.tsv, length(dp.tsv) AS len
                 FROM document_page dp
                 JOIN document d ON d.id = dp.document_id
-                WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT'""" + " AND " + NOT_WITHDRAWN + """
+                WHERE d.program_id = :programId AND d.kind <> 'RULE_TEXT'""" + " AND " + READABLE + """
             ), stats AS (
                 SELECT count(*)::float8 AS n, avg(len)::float8 AS avglen FROM pages
             ), hits AS (
@@ -241,7 +248,7 @@ public class PostgresPassageSearch implements PassageSearch {
                 FROM top h
                 ORDER BY %6$s
                 """.formatted(mode.prelude(), mode.join(), mode.match(), mode.rank(), mode.projection(), ORDER, mode.matchedVia(),
-                Withdrawal.join("COURSE", "c.id", "wc"), NOT_WITHDRAWN);
+                Withdrawal.join("COURSE", "c.id", "wc"), READABLE);
     }
 
     static String toOrQuery(String text) {

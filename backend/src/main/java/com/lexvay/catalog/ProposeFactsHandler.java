@@ -5,6 +5,7 @@ import com.lexvay.common.TenantContext;
 import com.lexvay.document.Document;
 import com.lexvay.document.DocumentPage;
 import com.lexvay.document.DocumentRepository;
+import com.lexvay.privacy.PrivacyRepository;
 import com.lexvay.job.Job;
 import com.lexvay.job.JobHandler;
 import com.lexvay.job.JobType;
@@ -27,12 +28,15 @@ public class ProposeFactsHandler implements JobHandler {
     private final CatalogProfiles profiles;
     private final ProposalRepository proposals;
     private final AuditService audit;
+    private final PrivacyRepository privacy;
 
-    ProposeFactsHandler(DocumentRepository documents, CatalogProfiles profiles, ProposalRepository proposals, AuditService audit) {
+    ProposeFactsHandler(DocumentRepository documents, CatalogProfiles profiles, ProposalRepository proposals, AuditService audit,
+                        PrivacyRepository privacy) {
         this.documents = documents;
         this.profiles = profiles;
         this.proposals = proposals;
         this.audit = audit;
+        this.privacy = privacy;
     }
 
     @Override
@@ -45,6 +49,9 @@ public class ProposeFactsHandler implements JobHandler {
         UUID documentId = UUID.fromString(String.valueOf(payload.get("documentId")));
         UUID requestedBy = UUID.fromString(String.valueOf(payload.get("requestedBy")));
         Document document = documents.findById(documentId).orElseThrow(() -> new PermanentJobFailure("Document " + documentId + " not found"));
+        if (privacy.held(documentId)) {
+            throw new PermanentJobFailure("Document " + documentId + " is held for privacy review");
+        }
         CatalogProfile profile;
         try {
             profile = profiles.select(document);
