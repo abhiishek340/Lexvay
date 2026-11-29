@@ -88,6 +88,9 @@ lexvay:
     poll-interval-ms: ${LEXVAY_ACADEMIC_POLL_INTERVAL_MS:60000}
     drop-root: ${LEXVAY_ACADEMIC_DROP_ROOT:}          # empty: no drop folder can be added
     sftp-timeout: ${LEXVAY_ACADEMIC_SFTP_TIMEOUT:30s}
+  rule-expiry:                            # LAW-7: reopen signed determinations whose rule is out of force, nightly (UTC)
+    enabled: ${LEXVAY_RULE_EXPIRY_ENABLED:true}
+    cron: ${LEXVAY_RULE_EXPIRY_CRON:0 30 0 * * *}
 
 server:
   port: ${LEXVAY_PORT:8080}
@@ -184,6 +187,8 @@ lexvay:
     polling-enabled: false
   audit:
     sealing-enabled: false
+  rule-expiry:
+    enabled: false
   seed:
     dir: ${LEXVAY_SEED_DIR:../seed}
     demo-password: ${LEXVAY_DEMO_PASSWORD:lexvay-demo}
@@ -204,6 +209,8 @@ lexvay:
     polling-enabled: false
   audit:
     sealing-enabled: false
+  rule-expiry:
+    enabled: false
   seed:
     dir: ${LEXVAY_SEED_DIR:../seed}
   eval:
