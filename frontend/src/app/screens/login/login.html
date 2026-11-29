@@ -1,15 +1,15 @@
 <lx-auth-frame>
   <h1>Sign in</h1>
   @if (session.notice(); as notice) {
-    <p-message class="lx-notice" severity="warn" data-testid="message">{{ notice }}</p-message>
+    <lx-message class="lx-notice" severity="warn" data-testid="message">{{ notice }}</lx-message>
   }
   <form (ngSubmit)="submit()" novalidate>
     <div class="lx-auth-field">
       <label for="email">Email</label>
-      <input pInputText id="email" name="email" type="email" autocomplete="username" required [(ngModel)]="email"
-             [invalid]="error()?.field === 'email'" [attr.aria-describedby]="error()?.field === 'email' ? 'login-error' : null" fluid />
+      <input class="lx-input" id="email" name="email" type="email" autocomplete="username" required [(ngModel)]="email"
+             [attr.aria-invalid]="error()?.field === 'email' || null" [attr.aria-describedby]="error()?.field === 'email' ? 'login-error' : null" />
       @if (error(); as e) {
-        @if (e.field === 'email') { <p-message id="login-error" severity="error" size="small" variant="simple">{{ e.text }}</p-message> }
+        @if (e.field === 'email') { <lx-message id="login-error" severity="error" size="small">{{ e.text }}</lx-message> }
       }
     </div>
     <div class="lx-auth-field">
@@ -17,11 +17,12 @@
       <p-password inputId="password" name="password" autocomplete="current-password" [feedback]="false" [required]="true" [(ngModel)]="password"
                   [invalid]="error()?.field === 'password'" [fluid]="true" />
       @if (error(); as e) {
-        @if (e.field === 'password') { <p-message id="login-error" severity="error" size="small" variant="simple">{{ e.text }}</p-message> }
+        @if (e.field === 'password') { <lx-message id="login-error" severity="error" size="small">{{ e.text }}</lx-message> }
       }
     </div>
-    <p-button type="submit" [label]="wait.remaining() > 0 ? 'Retry in ' + wait.remaining() + ' s' : 'Sign in'" [loading]="busy()"
-              [disabled]="wait.remaining() > 0" [fluid]="true" size="large" />
+    <button type="submit" class="lx-btn lx-btn-lg" [disabled]="busy() || wait.remaining() > 0" [attr.aria-busy]="busy()">
+      {{ wait.remaining() > 0 ? 'Retry in ' + wait.remaining() + ' s' : 'Sign in' }}
+    </button>
   </form>
   @if (demoAccounts.length > 0) {
     <div class="lx-demo" role="group" aria-labelledby="demo-accounts-label">

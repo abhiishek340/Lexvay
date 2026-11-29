@@ -2,24 +2,24 @@
   <h1>Choose a password</h1>
   @if (invalid()) {
     <div class="lx-invalid" data-testid="message">
-      <p-message severity="error">This setup code is not valid.</p-message>
+      <lx-message severity="error">This setup code is not valid.</lx-message>
       <p class="lx-muted">Ask your administrator for a new link.</p>
-      <a pButton routerLink="/login" [outlined]="true"><span pButtonLabel>Go to sign in</span></a>
+      <a class="lx-btn lx-btn-outlined" routerLink="/login">Go to sign in</a>
     </div>
   } @else {
     <form (ngSubmit)="submit()" novalidate>
       <div class="lx-auth-field">
         <label for="new-password">New password</label>
-        <p-iconfield>
+        <span class="lx-icon-field">
           <input pInputPassword id="new-password" name="password" autocomplete="new-password" required fluid
                  [(mask)]="masked" [ngModel]="password()" (ngModelChange)="password.set($event)"
                  aria-describedby="password-strength password-rules" />
-          <p-inputicon>
+          <span class="lx-input-icon">
             <button type="button" class="lx-reveal" aria-label="Show password" [attr.aria-pressed]="!masked()" (click)="masked.set(!masked())">
               <ng-icon [name]="masked() ? 'phosphorEye' : 'phosphorEyeSlash'" size="16" aria-hidden="true" />
             </button>
-          </p-inputicon>
-        </p-iconfield>
+          </span>
+        </span>
         <div class="lx-strength" id="password-strength">
           <p-metergroup class="lx-meter" [value]="meter()" aria-label="Password strength" [attr.aria-valuetext]="strength().label || 'None'">
             <ng-template #label></ng-template>
@@ -29,16 +29,16 @@
       </div>
       <div class="lx-auth-field">
         <label for="repeat-password">Repeat password</label>
-        <p-iconfield>
+        <span class="lx-icon-field">
           <input pInputPassword id="repeat-password" name="repeat" autocomplete="new-password" required fluid
                  [(mask)]="repeatMasked" [ngModel]="repeat()" (ngModelChange)="repeat.set($event)" aria-describedby="password-rules" />
-          <p-inputicon>
+          <span class="lx-input-icon">
             <button type="button" class="lx-reveal" aria-label="Show repeated password" [attr.aria-pressed]="!repeatMasked()"
                     (click)="repeatMasked.set(!repeatMasked())">
               <ng-icon [name]="repeatMasked() ? 'phosphorEye' : 'phosphorEyeSlash'" size="16" aria-hidden="true" />
             </button>
-          </p-inputicon>
-        </p-iconfield>
+          </span>
+        </span>
       </div>
 
       <ul class="lx-rules" id="password-rules" aria-label="Password rules">
@@ -50,9 +50,10 @@
         }
       </ul>
 
-      @if (error(); as e) { <p-message severity="error" size="small" variant="simple" data-testid="message">{{ e }}</p-message> }
-      <p-button type="submit" [label]="wait.remaining() > 0 ? 'Retry in ' + wait.remaining() + ' s' : 'Set password'" [loading]="busy()"
-                [disabled]="wait.remaining() > 0" [fluid]="true" size="large" />
+      @if (error(); as e) { <lx-message severity="error" size="small" data-testid="message">{{ e }}</lx-message> }
+      <button type="submit" class="lx-btn lx-btn-lg" [disabled]="busy() || wait.remaining() > 0" [attr.aria-busy]="busy()">
+        {{ wait.remaining() > 0 ? 'Retry in ' + wait.remaining() + ' s' : 'Set password' }}
+      </button>
     </form>
   }
 </lx-auth-frame>

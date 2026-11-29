@@ -3,17 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import auraInputtext from '@primeuix/themes/aura/inputtext';
 import auraPassword from '@primeuix/themes/aura/password';
-import { Button } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { BUSY, Countdown, busyRetryAfter } from '../../core/busy';
 import { DEMO_ACCOUNTS, DemoAccount } from '../../core/demo';
 import { ROLE_LABEL } from '../../core/labels';
 import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayMessage } from '../../theme/message-tokens';
 import { AuthFrame } from '../../ui/auth-frame';
+import { Message } from '../../ui/message';
 
 type Field = 'email' | 'password';
 
@@ -24,7 +21,7 @@ type Field = 'email' | 'password';
  */
 @Component({
   selector: 'lx-login',
-  imports: [FormsModule, Button, InputText, Message, Password, AuthFrame],
+  imports: [FormsModule, Message, Password, AuthFrame],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
@@ -40,7 +37,7 @@ export class Login {
   readonly roleLabel = ROLE_LABEL;
 
   constructor() {
-    registerComponentTokens({ inputtext: auraInputtext, message: lexvayMessage, password: auraPassword });
+    registerComponentTokens({ inputtext: auraInputtext, password: auraPassword });
   }
 
   /** A demo account fills the email and moves on to the password (the fictional seed's shared password). */

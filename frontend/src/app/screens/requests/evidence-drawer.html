@@ -8,7 +8,7 @@
         @if (requirement.value(); as r) {
           <blockquote class="lx-answer-rule">{{ r.text }}</blockquote>
         } @else if (requirement.isLoading()) {
-          <div class="lx-answer-rule" aria-hidden="true"><p-skeleton aria-hidden="true" height="1rem" /><p-skeleton aria-hidden="true" width="80%" height="1rem" /></div>
+          <div class="lx-answer-rule" aria-hidden="true"><span class="lx-skeleton" aria-hidden="true" style="height: 1rem"></span><span class="lx-skeleton" aria-hidden="true" style="width: 80%; height: 1rem"></span></div>
         }
         <figure class="lx-answer-ask">
           <figcaption class="lx-meta">Asked by {{ row.requestedByName ?? 'an unknown user' }}, {{ row.requestedAt | date: 'd MMM y' }}</figcaption>
@@ -43,25 +43,25 @@
           }
         </div>
         @if (quoteError(); as e) {
-          <p-message severity="error" size="small" data-testid="quote-error">{{ e }}</p-message>
+          <lx-message severity="error" size="small" data-testid="quote-error">{{ e }}</lx-message>
         }
       </section>
 
       <div class="lx-answer-comment">
         <label for="evidence-comment" class="lx-numbered"><span class="lx-numbered-n" aria-hidden="true">3</span>Comment <span class="lx-muted">(optional)</span></label>
-        <textarea pTextarea id="evidence-comment" rows="4" [maxlength]="commentMax" [ngModel]="comment()" (ngModelChange)="comment.set($event)"
-                  aria-describedby="comment-count" [fluid]="true"></textarea>
+        <textarea class="lx-input" id="evidence-comment" rows="4" [maxlength]="commentMax" [ngModel]="comment()" (ngModelChange)="comment.set($event)"
+                  aria-describedby="comment-count"></textarea>
         <p id="comment-count" class="lx-meta">{{ comment().length }} of {{ commentMax }} characters</p>
       </div>
 
       @if (failure(); as e) {
-        <p-message class="lx-answer-failure" severity="error" data-testid="answer-failure">{{ e }}</p-message>
+        <lx-message class="lx-answer-failure" severity="error" data-testid="answer-failure">{{ e }}</lx-message>
       }
       <div class="lx-answer-actions">
-        <button pButton type="button" [disabled]="!selection() || busy()" [loading]="busy()" (click)="submit()">
-          <span pButtonLabel>Submit evidence</span>
+        <button class="lx-btn" type="button" [disabled]="!selection() || busy()" [attr.aria-busy]="busy()" (click)="submit()">
+          Submit evidence
         </button>
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="closed.emit()"><span pButtonLabel>Cancel</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="closed.emit()">Cancel</button>
       </div>
     </div>
   }

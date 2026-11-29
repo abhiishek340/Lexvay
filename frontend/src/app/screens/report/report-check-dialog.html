@@ -25,7 +25,7 @@
         <p class="lx-fingerprint">
           <span class="lx-meta">SHA-256</span>
           <span class="lx-mono" [attr.title]="v.fingerprint.sha256" data-testid="check-sha">{{ v.fingerprint.short }}</span>
-          <button pButton type="button" [text]="true" severity="secondary" size="small" aria-label="Copy SHA-256" (click)="copy(v.fingerprint.sha256)">
+          <button class="lx-btn lx-btn-text" type="button" aria-label="Copy SHA-256" (click)="copy(v.fingerprint.sha256)">
             <ng-icon name="phosphorCopy" size="16" aria-hidden="true" />
           </button>
         </p>
@@ -37,21 +37,21 @@
         <ng-template #content let-choose="chooseCallback">
           <div class="lx-drop">
             <p class="lx-drop-title">Drop a PDF here</p>
-            <button pButton type="button" [disabled]="p.step === 'checking'" (click)="choose()">
-              <span pButtonLabel>{{ p.step === 'checking' ? 'Checking…' : 'Choose a file' }}</span>
+            <button class="lx-btn" type="button" [disabled]="p.step === 'checking'" (click)="choose()">
+              {{ p.step === 'checking' ? 'Checking…' : 'Choose a file' }}
             </button>
           </div>
         </ng-template>
       </p-fileupload>
       @if (p.step === 'choose' && p.error; as error) {
-        <p-message class="lx-check-error" severity="error" data-testid="message">{{ error }}</p-message>
+        <lx-message class="lx-check-error" severity="error" data-testid="message">{{ error }}</lx-message>
       }
     }
   </div>
   <ng-template #footer>
     @if (p.step === 'done') {
-      <button pButton type="button" severity="secondary" [outlined]="true" (click)="reset()"><span pButtonLabel>Check another</span></button>
+      <button class="lx-btn lx-btn-outlined" type="button" (click)="reset()">Check another</button>
     }
-    <button pButton type="button" severity="secondary" [outlined]="true" (click)="open.set(false)"><span pButtonLabel>Close</span></button>
+    <button class="lx-btn lx-btn-outlined" type="button" (click)="open.set(false)">Close</button>
   </ng-template>
 </p-dialog>

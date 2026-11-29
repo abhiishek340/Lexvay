@@ -4,12 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { phosphorCheck, phosphorX } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { MultiSelect } from 'primeng/multiselect';
 import { Select } from 'primeng/select';
-import { Skeleton } from 'primeng/skeleton';
 import { Step, StepList, StepPanel, StepPanels, Stepper } from 'primeng/stepper';
 import { licenseLabel } from '../../core/labels';
 import { NewProgram } from '../../core/models';
@@ -28,6 +24,7 @@ import { SETUP_TOKENS } from './setup-theme';
 import { Help, HelpTerm } from '../../ui/help';
 import { originText } from '../../ui/origin';
 import { ProgramWithdrawn } from '../../ui/withdrawn';
+import { Message } from '../../ui/message';
 
 /** Program setup's definitions, behind its one Help button (the workspace and its steps). */
 const HELP: readonly HelpTerm[] = [
@@ -67,7 +64,7 @@ const STEP_LABEL: Record<SetupStep, string> = {
 @Component({
   selector: 'lx-setup',
   imports: [
-    FormsModule, ButtonDirective, ButtonLabel, InputText, Message, MultiSelect, Select, Skeleton, Step, StepList, StepPanel, StepPanels, Stepper,
+    FormsModule, Message, MultiSelect, Select, Step, StepList, StepPanel, StepPanels, Stepper,
     Help, ProgramWithdrawn, CoursesStep, DocumentsStep, CatalogStep, FactsStep, ReadinessStep,
   ],
   providers: [SetupStore],
