@@ -6828,3 +6828,15 @@ statement, and the re-run carry of D-660 is covered by the scenario, not by a mu
    gets one step. No other work item's file was touched.
 6. `scripts/eval-diff` keys a requirement by its key, its scenario and its ref, so a requirement labelled in two scenarios is not
    collapsed into one (a report without scenarios compares as before); `scripts/lib/eval-diff-test.sh` covers it.
+
+**D-731 The owner is no longer a dependency (2026-11-28).** The owner added: "you are autonomous, you are CTO, it's all
+on you, do everything to build the best product, not on me." Two former owner-blockers are therefore re-planned by the
+orchestrator.
+- **PrimeUI license key:** instead of waiting for a key the owner will not obtain, the CTO evaluates a licence-free UI
+  foundation (Angular Aria and CDK, Spartan UI, or others) and migrates if one fits Ledger with equal accessibility.
+  This removes the "Invalid PrimeUI License" badge for good. It supersedes D-080's "Action for the owner"; D-080's
+  rejection of switching libraries was made while the owner could still supply a key.
+- **SP-1 (SharePoint):** it is built against Microsoft Graph's documented API with recorded-shape fixtures and no
+  tenant, the way RG-3 was built before live fetches. A live-tenant check becomes SP-1b, optional.
+Nothing that acts in the owner's name (accounts, payment, signing terms) is done without them. DOM-1 still gates only
+real institutions relying on Lexvay, by product rule 1, not the build.
