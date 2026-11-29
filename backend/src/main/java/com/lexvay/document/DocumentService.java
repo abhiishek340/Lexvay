@@ -224,10 +224,19 @@ public class DocumentService {
         if (bytes.length == 0) {
             throw new IllegalArgumentException("File is empty");
         }
-        if (filename.length() > MAX_FILENAME_LENGTH || filename.chars().anyMatch(Character::isISOControl)) {
+        if (filename.length() > MAX_FILENAME_LENGTH || filename.chars().anyMatch(DocumentService::isHiddenInName)) {
             throw new IllegalArgumentException("File name must be at most " + MAX_FILENAME_LENGTH
                     + " characters and contain no control characters");
         }
+    }
+
+    /**
+     * A control character, or a character that reorders the text around it (the bidirectional marks, embeddings, overrides
+     * and isolates): with one, {@code report-fdp.exe} can be shown as {@code report-exe.pdf} wherever the name is listed (SEC-4).
+     */
+    private static boolean isHiddenInName(int character) {
+        return Character.isISOControl(character) || character == 0x061C || character == 0x200E || character == 0x200F
+                || (character >= 0x202A && character <= 0x202E) || (character >= 0x2066 && character <= 0x2069);
     }
 
     public static String sha256(byte[] bytes) {

@@ -1,5 +1,6 @@
 package com.lexvay.pathway;
 
+import com.lexvay.program.Withdrawal;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
@@ -36,8 +37,8 @@ public class PathwayRepository {
                            'members', coalesce((SELECT jsonb_agg(jsonb_build_object(
                                        'courseId', c.id, 'code', c.code, 'title', c.title,
                                        'credits', v.credits, 'creditUnit', coalesce(v.credit_unit, 'SEMESTER'),
-                                       'withdrawn', (SELECT jsonb_build_object('exportId', t.export_id, 'at', t.created_at) FROM academic_tombstone t
-                                                     WHERE t.kind = 'COURSE' AND t.entity_id = c.id ORDER BY t.created_at LIMIT 1)) ORDER BY c.code)
+                                       'withdrawn', """ + Withdrawal.json("COURSE", "c.id") + """
+                                       ) ORDER BY c.code)
                                    FROM pathway_group_course gc
                                    JOIN course c ON c.id = gc.course_id
                                    LEFT JOIN LATERAL (SELECT cv.credits, cv.credit_unit FROM course_version cv

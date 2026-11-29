@@ -1,7 +1,9 @@
 package com.lexvay.academic;
 
+import com.lexvay.change.WithdrawnRecord;
 import com.lexvay.program.Course;
 import com.lexvay.program.CourseRepository;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,7 +16,7 @@ import java.util.UUID;
 
 /**
  * The state of one sync while it applies an export: the source, the manifest, the ids already mapped, the report, the ids
- * the manifest lists and the courses read so far. Each kind of record has an applier that works on it.
+ * the manifest lists, the courses read so far and the courses and documents it withdrew. Each kind of record has an applier that works on it.
  */
 final class SyncRun {
 
@@ -28,6 +30,7 @@ final class SyncRun {
     private final Map<UUID, Course> courses = new LinkedHashMap<>();
     private final Set<UUID> programsRead = new HashSet<>();
     private final Map<String, String> programOfCourse = new HashMap<>();
+    private final List<WithdrawnRecord> withdrawnRecords = new ArrayList<>();
 
     SyncRun(AcademicSource source, ExportManifest manifest, SyncRefs refs, CourseRepository courseRepository) {
         this.source = source;
@@ -53,6 +56,16 @@ final class SyncRun {
 
     SyncReport report() {
         return report;
+    }
+
+    /** Notes a course or a document this sync withdrew, for the signed determinations that cite it (AC-2d). */
+    void withdrew(WithdrawnRecord record) {
+        withdrawnRecords.add(record);
+    }
+
+    /** The courses and documents this sync withdrew. */
+    List<WithdrawnRecord> withdrawnRecords() {
+        return withdrawnRecords;
     }
 
     /** Notes that the manifest lists the id. An id the institution withdrew earlier cannot be listed again (D-604). */

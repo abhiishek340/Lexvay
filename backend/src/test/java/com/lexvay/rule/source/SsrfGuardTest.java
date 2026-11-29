@@ -23,7 +23,12 @@ class SsrfGuardTest {
             "http://169.254.169.254/latest/meta-data", "http://0.0.0.0/rules", "http://100.64.0.1/rules",
             "http://224.0.0.1/rules", "http://[::1]/rules", "http://[::]/rules", "http://[fe80::1]/rules",
             "http://[fd00::1]/rules", "http://[fc00::1]/rules", "http://[ff02::1]/rules",
-            "http://[::ffff:10.0.0.1]/rules", "http://[::ffff:127.0.0.1]/rules", "http://[::10.0.0.1]/rules"})
+            "http://[::ffff:10.0.0.1]/rules", "http://[::ffff:127.0.0.1]/rules", "http://[::10.0.0.1]/rules",
+            // SEC-4: ranges beyond RFC 1918, and IPv6 forms that carry an IPv4 address a gateway then connects to.
+            "http://192.0.0.192/latest/meta-data", "http://192.0.0.1/rules", "http://198.18.0.1/rules", "http://198.19.255.254/rules",
+            "http://240.0.0.1/rules", "http://255.255.255.255/rules",
+            "http://[64:ff9b::7f00:1]/rules", "http://[64:ff9b::a9fe:a9fe]/rules", "http://[64:ff9b::10.0.0.1]/rules",
+            "http://[64:ff9b:1::1]/rules", "http://[2002:7f00:1::1]/rules", "http://[2002:a9fe:a9fe::1]/rules"})
     void internalAddressesAreRefused(String url) {
         assertThatThrownBy(() -> guard.requireAllowed(URI.create(url)))
                 .isInstanceOf(FetchRejected.class)
@@ -62,7 +67,9 @@ class SsrfGuardTest {
 
     @ParameterizedTest(name = "{0} is allowed")
     @ValueSource(strings = {"https://rules.example.test/rules.pdf", "HTTP://rules.example.test:8443/a?b=c#d",
-            "http://203.0.113.10/rules", "http://8.8.8.8/rules", "http://[2001:4860:4860::8888]/rules"})
+            "http://203.0.113.10/rules", "http://8.8.8.8/rules", "http://[2001:4860:4860::8888]/rules",
+            "http://192.0.1.1/rules", "http://198.17.255.255/rules", "http://198.20.0.0/rules",
+            "http://[64:ff9b::808:808]/rules", "http://[2002:808:808::1]/rules"})
     void publicAddressesAreAllowed(String url) {
         assertThatCode(() -> guard.requireAllowed(URI.create(url))).doesNotThrowAnyException();
     }

@@ -6,9 +6,11 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,6 +41,12 @@ final class DateHints {
             Label.of(HintKind.PUBLISHED, "(?:published|publication\\s+date)"),
             Label.of(HintKind.ADOPTED, "(?:adopted|date\\s+of\\s+adoption)"));
 
+    /**
+     * A page states a handful of dates. Each hint is located with a pass over the whole stored text, so a page of
+     * thousands of dated lines, which a fetched page may be, would otherwise cost thousands of passes (SEC-4).
+     */
+    static final int MAX_HINTS = 50;
+
     private static final DateTimeFormatter UNITED_STATES = strict("M/d/uuuu");
     private static final DateTimeFormatter LONG = strict("MMMM d, uuuu");
 
@@ -55,17 +63,24 @@ final class DateHints {
      */
     static List<DateHint> read(List<String> lines, String storedText) {
         List<DateHint> hints = new ArrayList<>();
+        Set<String> tried = new HashSet<>();
         for (String line : lines) {
             for (Label label : LABELS) {
                 Matcher matcher = label.pattern().matcher(line);
                 while (matcher.find()) {
                     Optional<LocalDate> date = parse(matcher.group(1));
+                    if (date.isEmpty() || !tried.add(label.kind() + ":" + matcher.group())) {
+                        continue;
+                    }
                     Optional<QuoteVerifier.Match> found = QuoteVerifier.find(storedText, matcher.group());
-                    if (date.isPresent() && found.isPresent()) {
+                    if (found.isPresent()) {
                         DateHint hint = new DateHint(label.kind(), date.get(), found.get().exactText(),
                                 found.get().charStart(), found.get().charEnd());
                         if (!hints.contains(hint)) {
                             hints.add(hint);
+                        }
+                        if (hints.size() == MAX_HINTS) {
+                            return List.copyOf(hints);
                         }
                     }
                 }

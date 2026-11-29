@@ -1,0 +1,20 @@
+/* The names the Ledger tokens had while the PrimeNG preset published them (extend.lx), kept so the screens that still
+   read --p-lx-* render unchanged while LIB-1 to LIB-11 move them to --lx-* (D-734). Each is a reference to its token
+   in tokens.css, never a value; LIB-12 deletes this file. */
+:root {
+  --p-lx-paper: var(--lx-paper);
+  --p-lx-surface: var(--lx-surface);
+  --p-lx-sunken: var(--lx-sunken);
+  --p-lx-line: var(--lx-line);
+  --p-lx-line-strong: var(--lx-line-strong);
+  --p-lx-line-control: var(--lx-line-control);
+  --p-lx-ink: var(--lx-ink);
+  --p-lx-ink-2: var(--lx-ink-2);
+  --p-lx-ink-3: var(--lx-ink-3);
+  --p-lx-accent: var(--lx-accent);
+  --p-lx-accent-wash: var(--lx-accent-wash);
+  --p-lx-found: var(--lx-found);
+  --p-lx-missing: var(--lx-missing);
+  --p-lx-ink-hover: var(--lx-ink-hover);
+  --p-lx-overlay: var(--lx-overlay);
+}

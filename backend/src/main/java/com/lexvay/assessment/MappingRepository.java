@@ -1,6 +1,7 @@
 package com.lexvay.assessment;
 
 import com.lexvay.document.TextSource;
+import com.lexvay.program.Withdrawal;
 import com.lexvay.rule.NumericField;
 import com.lexvay.rule.RequirementType;
 import java.util.List;
@@ -41,14 +42,12 @@ public class MappingRepository {
 
     /**
      * Whether an academic export withdrew what the mapping cites: its document, or the course of its document (AC-2b). Two
-     * lookups on {@code academic_tombstone_entity_idx} inside the statement that reads the mapping, so asking costs no
-     * statement. Only the re-run reads it: the list of an assessment is the hot read and does not need it.
+     * lookups ({@link Withdrawal}: any version of the record counts) inside the statement that reads the mapping, so asking
+     * costs no statement. Only the re-run reads it: the list of an assessment is the hot read and does not need it.
      */
     private static final String SELECT_CARRYABLE = SELECT_TEMPLATE.formatted(", "
-            + "(SELECT t.export_id FROM academic_tombstone t WHERE t.kind = 'DOCUMENT' AND t.entity_id = es.document_id "
-            + "ORDER BY t.created_at LIMIT 1) AS document_withdrawn_by, "
-            + "(SELECT t.export_id FROM academic_tombstone t WHERE t.kind = 'COURSE' AND t.entity_id = c.id "
-            + "ORDER BY t.created_at LIMIT 1) AS course_withdrawn_by");
+            + Withdrawal.exportId("DOCUMENT", "es.document_id") + " AS document_withdrawn_by, "
+            + Withdrawal.exportId("COURSE", "c.id") + " AS course_withdrawn_by");
 
     /**
      * D-066: a mapping is "current" unless its rule version has a successor whose mappings already exist in

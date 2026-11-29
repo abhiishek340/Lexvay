@@ -1,0 +1,44 @@
+/* The Ledger tokens (docs/DESIGN.md v3, "Colour tokens" and "Elevation"): the one place a colour is written, as plain CSS
+   custom properties that need no component library (D-733). Each colour is one light-dark() pair (D-081), so the
+   color-scheme that ThemeService's data-theme sets below picks every value at once; the PrimeNG preset and its component
+   token sets only refer to these by var(). tokens.spec.ts holds this sheet to the DESIGN.md table and to WCAG AA. */
+:root {
+  /* Page background. */
+  --lx-paper: light-dark(#FAFAF9, #0F1012);
+  /* Panels that must separate from paper: tables, side panes, inputs, overlays. */
+  --lx-surface: light-dark(#FFFFFF, #151618);
+  /* Hover rows, selected rows (with the rule), code wells. */
+  --lx-sunken: light-dark(#F3F3F1, #1B1C1F);
+  /* Hairlines. */
+  --lx-line: light-dark(#E6E5E2, #26272B);
+  /* Secondary-button borders, column rules, the rule under a table header. */
+  --lx-line-strong: light-dark(#D2D1CC, #34363B);
+  /* The border of a field a person types into or chooses from (text inputs, select, multiselect, autocomplete, the
+     search field): it identifies the control, so it reaches 3:1 against paper and surface (WCAG 1.4.11). */
+  --lx-line-control: light-dark(#8C8F95, #6E7178);
+  /* Primary text, and the primary button's fill. */
+  --lx-ink: light-dark(#141517, #ECECEE);
+  /* Secondary text, meta, table headers, icons. */
+  --lx-ink-2: light-dark(#5A5D63, #A3A6AD);
+  /* Decorative only (rules, disabled, the not-reviewed mark's stroke); never text. */
+  --lx-ink-3: light-dark(#8C8F95, #6E7178);
+  /* Links, the focus ring, the selection rule, the one active indicator. */
+  --lx-accent: light-dark(#2F4FBF, #93A6F2);
+  /* The selected row's background, always with the accent rule. */
+  --lx-accent-wash: light-dark(#EEF1FA, #1C2133);
+  /* Evidence found, determined to meet. */
+  --lx-found: light-dark(#2D7A53, #62B88E);
+  /* Evidence missing, confirmed gap, determined not to meet, destructive. */
+  --lx-missing: light-dark(#B0372E, #E2806F);
+
+  /* The one shade the table implies but does not list: the primary button's hover and press, ink eased 14 % toward
+     paper (lighter in the light theme, darker in the dark one), so the fill answers the pointer without a second colour.
+     tokens.spec.ts derives both values from ink and paper. */
+  --lx-ink-hover: light-dark(#343537, #CDCDCF);
+
+  /* The one elevation, for overlays only (menus, popovers, dialogs, toasts, the report sheet); page content has none. */
+  --lx-overlay: 0 12px 32px -8px light-dark(rgb(20 21 23 / .14), rgb(0 0 0 / .5)), 0 0 0 1px var(--lx-line);
+}
+/* ThemeService always writes a concrete data-theme; "System" resolves it from prefers-color-scheme (D-081). */
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }

@@ -86,7 +86,7 @@ public class PostgresPassageSearch implements PassageSearch {
             candidateProjection(TS_RANK_QUERY));
 
     /** A page of a document that an academic export withdrew is never a candidate (AC-2b, D-656); the document stays stored. */
-    private static final String NOT_WITHDRAWN = "NOT EXISTS (SELECT 1 FROM academic_tombstone td WHERE td.kind = 'DOCUMENT' AND td.entity_id = d.id)";
+    private static final String NOT_WITHDRAWN = "NOT " + Withdrawal.exists("DOCUMENT", "d.id");
 
     /**
      * A page is a candidate only when its document is neither withdrawn by an export nor held by the privacy screen (PRIV-1):
