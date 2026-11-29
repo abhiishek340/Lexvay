@@ -5,13 +5,14 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.util.Locale;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 /**
  * Keeps the server from being used to reach its own network (D-182). A rule source URL must be http or https and
  * every address its host resolves to must be a public one: loopback, link-local (which includes cloud metadata
- * services), private (RFC 1918), unique-local, carrier-grade NAT, "this network" and multicast addresses are
- * refused. Used when a source is registered and again on every hop of every fetch, because a redirect or a changed
+ * services), private (RFC 1918), unique-local, carrier-grade NAT, "this network", reserved and multicast addresses are
+ * refused, and so are IPv6 forms that carry an IPv4 address (NAT64 and 6to4). Used when a source is registered and again on every hop of every fetch, because a redirect or a changed
  * DNS record can lead somewhere else than the address that was checked first.
  */
 @Component
@@ -53,19 +54,40 @@ public class SsrfGuard implements UrlPolicy {
         }
         byte[] bytes = address.getAddress();
         if (bytes.length == 4) {
-            int first = bytes[0] & 0xFF;
-            int second = bytes[1] & 0xFF;
-            return first == 0 || (first == 100 && (second & 0xC0) == 64);
+            return isInternalIpv4(bytes[0] & 0xFF, bytes[1] & 0xFF, bytes[2] & 0xFF);
         }
-        if (((Inet6Address) address).isIPv4CompatibleAddress()) {
-            return isInternal(embeddedIpv4(bytes));
+        if (((Inet6Address) address).isIPv4CompatibleAddress() || isNat64(bytes)) {
+            return isInternal(embeddedIpv4(bytes, 12));
         }
-        return (bytes[0] & 0xFE) == 0xFC;
+        if (bytes[0] == 0x20 && bytes[1] == 0x02) {
+            return isInternal(embeddedIpv4(bytes, 2));
+        }
+        return (bytes[0] & 0xFE) == 0xFC || isLocalUseNat64(bytes);
     }
 
-    private static InetAddress embeddedIpv4(byte[] ipv6) {
+    /** "This network", carrier-grade NAT, the IETF protocol block (an old cloud metadata address lives in it), the benchmarking block and the reserved class E. */
+    private static boolean isInternalIpv4(int first, int second, int third) {
+        return first == 0 || first >= 240 || (first == 100 && (second & 0xC0) == 64) || (first == 192 && second == 0 && third == 0)
+                || (first == 198 && (second & 0xFE) == 18);
+    }
+
+    /** {@code 64:ff9b::/96}: a NAT64 gateway turns the address in the last four bytes into a request to that IPv4 address. */
+    private static boolean isNat64(byte[] bytes) {
+        return hasNat64Prefix(bytes) && IntStream.range(4, 12).allMatch(i -> bytes[i] == 0);
+    }
+
+    /** {@code 64:ff9b:1::/48}: a NAT64 prefix for local use, which is local by definition. */
+    private static boolean isLocalUseNat64(byte[] bytes) {
+        return hasNat64Prefix(bytes) && bytes[4] == 0 && bytes[5] == 1;
+    }
+
+    private static boolean hasNat64Prefix(byte[] bytes) {
+        return bytes[0] == 0x00 && bytes[1] == 0x64 && (bytes[2] & 0xFF) == 0xFF && (bytes[3] & 0xFF) == 0x9B;
+    }
+
+    private static InetAddress embeddedIpv4(byte[] ipv6, int from) {
         try {
-            return InetAddress.getByAddress(new byte[] {ipv6[12], ipv6[13], ipv6[14], ipv6[15]});
+            return InetAddress.getByAddress(new byte[] {ipv6[from], ipv6[from + 1], ipv6[from + 2], ipv6[from + 3]});
         } catch (UnknownHostException e) {
             throw new IllegalStateException(e);
         }

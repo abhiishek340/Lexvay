@@ -31,7 +31,8 @@ import org.springframework.stereotype.Component;
  * other page is rendered and read by the OCR engine when one is available, and kept as OCR text with its mean
  * confidence when that yields {@value #MIN_PAGE_CHARS} characters. In every other case (no engine, or too little
  * recognised) the page keeps its text layer, however short, as {@code TEXT_LAYER}: a text layer is never discarded
- * (D-164). A document whose pages all have a blank text layer after that is rejected.
+ * (D-164). A document whose pages all have a blank text layer after that is rejected. A scanned page that declares an
+ * image beyond {@link ContentLimits#MAX_PDF_IMAGE_PIXELS} is not rendered and rejects the document (SEC-4).
  *
  * <p>Every page sent to the engine is handed to {@link OcrCheckpoints} before the next one starts, so a retried
  * ingest reuses the results of the pages that were already read (FIX-6).
@@ -137,6 +138,7 @@ public class TextExtractor {
         if (stored.isPresent()) {
             recognised = stored.get();
         } else {
+            ContentLimits.requirePdfImagePixels(page, pageNumber);
             BufferedImage image = renderer.renderImageWithDPI(index, dpi, ImageType.GRAY);
             recognised = ocr.recognize(image).map(p -> new OcrPage(normalize(p.text()), confidence(p.meanConfidence())))
                     .orElse(OcrPage.NOTHING);
