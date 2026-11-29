@@ -5,7 +5,7 @@ looks like a student's record is held before anything can read it, and a person 
 
 ## D-784: a document's privacy state is its newest event, appended, never changed
 
-`document_privacy_event` (V037) holds `document_id`, `kind` (`SCREEN_FLAGGED`, `CONFIRMED_CLEAN`, `WITHDRAWN`), `reasons`
+`document_privacy_event` (V038) holds `document_id`, `kind` (`SCREEN_FLAGGED`, `CONFIRMED_CLEAN`, `WITHDRAWN`), `reasons`
 (rule codes only, never the matched text), `created_at` and `created_by` (null for the screen). It has forced row-level
 security and the `forbid_change()` trigger (rule 5 and rule 7), and an index on `(document_id, seq DESC)` for the one read.
 A document's state is its newest event by `seq`; no event means clean. A document is **held** when that event is
@@ -74,7 +74,7 @@ faculty page; they are constants of the class and a decision to change them is a
 
 ## D-788: per-tenant settings, append-only, administrator only
 
-`tenant_privacy_setting` (V037) holds `id_masks` (the column carries no "student" in its name, which `Rule8_NoStudentEntityTest` forbids) and `staff_email_domains`; the newest row is in force. No settings
+`tenant_privacy_setting` (V038) holds `id_masks` (the column carries no "student" in its name, which `Rule8_NoStudentEntityTest` forbids) and `staff_email_domains`; the newest row is in force. No settings
 mechanism existed. `GET` and `PUT /api/v1/privacy/settings` are ADMIN only; the change is audited
 (`PRIVACY_SETTINGS_CHANGED`, with the before and after).
 

@@ -5,7 +5,7 @@ Branch `priv-content-screen`. Decisions D-784 to D-791 are in `docs/decisions/PR
 ## What was built
 
 - `PrivacyScreen` (one class, no model): seven rules, codes in `ScreenCode`, false positives per rule in D-786.
-- `V037__document_privacy.sql`: `document_privacy_event`, `tenant_privacy_setting` and `document_attestation`, all append-only
+- `V038__document_privacy.sql`: `document_privacy_event`, `tenant_privacy_setting` and `document_attestation`, all append-only
   (`forbid_change()`) with forced row-level security.
 - `DocumentPrivacy`: the one SQL predicate for "held". Used by search (both statements), the evaluation baseline's corpus,
   the evidence-manifest checks, the change-event flag and the package's quotes; `PrivacyRepository.held` runs it for

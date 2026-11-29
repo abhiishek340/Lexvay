@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Explicit SQL over the three append-only privacy tables (V037). Nothing here updates or deletes. */
+/** Explicit SQL over the three append-only privacy tables (V038). Nothing here updates or deletes. */
 @Repository
 public class PrivacyRepository {
 
