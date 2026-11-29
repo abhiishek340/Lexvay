@@ -19,6 +19,7 @@ import com.lexvay.rule.source.QueuedObservation;
 import com.lexvay.rule.source.RuleSourceRepository;
 import com.lexvay.rule.source.SourceObservationHintRepository;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -74,12 +75,14 @@ public class RuleVersionService {
     private final RuleSourceRepository ruleSources;
     private final SourceObservationHintRepository observationHints;
     private final RealDataApprovalGuard realData;
+    private final Clock clock;
 
     public RuleVersionService(RuleVersionRepository ruleVersions, JurisdictionRepository jurisdictions,
                               DocumentRepository documents, DocumentService documentService, JobRepository jobs, AuditService audit,
                               RequirementListParser parser, ChangeService changes, TextExtractor extractor,
                               RuleSourceRepository ruleSources, SourceObservationHintRepository observationHints,
-                              RealDataApprovalGuard realData) {
+                              RealDataApprovalGuard realData, Clock clock) {
+        this.clock = clock;
         this.ruleSources = ruleSources;
         this.observationHints = observationHints;
         this.changes = changes;
@@ -239,7 +242,11 @@ public class RuleVersionService {
         return view(id);
     }
 
-    /** A person's correction of the legal status and dates; appended as a new row, never an edit (D-552). */
+    /**
+     * A person's correction of the legal status and dates; appended as a new row, never an edit (D-552). A position that puts the
+     * version out of force today reopens the signed determinations that name it, in this transaction (LAW-7, D-816). A position that
+     * leaves it in force asks nothing more of the database.
+     */
     @Transactional
     public RuleVersionView recordStatus(UUID id, RecordRuleStatusRequest request) {
         RuleVersion version = require(id);
@@ -248,6 +255,10 @@ public class RuleVersionService {
         Map<String, Object> detail = new LinkedHashMap<>(describe(position));
         detail.put("previousLegalStatus", version.legal().status().name());
         audit.record("RULE_STATUS_RECORDED", "rule_version", id, detail);
+        LocalDate today = LocalDate.now(clock);
+        if (position.outOfForce(today)) {
+            changes.onRuleStatusRecorded(id, today);
+        }
         return view(id);
     }
 

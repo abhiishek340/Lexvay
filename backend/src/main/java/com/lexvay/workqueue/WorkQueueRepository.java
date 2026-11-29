@@ -53,7 +53,7 @@ public class WorkQueueRepository {
             ), affected AS (
                 SELECT ce.id AS change_id, ce.kind, p.id AS program_id
                 FROM change_event ce
-                LEFT JOIN rule_version rn ON ce.kind = 'RULE_VERSION' AND rn.id = ce.new_id
+                LEFT JOIN rule_version rn ON ce.kind IN ('RULE_VERSION', 'RULE_STATUS') AND rn.id = ce.new_id
                 LEFT JOIN course_version cn ON ce.kind = 'COURSE_VERSION' AND cn.id = ce.new_id
                 LEFT JOIN course c ON c.id = cn.course_id
                 LEFT JOIN pathway_group pg ON ce.kind = 'PATHWAY' AND pg.id = ce.new_id
