@@ -42,3 +42,12 @@ Run on this machine, 2026-11-28 and 29:
 - The tests that touch the resolver, the file system and the HTTP server (`PinnedHostsTest`, `JdkHttpFetcherTest`,
   `DropFolderConnectorTest`, `ContentLimitsTest`, `FetchScopeTest`, `SsrfGuardTest`) also pass in an `eclipse-temurin:21-jdk`
   container: 164 tests, 0 failures.
+
+## Review fix: the pinning fails closed (D-816)
+
+After the review: `DnsPinning` probes the JVM's resolver when the application starts; without the pinned resolver fetching is refused,
+the rule source scheduler does not start and `/actuator/health` shows `dnsPinning` DOWN. Every stack script runs the extracted jar, and
+`scripts/e2e.sh` fails unless the backend log says `DNS pinning is active`. Results, run on this machine after it:
+- `make backend-test`: exit 0, Tests run: 2257, Failures: 0, Errors: 0, Skipped: 0.
+- `make test-scripts`: exit 0 (the new `scripts/lib/stack-jar-test.sh`: 11 checks, with the existing suites).
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 74 passed, 8 skipped, from the extracted jar, with the log assertion in force.
