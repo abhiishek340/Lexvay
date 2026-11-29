@@ -2823,6 +2823,22 @@ self-verifying ZIP built by a job.
    packages" section in `docs/OPERATIONS.md`. The button on the Evidence report and in the register comes in UI3-2
    or later, not here.
 
+## Expert panel backlog (2026-11-28; advisory; docs/PANEL-2026-11-28.md)
+An advisory panel of six AI perspectives produced 45 ranked items (D-720). Each item's scope, acceptance and sources are
+in `docs/PANEL-2026-11-28.md`; that text is the starting spec. The orchestrator confirms or adjusts each item when it is
+scheduled, and no item weakens a product rule. Where a row says DOM-1 or counsel, the software is built and the human
+confirms the content before a real institution relies on it.
+
+**P0 build order**, before any real institution relies on Lexvay:
+1. **Evidence and legal correctness** (prevents a false EVIDENCE_FOUND): LAW-1, LAW-2, LAW-3, LAW-4, LAW-5, ACC-1,
+   PROG-2, PROG-3, LAW-7, SEC-11.
+2. **The signed record:** LAW-6, UX-5, UX-6, UX-4, UX-7.
+3. **Privacy:** PRIV-1, PRIV-2a, PRIV-4, PRIV-6. PRIV-2b (crypto-shredding) needs an orchestrator decision against
+   rules 5 and 8 first.
+4. **Security:** SEC-5, SEC-7, SEC-8, SEC-9.
+
+P1 and P2 follow, as listed in the panel file.
+
 ## Follow-ups recorded from reviews
 - UX-3 (D-695): the Catalog step reads a reading's counts from its `ACADEMIC_FACTS_PROPOSED` audit entry because
   `GET /jobs/{id}` returns no result. Give the job view a typed, per-job-type `result` (the proposal handler's counts
