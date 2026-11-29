@@ -7,7 +7,6 @@
   transition: background-color var(--lx-t-fast) var(--lx-ease), color var(--lx-t-fast) var(--lx-ease);
 }
 .lx-reveal:hover { background: var(--p-lx-sunken); color: var(--p-lx-ink); }
-:host ::ng-deep .p-inputicon { pointer-events: auto; }
 
 /* Strength: one bar that fills by quarters, with its word; the colour always travels with the word. */
 .lx-strength { display: flex; align-items: center; gap: var(--lx-space-3); margin-top: var(--lx-space-1); min-height: 20px; }

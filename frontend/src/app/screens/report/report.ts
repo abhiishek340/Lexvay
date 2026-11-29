@@ -1,8 +1,6 @@
 import { DOCUMENT, DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -22,6 +20,7 @@ import { Toasts } from '../../ui/toast/toasts';
 import { ReportCheckDialog } from './report-check-dialog';
 import { downloadsNote } from './report-downloads';
 import { REPORT_TOKENS } from './report-theme';
+import { Message } from '../../ui/message';
 
 const HELP: readonly HelpTerm[] = [
   { term: 'Evidence report', definition: 'The proposed findings and the review decisions recorded so far, with the quoted evidence.' },
@@ -45,7 +44,7 @@ const wait = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, P
  */
 @Component({
   selector: 'lx-report',
-  imports: [DatePipe, ButtonDirective, ButtonLabel, Message, TabPanel, TabPanels, Tabs, Help, Seal, SkeletonRows, StateTabs, StatusMark, ReportCheckDialog],
+  imports: [DatePipe, Message, TabPanel, TabPanels, Tabs, Help, Seal, SkeletonRows, StateTabs, StatusMark, ReportCheckDialog],
   templateUrl: './report.html',
   styleUrl: './report.css',
 })

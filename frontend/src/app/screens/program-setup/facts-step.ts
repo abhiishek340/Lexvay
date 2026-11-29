@@ -2,10 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { InputNumber } from 'primeng/inputnumber';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { NUMERIC_FIELD_LABEL } from '../../core/labels';
 import { NumericField } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -16,6 +13,7 @@ import { Sheet } from '../../shared/sheet/sheet';
 import { StatusMark } from '../../ui/status-mark';
 import { factHistory, quoteShowsValue } from './setup-model';
 import { SetupNotice, SetupStore } from './setup-store';
+import { Message } from '../../ui/message';
 
 /**
  * The Program facts step: one row per number the program's rules check (derived from their approved requirement
@@ -26,7 +24,7 @@ import { SetupNotice, SetupStore } from './setup-store';
  */
 @Component({
   selector: 'lx-setup-facts',
-  imports: [DatePipe, FormsModule, ButtonDirective, ButtonLabel, InputNumber, Message, Skeleton, DocumentPicker, DocumentViewer, Sheet, StatusMark],
+  imports: [DatePipe, FormsModule, InputNumber, Message, DocumentPicker, DocumentViewer, Sheet, StatusMark],
   templateUrl: './facts-step.html',
   styleUrl: './steps.css',
 })

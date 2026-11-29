@@ -1,8 +1,5 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AssessmentRunner } from '../../core/assessment-runner';
@@ -11,15 +8,14 @@ import { WorkItem } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { SessionService } from '../../core/session.service';
-import { registerComponentTokens } from '../../theme/component-tokens';
 import { Figure } from '../../ui/figure';
 import { Help, HelpTerm } from '../../ui/help';
 import { ProgramWithdrawn } from '../../ui/withdrawn';
 import { Meter } from '../../ui/meter';
 import { Seal } from '../../ui/seal';
 import { StatusMark } from '../../ui/status-mark';
-import { OVERVIEW_TOKENS } from './overview-theme';
 import { needsYou, overviewFigures, primaryAction, stateRows } from './overview-view';
+import { Message } from '../../ui/message';
 
 /** The overview's definitions, behind its one Help button. */
 const HELP: readonly HelpTerm[] = [
@@ -35,7 +31,7 @@ const HELP: readonly HelpTerm[] = [
  */
 @Component({
   selector: 'lx-overview',
-  imports: [RouterLink, Button, ButtonDirective, ButtonLabel, Message, Skeleton, Figure, Help, Meter, ProgramWithdrawn, Seal, StatusMark],
+  imports: [RouterLink, Message, Figure, Help, Meter, ProgramWithdrawn, Seal, StatusMark],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })
@@ -73,7 +69,6 @@ export class Overview {
   });
 
   constructor() {
-    registerComponentTokens(OVERVIEW_TOKENS);
     effect(() => {
       const id = this.programId();
       untracked(() => {

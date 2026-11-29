@@ -1,9 +1,6 @@
 import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { firstValueFrom } from 'rxjs';
 import { RuleSourcesApi } from '../../../core/rule-sources-api';
@@ -12,6 +9,7 @@ import { problemFieldOf } from '../../../core/problem-field';
 import { ProgramContext } from '../../../core/program-context';
 import { Problems, SOURCE_WORDS, SourceField, SourceForm, emptySourceForm, sourceProblems, toNewRuleSource } from './source-forms';
 import { INTERVALS } from './source-view';
+import { Message } from '../../../ui/message';
 
 /** The order fields are checked in, which is also the order focus goes to the first one with a problem. */
 const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 'url', 'checkIntervalHours'];
@@ -22,41 +20,41 @@ const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 
  */
 @Component({
   selector: 'lx-add-source',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Select],
+  imports: [FormsModule, Dialog, Message, Select],
   template: `
     <p-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
               [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel adding a source">
       @let f = form();
       @let p = problems();
       <form id="add-source-form" class="lx-form" (ngSubmit)="submit()" novalidate>
-        @if (general(); as g) { <p-message severity="error" data-testid="add-source-error">{{ g }}</p-message> }
+        @if (general(); as g) { <lx-message severity="error" data-testid="add-source-error">{{ g }}</lx-message> }
         <div class="lx-field-row lx-even">
           <div class="lx-field">
             <span id="src-jurisdictionCode-label" class="lx-field-label">State</span>
             <p-select inputId="src-jurisdictionCode" ariaLabelledBy="src-jurisdictionCode-label" [options]="states()" optionLabel="label" optionValue="code"
                       [filter]="true" filterBy="label" placeholder="Choose a state" [ngModel]="f.jurisdictionCode" [ngModelOptions]="{ standalone: true }"
                       (ngModelChange)="set('jurisdictionCode', $event)" [invalid]="!!p.jurisdictionCode" appendTo="body" [fluid]="true" />
-            @if (p.jurisdictionCode; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            @if (p.jurisdictionCode; as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
           </div>
           <div class="lx-field">
             <label for="src-licenseType" class="lx-field-label">License type</label>
-            <input pInputText id="src-licenseType" [ngModel]="f.licenseType" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('licenseType', $event)"
-                   [invalid]="!!p.licenseType" [attr.aria-describedby]="p.licenseType ? 'src-licenseType-error' : null" [fluid]="true" />
-            @if (p.licenseType; as e) { <p-message id="src-licenseType-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+            <input class="lx-input" id="src-licenseType" [ngModel]="f.licenseType" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('licenseType', $event)"
+                   [attr.aria-invalid]="!!p.licenseType || null" [attr.aria-describedby]="p.licenseType ? 'src-licenseType-error' : null" />
+            @if (p.licenseType; as e) { <lx-message id="src-licenseType-error" severity="error" size="small">{{ e }}</lx-message> }
           </div>
         </div>
         <div class="lx-field">
           <label for="src-label" class="lx-field-label">Label</label>
-          <input pInputText id="src-label" [ngModel]="f.label" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('label', $event)"
-                 [invalid]="!!p.label" [attr.aria-describedby]="p.label ? 'src-label-error' : null" [fluid]="true" />
-          @if (p.label; as e) { <p-message id="src-label-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          <input class="lx-input" id="src-label" [ngModel]="f.label" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('label', $event)"
+                 [attr.aria-invalid]="!!p.label || null" [attr.aria-describedby]="p.label ? 'src-label-error' : null" />
+          @if (p.label; as e) { <lx-message id="src-label-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
         <div class="lx-field">
           <label for="src-url" class="lx-field-label">Page address</label>
-          <input pInputText id="src-url" type="url" [ngModel]="f.url" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('url', $event)"
-                 [invalid]="!!p.url" [attr.aria-describedby]="p.url ? 'src-url-hint src-url-error' : 'src-url-hint'" placeholder="https://" [fluid]="true" />
+          <input class="lx-input" id="src-url" type="url" [ngModel]="f.url" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('url', $event)"
+                 [attr.aria-invalid]="!!p.url || null" [attr.aria-describedby]="p.url ? 'src-url-hint src-url-error' : 'src-url-hint'" placeholder="https://" />
           <p class="lx-meta" id="src-url-hint">Allowed hosts start as this page’s host.</p>
-          @if (p.url; as e) { <p-message id="src-url-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          @if (p.url; as e) { <lx-message id="src-url-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
         <div class="lx-field">
           <span id="src-interval-label" class="lx-field-label">Interval</span>
@@ -66,8 +64,8 @@ const FIELD_ORDER: SourceField[] = ['jurisdictionCode', 'licenseType', 'label', 
         </div>
       </form>
       <ng-template #footer>
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
-        <button pButton type="submit" form="add-source-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Add source</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
+        <button class="lx-btn" type="submit" form="add-source-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add source</button>
       </ng-template>
     </p-dialog>
   `,

@@ -15,7 +15,7 @@
         <legend class="lx-sr-only">Outcome</legend>
         @for (o of outcomes; track o) {
           <label [for]="'outcome-' + o" class="lx-outcome">
-            <p-radiobutton [inputId]="'outcome-' + o" name="outcome" [value]="o" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)" />
+            <input type="radio" class="lx-radio" [id]="'outcome-' + o" name="outcome" [value]="o" [ngModel]="outcome()" (ngModelChange)="outcome.set($event)" />
             <span>{{ outcomeLabel[o] }}</span>
           </label>
         }
@@ -29,10 +29,10 @@
   }
   <ng-template #footer>
     @if (signed()) {
-      <button pButton type="button" #done (click)="open.set(false)"><span pButtonLabel>Done</span></button>
+      <button class="lx-btn" type="button" #done (click)="open.set(false)">Done</button>
     } @else {
-      <button pButton type="button" severity="secondary" [outlined]="true" (click)="open.set(false)"><span pButtonLabel>Cancel</span></button>
-      <button pButton type="button" [disabled]="!outcome() || busy()" [loading]="busy()" (click)="submit()"><span pButtonLabel>Sign</span></button>
+      <button class="lx-btn lx-btn-outlined" type="button" (click)="open.set(false)">Cancel</button>
+      <button class="lx-btn" type="button" [disabled]="!outcome() || busy()" [attr.aria-busy]="busy()" (click)="submit()">Sign</button>
     }
   </ng-template>
 </p-dialog>

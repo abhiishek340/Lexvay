@@ -2,9 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { phosphorCaretRight, phosphorChatCircleText } from '@ng-icons/phosphor-icons/regular';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
 import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -28,6 +25,7 @@ import { RequirementList } from './requirement-list';
 import { REVIEW_TOKENS } from './review-theme';
 import { ReviewFilter, ReviewWorkspace, SHORTCUT_HELP, ShortcutCommand, decisionBlocker, shortcutFor, stateProgress } from './review-workspace';
 import { SignDialog } from './sign-dialog';
+import { Message } from '../../ui/message';
 
 const WIDE = '(min-width: 1024px)';
 
@@ -51,7 +49,7 @@ const HELP: readonly HelpTerm[] = [
  */
 @Component({
   selector: 'lx-review',
-  imports: [DatePipe, ButtonDirective, ButtonLabel, Message, Skeleton, TabPanel, TabPanels, Tabs,
+  imports: [DatePipe, Message, TabPanel, TabPanels, Tabs,
     DecisionBar, Help, Meter, Seal, StateTabs, EvidencePane, RequirementCard, RequirementList, SignDialog],
   templateUrl: './review.html',
   styleUrl: './review.css',

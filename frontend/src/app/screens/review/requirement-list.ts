@@ -1,6 +1,5 @@
 import { Component, ElementRef, afterRenderEffect, input, output, viewChild } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { Skeleton } from 'primeng/skeleton';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { StatusMark } from '../../ui/status-mark';
 import { requirementStatus } from '../../ui/status';
@@ -13,7 +12,7 @@ import { REVIEW_FILTERS, ReviewFilter, ReviewWorkspace } from './review-workspac
  */
 @Component({
   selector: 'lx-requirement-list',
-  imports: [NgIcon, Skeleton, Tab, TabList, TabPanel, TabPanels, Tabs, StatusMark],
+  imports: [NgIcon, Tab, TabList, TabPanel, TabPanels, Tabs, StatusMark],
   templateUrl: './requirement-list.html',
   styleUrl: './requirement-list.css',
 })

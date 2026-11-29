@@ -19,8 +19,8 @@
           @if (reopened()) { <span class="lx-meta">Reopened, not signed</span> }
           @if (workspace.allDecided()) {
             @if (!session.isSigner()) { <span class="lx-meta">Signer only</span> }
-            <button pButton type="button" [disabled]="!session.isSigner() || busy()" (click)="openSign()">
-              <span pButtonLabel>Sign {{ stateName() }}</span>
+            <button class="lx-btn" type="button" [disabled]="!session.isSigner() || busy()" (click)="openSign()">
+              Sign {{ stateName() }}
             </button>
           }
         }
@@ -32,8 +32,8 @@
     <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
   </header>
 
-  @if (context.error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   @if (context.program(); as p) {
     <p-tabpanels class="lx-panels">
@@ -49,9 +49,9 @@
                     <lx-requirement-card [mapping]="m" [ruleVersion]="ruleVersion()" />
                   } @else if (loading()) {
                     <div class="lx-subject-skeleton" role="status" aria-busy="true" aria-label="Loading the requirement">
-                      <p-skeleton aria-hidden="true" width="3rem" height="0.75rem" />
-                      <p-skeleton aria-hidden="true" width="60%" height="1.5rem" />
-                      <p-skeleton aria-hidden="true" height="6.5rem" />
+                      <span class="lx-skeleton" aria-hidden="true" style="width: 3rem; height: 0.75rem"></span>
+                      <span class="lx-skeleton" aria-hidden="true" style="width: 60%; height: 1.5rem"></span>
+                      <span class="lx-skeleton" aria-hidden="true" style="height: 6.5rem"></span>
                     </div>
                   } @else {
                     <p class="lx-empty">Select a requirement.</p>
@@ -76,7 +76,7 @@
     </p-tabpanels>
   } @else if (!context.error()) {
     <div class="lx-body lx-body-skeleton" role="status" aria-busy="true" aria-label="Loading the review">
-      <p-skeleton aria-hidden="true" height="24rem" /><p-skeleton aria-hidden="true" height="24rem" /><p-skeleton aria-hidden="true" height="24rem" />
+      <span class="lx-skeleton" aria-hidden="true" style="height: 24rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 24rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 24rem"></span>
     </div>
   }
 </p-tabs>

@@ -1,12 +1,8 @@
 import { Component, computed, effect, inject, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { Dialog } from 'primeng/dialog';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { problemDetail } from '../../core/problem';
@@ -14,6 +10,7 @@ import { ProgramContext } from '../../core/program-context';
 import { LEGAL_STATUS_LABEL } from '../../core/labels';
 import { comparableVersions, effectiveText } from '../../core/rules';
 import { ENTERABLE_STATUSES, FieldProblems, MAX_RULE_TEXT, RuleVersionField, RuleVersionForm, emptyForm, formProblems, problemField, toNewRuleVersion } from './rule-version-form';
+import { Message } from '../../ui/message';
 
 /** The order fields are checked in, which is also the order focus goes to the first one with a problem. */
 const FIELD_ORDER: RuleVersionField[] = ['jurisdiction', 'licenseType', 'label', 'sourceUrl', 'legalStatus', 'effectiveFrom', 'datesBasis', 'supersedesId', 'text'];
@@ -21,7 +18,7 @@ const FIELD_ORDER: RuleVersionField[] = ['jurisdiction', 'licenseType', 'label',
 /** "New rule version": a contributor enters the rule text; the server stores it and queues extraction (202). */
 @Component({
   selector: 'lx-new-rule-version',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, Dialog, InputText, Message, Select, Textarea],
+  imports: [FormsModule, DatePicker, Dialog, Message, Select],
   templateUrl: './new-rule-version.html',
   styleUrl: '../../ui/form-dialog.css',
 })

@@ -1,7 +1,5 @@
 import { Component, computed, effect, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { CatalogApi } from '../../core/catalog-api';
@@ -32,7 +30,7 @@ const finishedStatus = (job: JobView): string | null => (job.status === 'DONE' |
  */
 @Component({
   selector: 'lx-setup-catalog',
-  imports: [RouterLink, ButtonDirective, ButtonLabel, Skeleton, MarkShapeIcon, RejectProposalDialog],
+  imports: [RouterLink, MarkShapeIcon, RejectProposalDialog],
   templateUrl: './catalog-step.html',
   styleUrls: ['../../ui/evidence-quote.css', './steps.css', './catalog-step.css'],
 })
