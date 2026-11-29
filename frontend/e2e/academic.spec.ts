@@ -309,11 +309,11 @@ test('a third export withdraws the program: setup and the overview say so and of
 /** The open dialog's footer starts where its body ends: the buttons never lie over a field, however short the window. */
 async function expectFooterClear(page: Page, dialog: Locator, name: string, folder = 'ux-2'): Promise<void> {
   await expect(dialog).toBeVisible();
-  await expect.poll(() => dialog.evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
-  // Measured once the dialog has stopped scaling in (its enter motion).
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+  // Measured once the dialog has stopped rising in (its enter motion).
   await expect.poll(async () => {
-    const body = (await dialog.locator('.p-dialog-content').boundingBox())!;
-    const footer = (await dialog.locator('.p-dialog-footer').boundingBox())!;
+    const body = (await dialog.getByTestId('dialog-body').boundingBox())!;
+    const footer = (await dialog.getByTestId('dialog-footer').boundingBox())!;
     return footer.y - (body.y + body.height);
   }, { message: `${name}: the footer starts below the body` }).toBeGreaterThanOrEqual(-0.5);
   if (!SCREENSHOTS) { return; }

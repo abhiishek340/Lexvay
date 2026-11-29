@@ -130,8 +130,8 @@ test('a passage can be chosen by mouse selection and by character range from the
   await expect(dialog).toBeVisible();
   const use = dialog.getByRole('button', { name: 'Use this passage' });
   await expect(use).toBeDisabled();
-  await dialog.getByLabel('Start offset').fill(String(evidence.charStart));
-  await dialog.getByLabel('End offset').fill(String(evidence.charEnd));
+  await dialog.getByLabel('Start offset').pressSequentially(String(evidence.charStart));
+  await dialog.getByLabel('End offset').pressSequentially(String(evidence.charEnd));
   await expect(dialog.getByTestId('range-quote')).toHaveText(evidence.quote);
   await expectAccessible(page, 'Character range dialog');
   await use.focus();
