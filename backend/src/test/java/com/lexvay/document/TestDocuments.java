@@ -14,9 +14,11 @@ import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
@@ -66,6 +68,36 @@ public final class TestDocuments {
                 document.addPage(page);
                 PDImageXObject image = LosslessFactory.createFromImage(document, scanImage(lines, dpi));
                 try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                    content.drawImage(image, 0, 0, PDRectangle.A4.getWidth(), PDRectangle.A4.getHeight());
+                }
+            }
+            document.save(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * A one-page, image-only PDF whose image says it is {@code width} by {@code height} pixels while holding a single pixel:
+     * a few hundred bytes that a renderer would allocate gigabytes for. With {@code inForm} the image is in a form the page
+     * draws, not on the page itself.
+     */
+    public static byte[] scannedPdfDeclaring(int width, int height, boolean inForm) {
+        try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+            PDImageXObject image = LosslessFactory.createFromImage(document, new BufferedImage(1, 1, BufferedImage.TYPE_BYTE_GRAY));
+            image.setWidth(width);
+            image.setHeight(height);
+            try (PDPageContentStream content = new PDPageContentStream(document, page)) {
+                if (inForm) {
+                    PDFormXObject form = new PDFormXObject(document);
+                    form.setBBox(PDRectangle.A4);
+                    form.setResources(new PDResources());
+                    form.getResources().add(image);
+                    content.drawForm(form);
+                } else {
                     content.drawImage(image, 0, 0, PDRectangle.A4.getWidth(), PDRectangle.A4.getHeight());
                 }
             }
