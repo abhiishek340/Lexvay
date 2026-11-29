@@ -45,6 +45,7 @@ runs, sandbox, authorized real data or production.
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | merged (#77, #78) |
+| LIB-0..12 | Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives; removes the licence banner (D-732) | D-732 | Opus 5.5 | — | LIB-0 in progress |
 | UX-3 | Catalog proposals with quotes, accept or reject, and the missing-evidence list in Program setup, in v3 | AC-3, UX-2 | Opus 5.5 | — | merged (#81) |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | merged (#75) |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
@@ -971,6 +972,40 @@ test for every concrete finding. It adds no new features.
    `EndpointLatencyTest`, within the 40 ms p95 budget. They are the only read endpoints missing from it.
 4. **Docs:** the SECURITY.md threat model, decisions in `docs/decisions/SEC-4.md`, and progress in
    `docs/progress/SEC-4.md`, with a table of findings: entry point, issue, severity, fix and test.
+
+### LIB-0 to LIB-12 — Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives (frontend; Opus 5.5; D-732)
+D-732 records why and what. Rules for every item:
+- PrimeNG and the new primitives coexist until LIB-12.
+- Each item keeps `make frontend-test` and `make e2e` green, with axe at zero serious or critical.
+- Each item replaces `.p-*` e2e selectors with roles or `data-testid`, never with new classes.
+- Each new primitive ships with a Vitest spec for keyboard, ARIA and forms (ControlValueAccessor where it is a form
+  control), and is exercised by an axe-checked e2e on a real screen.
+- Each item takes screenshots, light and dark at 1440 and 400 px, of the screens it touches, and reviews them as a
+  design director would. Nothing may look different unless the item says so.
+- Primitives live in `frontend/src/app/ui/` as `lx-*`. Tokens are plain CSS custom properties `--lx-*`.
+- Motion is a 120–180 ms fade with at most a 4 px rise, off under reduced motion.
+
+Pin `@angular/aria` 22.3.0 (the exact registry version) in D-002. Decision ranges: LIB-0 D-733 to D-735, then four per
+item in order (LIB-1 D-736 to D-739, …, LIB-12 D-780 to D-783).
+
+| # | Work item | Scope | Exit criteria |
+|---|---|---|---|
+| LIB-0 | Tokens off PrimeNG | Publish the Ledger tokens as `--lx-*` from plain CSS (light and dark, `light-dark()` as D-081), keeping `--p-lx-*` as aliases; add `@angular/aria` 22.3.0 | Screenshots unchanged; the tokens spec is green |
+| LIB-1 | Static primitives | `lx-btn` CSS, `lx-message`, `lx-skeleton`, input, textarea and icon-field CSS; sweep Button, Message, Skeleton, InputText, Textarea, IconField and RadioButton across all files | No imports from those PrimeNG modules; `data-testid="message"` kept |
+| LIB-2 | Overlay primitives | `lx-dialog` and `lx-confirm` (CDK Dialog), `lx-sheet` on CDK Dialog, `lxTooltip`, `lx-popover` (CDK Overlay) | Specs cover focus trap, Escape, focus restore, `aria-modal` and `alertdialog`; the D-265 sheet workaround is gone; the dialog footer rule (hairline, never over content at 400 px) is kept |
+| LIB-3 | Toast | A live-region `lx-toast` plus a `Toasts` service with MessageService's `add()` shape; sweep the call sites | `.p-toast` is gone from e2e; announcements are tested |
+| LIB-4 | Shell | Rail tooltips, account and work-queue popovers, the more-menu (Aria Menu), the command palette (CDK Dialog plus Aria combobox and listbox); the program switcher after LIB-5 | The shell renders no PrimeNG component |
+| LIB-5 | Selection | `lx-select` (single, groups, disabled options, clear, filter, CVA), multi mode, `lx-listbox`, `lx-autocomplete` with chips | Harness-based specs for keyboard, typeahead and `aria-activedescendant`; forms |
+| LIB-6 | Form controls | `lx-switch`, `lx-segmented`, `lx-number`, `lx-password` with reveal, `lx-file-input`, `lx-date` (native) | CVA specs; FIX-10's Escape-in-dialog behaviour preserved |
+| LIB-7 | Data display | Native table with `lxSortHeader` (`aria-sort`), row expansion, Aria Tabs replacing `state-tabs`, Aria accordion, `lx-steps`, the meter via `ui/meter.ts` | `.p-tablist-active-bar` is gone; tab names are unchanged |
+| LIB-8 | Screens: auth and setup | Login, register, setup | No PrimeNG import in these screens |
+| LIB-9 | Screens: rules | Rules, version detail, new version, record status, requirements, compare, sources and its dialogs | No PrimeNG import; `.p-autocomplete-chip` is gone |
+| LIB-10 | Screens: review, report, requests | Review, evidence pane, sign dialog, report, report check, requests, evidence drawer, decision bar, document viewer | No PrimeNG import |
+| LIB-11 | Screens: program setup and the rest | Program setup (stepper, file upload, Catalog), people, academic sources, coverage, overview, audit, changes, register | No PrimeNG import |
+| LIB-12 | Removal | Delete `primeng`, `@primeuix/*`, `providePrimeNG`, `license.ts`, the preset, the `*-tokens.ts` files and the `--p-lx-*` aliases; re-measure PERF.md and tighten the budget if it shrank | `grep -r primeng frontend/src frontend/package.json` is empty; an e2e asserts no `#p-license-host` on any screen |
+
+LIB-1, LIB-2 and LIB-3 run in parallel after LIB-0, and so do LIB-5, LIB-6 and LIB-7. The screen items depend on the
+primitives they use. Branches are `lib-<n>-<short-name>`.
 
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
@@ -2788,7 +2823,28 @@ self-verifying ZIP built by a job.
    packages" section in `docs/OPERATIONS.md`. The button on the Evidence report and in the register comes in UI3-2
    or later, not here.
 
+## Expert panel backlog (2026-11-28; advisory; docs/PANEL-2026-11-28.md)
+An advisory panel of six AI perspectives produced 45 ranked items (D-720). Each item's scope, acceptance and sources are
+in `docs/PANEL-2026-11-28.md`; that text is the starting spec. The orchestrator confirms or adjusts each item when it is
+scheduled, and no item weakens a product rule. Where a row says DOM-1 or counsel, the software is built and the human
+confirms the content before a real institution relies on it.
+
+**P0 build order**, before any real institution relies on Lexvay:
+1. **Evidence and legal correctness** (prevents a false EVIDENCE_FOUND): LAW-1, LAW-2, LAW-3, LAW-4, LAW-5, ACC-1,
+   PROG-2, PROG-3, LAW-7, SEC-11.
+2. **The signed record:** LAW-6, UX-5, UX-6, UX-4, UX-7.
+3. **Privacy:** PRIV-1, PRIV-2a, PRIV-4, PRIV-6. PRIV-2b (crypto-shredding) needs an orchestrator decision against
+   rules 5 and 8 first.
+4. **Security:** SEC-5, SEC-7, SEC-8, SEC-9.
+
+P1 and P2 follow, as listed in the panel file.
+
 ## Follow-ups recorded from reviews
+- AC-3b (D-729): per-course credits for the University of Utah CMHC program sit only in "Year 1 Fall"-style sequence
+  tables. The orchestrator decides that a suggested sequence is **not** a graduation requirement, because reading it as
+  one risks a false EVIDENCE_FOUND. Propose sequence rows as a separate, informational `SEQUENCED_COURSE` kind (code,
+  title and credits, or a range or slash form kept as stated) that a person may accept as a course with credits, never
+  as a requirement. Also read slash codes ("EDPS 6360/61") and slash credits ("2/1") as stated. Schedule as PROG-7.
 - UX-3 (D-695): the Catalog step reads a reading's counts from its `ACADEMIC_FACTS_PROPOSED` audit entry because
   `GET /jobs/{id}` returns no result. Give the job view a typed, per-job-type `result` (the proposal handler's counts
   first) and switch the screen to it; the audit entry stays the record. Also end the 409 conflict sentence from
