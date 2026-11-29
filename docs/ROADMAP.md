@@ -2852,7 +2852,8 @@ P1 and P2 follow, as listed in the panel file.
 - LAW-1/2 (#88): the API now gives a proposed version `datesProposed[].label` ("Agency's anticipated date (not an
   effective date)") and a derived `attention` line ("Check for a notice of effective date or lapse (R15-4-5a)"), and
   audits `RULE_SOURCE_VERSION_FOLLOWED`. Show them on the rule version detail and the Sources history, with an audit
-  sentence, in v3 and with no PrimeNG. Schedule as UX-12 after LIB-2.
+  sentence, in v3 and with no PrimeNG. Also show LAW-7's reopen cause ("Law cited is no longer in force: …") wherever
+  Review, Overview and the report screen say "Reopened". Schedule as UX-12 after LIB-2.
 - LAW-1/2 (#88): federal requirements (34 CFR Part 668) are attached to the Utah pathway only because a source belongs to
   a state. The orchestrator decides they become a federal overlay jurisdiction (`US`) applying to every state's
   assessment of a program. Fold this into LAW-8 (the disclosure register). eCFR stays RESTRICTED, because it answers
