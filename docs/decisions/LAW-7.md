@@ -45,9 +45,11 @@ append-only (V003). The migration is V040 (V036 is AC-2d's, V037 is LAW-1/2's (#
 **D-819 — The nightly job `CHECK_RULE_EXPIRY`.** `RuleExpiryScheduler` (cron `0 30 0 * * *`, UTC, `LEXVAY_RULE_EXPIRY_CRON`; on unless
 `LEXVAY_RULE_EXPIRY_ENABLED=false`, because it touches only this database; the tests, `make seed` and `make eval` turn it off) queues
 one job per tenant through `RuleExpiryRepository.ENQUEUE`: the job's `entity_id` is the tenant, and a tenant with a job queued or
-running is skipped, so several instances may run it. Finding the tenants needs one read across them, so V040 adds the policy
-`worker_due_select ON tenant`, honoured only under the transaction-local worker flag (D-013), like the other schedulers' doors (it opens
-this read and nothing else; `Rule7_EveryTableHasPolicyTest` still holds). `CheckRuleExpiryHandler` runs in the tenant's transaction and
+running is skipped, so several instances may run it. Finding the tenants needs one read across them. After SEC-5 (D-794, D-795) no policy may honour a session setting, so V040
+adds the function `worker_enqueue_rule_expiry()` in SEC-5's style (SECURITY DEFINER, owned by the NOLOGIN role `lexvay_definer`,
+`search_path` pinned, EXECUTE for the service's role only): it reads only the tenants' ids, inserts the jobs and answers with a count. The
+definer role gets one read policy on `tenant` (`definer_read`, for that role only). V040 creates no flag policy;
+`Rule7_SessionFlagsOpenNothingTest` lists the function, and `Rule7_RuleStatusIsolationTest` shows the flag opens no tenant row. `CheckRuleExpiryHandler` runs in the tenant's transaction and
 calls `ChangeService.onRuleExpiryChecked(LocalDate.now(clock))`; the injected `Clock` is the only source of the day, and
 `RuleExpiryJobTest` fixes it with `MutableClock`. The job is **idempotent without a record of its own**: a reopened determination is no
 longer SIGNED, so a second run finds nothing, makes no event and audits nothing (tested with the clock moved on and the job run twice).

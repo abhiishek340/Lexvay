@@ -1,24 +1,11 @@
 package com.lexvay.rule;
 
-import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
-/** The SQL of the nightly rule expiry check's queue: one job per tenant, found across tenants. */
+/** The nightly rule expiry check's queue: one job per tenant, found across tenants by a database function. */
 @Repository
 public class RuleExpiryRepository {
-
-    /**
-     * One job per tenant, working on the tenant itself ({@code entity_id}), unless one is already queued or running. Public so
-     * the index-usage check can run {@code EXPLAIN} on exactly what the application runs.
-     */
-    public static final String ENQUEUE = """
-            INSERT INTO job (tenant_id, type, entity_id, payload)
-            SELECT t.id, 'CHECK_RULE_EXPIRY', t.id, '{}'::jsonb FROM tenant t
-            WHERE NOT EXISTS (SELECT 1 FROM job j WHERE j.type = 'CHECK_RULE_EXPIRY' AND j.status IN ('QUEUED', 'RUNNING')
-                              AND j.entity_id = t.id)
-            RETURNING id""";
 
     private final JdbcClient jdbc;
 
@@ -27,12 +14,11 @@ public class RuleExpiryRepository {
     }
 
     /**
-     * Queues the check of every tenant, under the transaction-local worker flag that opens the read of the tenant table and the
-     * insert into the job table and nothing else (D-013, V040). Returns how many jobs were queued.
+     * Queues the check of every tenant, unless one is already queued or running, through {@code worker_enqueue_rule_expiry}
+     * (V040, SEC-5's kind of door: a SECURITY DEFINER function that reads only the tenants' ids and answers with a count). Returns
+     * how many jobs were queued.
      */
-    @Transactional
     public int enqueueDue() {
-        jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-        return jdbc.sql(ENQUEUE).query(UUID.class).list().size();
+        return jdbc.sql("SELECT worker_enqueue_rule_expiry()").query(Integer.class).single();
     }
 }

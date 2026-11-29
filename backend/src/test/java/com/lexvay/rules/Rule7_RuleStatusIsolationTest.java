@@ -31,6 +31,7 @@ class Rule7_RuleStatusIsolationTest extends AbstractAssessmentTest {
     @Autowired JdbcClient jdbc;
     @Autowired ChangeEventRepository changeEvents;
     @Autowired JobRepository jobs;
+    @Autowired org.springframework.transaction.support.TransactionTemplate transaction;
 
     ReviewFixtures.Scenario scenario;
     UUID determinationId;
@@ -90,6 +91,27 @@ class Rule7_RuleStatusIsolationTest extends AbstractAssessmentTest {
                     .isInstanceOf(DataAccessException.class);
             return null;
         });
+    }
+
+    @Test
+    void theWorkerFlagOpensNoOtherTenantAndTheEnqueueFunctionIsTheOnlyDoorToTheTenantList() {
+        TenantContext.runAs(other.tenantId(), () -> {
+            transaction.executeWithoutResult(status -> {
+                jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
+                assertThat(jdbc.sql("SELECT count(*) FROM tenant").query(Long.class).single()).as("only its own row, flag or not").isOne();
+            });
+            return null;
+        });
+        assertThat(TenantContext.runWithoutTenant(() -> jdbc.sql("SELECT count(*) FROM tenant").query(Long.class).single())).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM pg_policies WHERE tablename = 'tenant' AND (qual LIKE '%current_setting%' OR with_check LIKE '%current_setting%')")
+                .query(Long.class).single()).as("no policy of the tenant table reads a session setting").isZero();
+
+        TenantContext.runWithoutTenant(() -> {
+            assertThat(jdbc.sql("SELECT worker_enqueue_rule_expiry()").query(Integer.class).single()).isPositive();
+            assertThat(jdbc.sql("SELECT worker_enqueue_rule_expiry()").query(Integer.class).single()).as("none queued twice").isZero();
+            return null;
+        });
+        runner.runPending();
     }
 
     @Test

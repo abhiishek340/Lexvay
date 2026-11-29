@@ -8,8 +8,8 @@ Branch `law-out-of-force`, slot 8. Decisions D-816 to D-823 are in `docs/decisio
   `CHANGE_EVENT_CREATED` and `DETERMINATION_REOPENED`. A status that keeps the rule in force asks the database nothing more.
 - One definition of out of force: `RuleVersionRepository.FINAL_STATUS`, `NOT_ENDED` and `OUT_OF_FORCE`; the selection of the rule in
   force is built from the same text, and `LegalPosition.outOfForce` is its Java form (`OutOfForceParityTest`).
-- V040: `RULE_STATUS` in the `change_event` kind CHECK, `rule_status`, `rule_status_on`, `rule_version_status_id`, and the worker-flag
-  policy that lets the scheduler read the tenant table.
+- V040: `RULE_STATUS` in the `change_event` kind CHECK, `rule_status`, `rule_status_on`, `rule_version_status_id`, and the SECURITY DEFINER
+  function `worker_enqueue_rule_expiry()` (SEC-5's style, no flag policy) that lets the scheduler queue one job per tenant.
 - `CHECK_RULE_EXPIRY`: `RuleExpiryScheduler` (00:30 UTC, `LEXVAY_RULE_EXPIRY_ENABLED`, `LEXVAY_RULE_EXPIRY_CRON`), one job per
   tenant, `CheckRuleExpiryHandler` with the injected `Clock`; idempotent (a reopened determination is no longer SIGNED).
 - Re-run of a `RULE_STATUS` event assesses the affected programs again as of today (the successor version, or 409 "No rule in force"

@@ -18,7 +18,29 @@ ALTER TABLE change_event ADD CONSTRAINT change_event_rule_status_matches_kind
 ALTER TABLE change_event ADD CONSTRAINT change_event_rule_status_is_whole
   CHECK ((rule_status IS NULL) = (rule_status_on IS NULL) AND (rule_status IS NOT NULL OR rule_version_status_id IS NULL));
 
--- The nightly expiry check queues one job per tenant. It finds the tenants under the transaction-local worker flag
--- (D-013), like the other schedulers: the flag opens this one read of the tenant table and nothing else.
-CREATE POLICY worker_due_select ON tenant FOR SELECT
-  USING (current_setting('lexvay.worker', true) = 'on');
+-- The nightly expiry check queues one job per tenant, so something has to read the list of tenants across them. Like the other
+-- schedulers' doors since SEC-5 (V039), it is a SECURITY DEFINER function owned by the role nobody can log in as, with its
+-- search_path pinned, that answers with a count and reads nothing but the tenants' ids: no policy honours a session setting.
+-- The definer role gets the one read policy the function needs; the service's role gets EXECUTE and no access to the table.
+GRANT SELECT ON tenant TO lexvay_definer;
+CREATE POLICY definer_read ON tenant FOR SELECT TO lexvay_definer USING (true);
+
+-- One CHECK_RULE_EXPIRY job per tenant, working on the tenant itself, unless one is already queued or running.
+CREATE FUNCTION worker_enqueue_rule_expiry() RETURNS integer
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+  WITH queued AS (
+    INSERT INTO public.job (tenant_id, type, entity_id, payload)
+    SELECT t.id, 'CHECK_RULE_EXPIRY', t.id, '{}'::jsonb
+    FROM public.tenant t
+    WHERE NOT EXISTS (SELECT 1 FROM public.job j WHERE j.type = 'CHECK_RULE_EXPIRY' AND j.status IN ('QUEUED', 'RUNNING')
+                      AND j.entity_id = t.id)
+    RETURNING id)
+  SELECT count(*)::integer FROM queued
+$$;
+
+GRANT CREATE ON SCHEMA public TO lexvay_definer;
+ALTER FUNCTION worker_enqueue_rule_expiry() OWNER TO lexvay_definer;
+REVOKE CREATE ON SCHEMA public FROM lexvay_definer;
+REVOKE EXECUTE ON FUNCTION worker_enqueue_rule_expiry() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION worker_enqueue_rule_expiry() TO ${app_role};
