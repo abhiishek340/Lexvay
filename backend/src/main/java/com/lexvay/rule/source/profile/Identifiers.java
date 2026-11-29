@@ -2,6 +2,7 @@ package com.lexvay.rule.source.profile;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -14,11 +15,21 @@ final class Identifiers {
     /** A Code section such as {@code 58-60-405}. The first part is at most two digits and a letter, so an ISO date is not one. */
     private static final Pattern CODE_SECTION = Pattern.compile("(?<![\\w.-])\\d{1,2}[A-Z]?-\\d{1,3}[A-Za-z]?-\\d{1,4}(?:\\.\\d+)?(?![\\w-])");
 
-    /** A rule or a section of it, such as {@code R156-60e} and {@code R156-60e-302}. */
-    private static final Pattern ADMIN_RULE = Pattern.compile("(?<![\\w-])R\\d{1,3}-\\d+[a-z]?(?:-\\d+)?(?![\\w-])");
+    /**
+     * A rule or a section of it, such as {@code R156-60e}, {@code R156-60e-302} and {@code R156-60e-302.4}. A section
+     * number of a rule that is being amended is shown with the digits it loses in brackets, {@code R156-60e-30[6]7.1}:
+     * {@link #withoutDeletions} reads such a line as the amended rule will.
+     */
+    private static final Pattern ADMIN_RULE = Pattern.compile("(?<![\\w-])R\\d{1,3}-\\d+[a-z]?(?:-\\d+(?:\\.\\d+)*)?(?![\\w-])");
 
-    /** A State Bulletin filing, such as {@code DAR File No. 57656}; the number is the first group. */
-    static final Pattern FILING = Pattern.compile("\\bDAR File No\\.?\\s*(\\d{1,10})\\b", Pattern.CASE_INSENSITIVE);
+    /** Text a proposed amendment deletes is shown in square brackets. */
+    private static final Pattern DELETION = Pattern.compile("\\[[^\\]]*+]");
+
+    /**
+     * A State Bulletin filing: {@code DAR File No. 57656} on the bulletin's own pages, {@code Filing ID: 57656} on the
+     * agency's form. The label is the first group and the number the second.
+     */
+    static final Pattern FILING = Pattern.compile("\\b(DAR File No\\.?|Filing ID:?)\\s*(\\d{1,10})\\b", Pattern.CASE_INSENSITIVE);
 
     private Identifiers() {
     }
@@ -28,11 +39,17 @@ final class Identifiers {
     }
 
     static List<String> adminRules(List<String> lines) {
-        return find(lines, ADMIN_RULE, Matcher::group);
+        return find(lines.stream().map(Identifiers::withoutDeletions).toList(), ADMIN_RULE, Matcher::group);
     }
 
     static List<String> filings(List<String> lines) {
-        return find(lines, FILING, match -> "DAR File No. " + match.group(1));
+        return find(lines, FILING, match -> match.group(1).toLowerCase(Locale.ROOT).startsWith("dar") ? "DAR File No. " + match.group(2)
+                : "Filing ID " + match.group(2));
+    }
+
+    /** The line as it reads once the bracketed deletions of a proposed amendment are taken out. */
+    private static String withoutDeletions(String line) {
+        return DELETION.matcher(line).replaceAll("");
     }
 
     /** The identifiers of every list, each once, in the order given. */

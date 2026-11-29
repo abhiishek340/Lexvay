@@ -10,35 +10,58 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * A State Bulletin filing on {@code rules.utah.gov}, or a proposed-rule file under {@code commerce.utah.gov/wp-content/uploads/}. The version
- * label is the filing's DAR file number. The kind of notice, read from a line that is only its name, suggests a status
- * for a person to confirm: a proposed rule and a change in a proposed rule suggest PROPOSED; a notice of effective date
- * suggests FINAL_NOT_EFFECTIVE, or IN_FORCE when the date it states is not after the day of observation; a five-year
- * review or any other notice suggests none (D-577, D-578).
+ * A State Bulletin filing on {@code rules.utah.gov}, or the agency's form of a filing or an excerpt of the Bulletin: a
+ * PDF under {@code /wp-content/uploads/} of {@code commerce.utah.gov} or {@code dopl.utah.gov}. The version label is the
+ * filing number. The kind of notice, read from a line that is only its name, suggests a status for a person to confirm:
+ * a proposed rule, a change in a proposed rule and the agency's "Notice of Substantive Change" form suggest PROPOSED; a
+ * notice of effective date suggests FINAL_NOT_EFFECTIVE, or IN_FORCE when the date it states is not after the day of
+ * observation; a five-year review or any other notice suggests none (D-577, D-578, D-722).
+ *
+ * <p>The agency's form (D-722) opens with the form's title and carries the filing number as "Filing ID". It states its
+ * dates before the text of the rule it proposes, so only those lines are read for dates: the rule text can mention the
+ * effective date of a standard it incorporates. A Bulletin excerpt stops where the next agency's form begins, and its
+ * pages repeat a running head, which is furniture.
  */
 @Component
 public class UtahBulletinFilingProfile extends UtahPageProfile {
 
-    private static final Pattern START = Pattern.compile("(?i)^(?:.*\\bDAR File No\\b.*|(?:notice type|type of notice|filing type)\\s*:.*"
-            + "|notice of effective date|proposed rule|change in proposed rule|five-year.*)$");
-    private static final Pattern NOTICE_LABEL = Pattern.compile("(?i)^(?:notice type|type of notice|filing type)\\s*:\\s*");
+    private static final String FORM_TITLE = "notice of (?:non-?)?substantive change";
+    private static final Pattern START = Pattern.compile("(?i)^(?:" + FORM_TITLE + "|.*\\bDAR File No\\b.*"
+            + "|(?:notice type|type of notice|filing type)\\s*:.*|notice of effective date|proposed rule|change in proposed rule"
+            + "|five-year.*)$");
+    /** The title of a second form: the first line of whatever follows the filing. */
+    private static final Pattern NEXT_FORM = Pattern.compile("(?i)^" + FORM_TITLE + "$");
+    /** The heading of the rule text a form proposes: "R156.  Commerce, Professional Licensing." */
+    private static final Pattern RULE_TEXT = Pattern.compile("^R\\d{1,3}\\.\\s");
+    private static final Pattern NOTICE_LABEL = Pattern.compile("(?i)^(?:notice type|type of notice|type of filing|filing type)\\s*:\\s*");
     private static final Pattern FILE_NUMBER_IN_ADDRESS = Pattern.compile("/(\\d{1,10})\\.html?$");
 
     @Override
     public String name() {
-        return "utah-bulletin-filing-1";
+        return "utah-bulletin-filing-2";
     }
 
     @Override
     public boolean handles(URI url) {
         String host = host(url);
         return host.equals("rules.utah.gov") && path(url).startsWith("/publicat/bulletin/")
-                || host.equals("commerce.utah.gov") && path(url).startsWith("/wp-content/uploads/");
+                || (host.equals("commerce.utah.gov") || host.equals("dopl.utah.gov")) && path(url).startsWith("/wp-content/uploads/");
     }
 
     @Override
     protected Pattern start() {
         return START;
+    }
+
+    /** The first form's title is where the text starts, so the next one is the next filing. */
+    @Override
+    protected Pattern end() {
+        return NEXT_FORM;
+    }
+
+    @Override
+    protected List<String> hintLines(List<String> lines) {
+        return lines.stream().takeWhile(line -> !RULE_TEXT.matcher(line).find()).toList();
     }
 
     @Override
@@ -52,7 +75,7 @@ public class UtahBulletinFilingProfile extends UtahPageProfile {
         for (String line : lines) {
             Matcher filing = Identifiers.FILING.matcher(line);
             if (filing.find()) {
-                return filing.group(1);
+                return filing.group(2);
             }
         }
         Matcher inAddress = FILE_NUMBER_IN_ADDRESS.matcher(path(url));
@@ -64,7 +87,7 @@ public class UtahBulletinFilingProfile extends UtahPageProfile {
         for (String line : lines) {
             String notice = NOTICE_LABEL.matcher(line).replaceFirst("").strip().replaceAll("[.:]+$", "").toLowerCase(Locale.ROOT);
             switch (notice) {
-                case "proposed rule", "change in proposed rule" -> {
+                case "proposed rule", "change in proposed rule", "cpr (change in proposed rule)", "notice of substantive change" -> {
                     return LegalStatus.PROPOSED;
                 }
                 case "notice of effective date" -> {
