@@ -10,8 +10,8 @@ orchestrator when the item merges. Frontend only.
   untouched. The other methods are `dismiss(id)`, `pause()` and `resume()`, with `all`, a signal of the toasts on
   screen. It owns the clocks: 4 s each (`TOAST_LIFE_MS`), counted only while not paused, then a 150 ms fade
   (`TOAST_FADE_MS`), or none under reduced motion (`MotionPreferences`).
-- `ToastStack` (`toast.ts`, selector `lx-toast`) renders the stack. The shell renders it directly, no longer in an
-  `@defer (on idle)` block, so it exists from start-up (D-745).
+- `ToastStack` (`toast.ts`, selector `lx-toast`) renders the stack. `provideToastStack()` (in `app.config.ts`) creates it
+  at start-up and appends it to `<body>`, beside the app; it is no longer an `@defer (on idle)` block in the shell (D-745).
 - Severity is `'success' | 'info' | 'error'`. The rules screen's `Notice` type also allowed `'warn'`, which nothing ever
   sent, so it is narrowed to match. There is no warning colour (DESIGN.md).
 - `MessageService` is no longer provided (`app.config.ts`, `app.spec.ts`). `shell/shell-toast.ts` and its component token
@@ -31,6 +31,18 @@ orchestrator when the item merges. Frontend only.
   Both carry `aria-atomic="false"`, so a new toast is read on its own, not with the ones already showing. Both are
   rendered while empty and never hidden with `display: none`; a region outside the accessibility tree does not announce.
   The end-to-end suite finds toasts by role and name, through `notifications(page)` in `e2e/support.ts`.
+- **Outside the shell, so a modal never silences them.** While a modal is open, CDK Dialog (LIB-2) sets `aria-hidden` on
+  every child of `<body>` except its overlay container, and keeps it through the dialog's 150 ms fade-out (in
+  `_hideNonDialogContentFromAssistiveTechnology`). A toast inside the shell would therefore be silent exactly when a dialog
+  saves and closes. CDK skips a child of `<body>` that carries `aria-live` (the rule its own LiveAnnouncer relies on), so
+  the stack is a child of `<body>` whose host says `aria-live="off"`: true of the wrapper, whose two regions declare their
+  own politeness (the alert region explicitly `assertive`). `toast.spec.ts` opens a CDK modal, checks that the page beside
+  it is hidden and the stack is not, and that both regions take their messages. In the end-to-end suite `notifications(page)`
+  is a role query, which Playwright does not match inside `aria-hidden`, so every toast assertion also proves the region was
+  exposed.
+  Rejected: inside CDK's overlay container (the container is a stacking context at `z-index` 1000, under PrimeNG's
+  overlays at 1100 and up until LIB-12); `popover` on the host (the other attribute CDK skips, but it makes the stack a
+  top-layer popover with behaviour of its own).
 - **The close button** ("Dismiss", a 14 px phosphorX hidden from assistive technology) is inside the toast.
   - A screen reader may read its name after the message. That is accepted.
   - The alternative, visually hidden mirror regions with the visible toasts outside them, would put every message in

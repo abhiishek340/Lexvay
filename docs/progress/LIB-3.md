@@ -14,7 +14,9 @@ Branch `lib-3-toast`, frontend only, no migration, decisions D-744 to D-747 in `
   - The stack is held while pointed at or focused.
   - The close button ("Dismiss") hands focus to the next toast, or back to where focus came from.
   - It never prints.
-- **The shell** renders `<lx-toast />` from start-up instead of `@defer (on idle) { <lx-shell-toast /> }`.
+- **Mounted beside the app:** `provideToastStack()` appends the stack to `<body>` at start-up, outside the shell, so a
+  CDK modal's `aria-hidden` never covers it (its host carries `aria-live="off"`, which CDK skips). The shell's
+  `@defer (on idle) { <lx-shell-toast /> }` is gone.
   `shell/shell-toast.ts`, its PrimeNG token set and the `MessageService` provider are deleted.
 - **Sweep:** all 14 files that injected `MessageService` (`core/assessment-runner.ts` and 13 screens) now inject
   `Toasts`. Their `add()` calls are unchanged. The rules `Notice` type drops `'warn'`, which nothing sent.
@@ -24,14 +26,16 @@ Branch `lib-3-toast`, frontend only, no migration, decisions D-744 to D-747 in `
 
 ## Tests
 
-- `ui/toast/toast.spec.ts` (8 tests, fake timers) covers:
+- `ui/toast/toast.spec.ts` (9 tests, fake timers) covers:
   - both regions present and named before any message, and their politeness;
   - announcement: successes and info in the status region, errors in the alert region, summary then detail, words
     only;
   - timing: 4 s, then the 150 ms fade, and none under reduced motion;
   - pause on pointer and on focus, then running on with the time left;
   - close from the button, with focus moving to the next toast and then back where it came from;
-  - recovery once a held stack empties.
+  - recovery once a held stack empties;
+  - mounted by `provideToastStack()` under `<body>`: with a CDK modal open the page beside it is `aria-hidden`, the
+    stack is not, and both regions take their messages (it fails if the host loses `aria-live`).
 - End-to-end:
   - the 11 `.p-toast` selectors in 7 specs became `notifications(page)` (`e2e/support.ts`), which is
     `getByRole('status', { name: 'Notifications' })`;
