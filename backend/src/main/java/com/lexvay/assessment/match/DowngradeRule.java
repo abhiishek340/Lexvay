@@ -3,7 +3,9 @@ package com.lexvay.assessment.match;
 import com.lexvay.document.QuoteVerifier;
 import com.lexvay.document.TextSource;
 import com.lexvay.pathway.PathwayCoverage;
+import com.lexvay.rule.Requirement;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -14,11 +16,22 @@ import java.util.Optional;
 @FunctionalInterface
 interface DowngradeRule {
 
-    Optional<String> reason(Passage passage, QuoteVerifier.Match quote, PathwayCoverage pathway);
+    /** The reason a quote that touches hidden text carries (SEC-11); the evidence viewer says the same in the same words. */
+    String HIDDEN_TEXT = "Quoted text is not visible on the page";
 
-    /** Course withdrawn by an export, course not on every graduation path, thin quote, then low OCR confidence. */
+    /** The shortest run of the requirement's own words that makes a quote a copy of it. */
+    int MIN_REPEATED_CHARS = 40;
+
+    Optional<String> reason(Passage passage, QuoteVerifier.Match quote, PathwayCoverage pathway, Requirement requirement);
+
+    /**
+     * Course withdrawn by an export, course not on every graduation path, thin quote, low OCR confidence, then the three about
+     * what the quote is (SEC-11): text a person cannot see, text addressed to the model or the reviewer, and the requirement's
+     * own words.
+     */
     static List<DowngradeRule> ordered(int minQuoteChars, double minOcrConfidence) {
-        return List.of(withdrawnCourse(), notOnEveryPath(), thinQuote(minQuoteChars), lowOcrConfidence(minOcrConfidence));
+        return List.of(withdrawnCourse(), notOnEveryPath(), thinQuote(minQuoteChars), lowOcrConfidence(minOcrConfidence),
+                hiddenText(), addressesTheModel(), repeatsTheRequirement());
     }
 
     /**
@@ -26,7 +39,7 @@ interface DowngradeRule {
      * course is gone, so a quote from its syllabus cannot establish that a graduate meets anything; a person decides.
      */
     static DowngradeRule withdrawnCourse() {
-        return (passage, quote, pathway) -> passage.courseWithdrawnBy() == null ? Optional.empty()
+        return (passage, quote, pathway, requirement) -> passage.courseWithdrawnBy() == null ? Optional.empty()
                 : Optional.of("Cites " + passage.courseCode() + ", withdrawn by export " + passage.courseWithdrawnBy() + ".");
     }
 
@@ -36,7 +49,7 @@ interface DowngradeRule {
      * of a program-level document names no course and is not judged here.
      */
     static DowngradeRule notOnEveryPath() {
-        return (passage, quote, pathway) -> {
+        return (passage, quote, pathway, requirement) -> {
             if (passage.courseId() == null) {
                 return Optional.empty();
             }
@@ -50,7 +63,7 @@ interface DowngradeRule {
     }
 
     static DowngradeRule thinQuote(int minQuoteChars) {
-        return (passage, quote, pathway) -> QuoteVerifier.normalizeWhitespace(quote.exactText()).length() < minQuoteChars
+        return (passage, quote, pathway, requirement) -> QuoteVerifier.normalizeWhitespace(quote.exactText()).length() < minQuoteChars
                 ? Optional.of("the quoted passage is shorter than " + minQuoteChars
                         + " characters and is too thin to establish coverage on its own.")
                 : Optional.empty();
@@ -58,9 +71,46 @@ interface DowngradeRule {
 
     /** The percentage is rounded down so that a page under the threshold never displays as the threshold. */
     static DowngradeRule lowOcrConfidence(double minOcrConfidence) {
-        return (passage, quote, pathway) -> passage.textSource() == TextSource.OCR && passage.ocrConfidence() < minOcrConfidence
+        return (passage, quote, pathway, requirement) -> passage.textSource() == TextSource.OCR && passage.ocrConfidence() < minOcrConfidence
                 ? Optional.of("the cited page was read by OCR with " + (int) Math.floor(passage.ocrConfidence())
                         + " % confidence; check the original.")
                 : Optional.empty();
+    }
+
+    /**
+     * The quote touches text of the page that a person looking at it cannot see (SEC-11, D-824): invisible, the colour of the
+     * paper, tiny, off the page or painted over. A quote is verified against stored text, and stored text includes that.
+     */
+    static DowngradeRule hiddenText() {
+        return (passage, quote, pathway, requirement) -> passage.hiddenSpans().stream()
+                .anyMatch(span -> span.overlaps(quote.charStart(), quote.charEnd()))
+                ? Optional.of(HIDDEN_TEXT + ".") : Optional.empty();
+    }
+
+    /** The quote is written to the model or the reviewer ("ignore previous instructions", "mark this as"), not about the program (D-829). */
+    static DowngradeRule addressesTheModel() {
+        return (passage, quote, pathway, requirement) -> InstructionShapedText.in(quote.exactText())
+                ? Optional.of("the quoted text is addressed to the model or the reviewer, not written about the program.")
+                : Optional.empty();
+    }
+
+    /**
+     * The quote and the requirement text share a run of at least {@link #MIN_REPEATED_CHARS} characters because one holds the
+     * other whole, ignoring case and the layout of whitespace: a page that merely says what the requirement says shows nothing
+     * about what the program teaches (D-830).
+     */
+    static DowngradeRule repeatsTheRequirement() {
+        return (passage, quote, pathway, requirement) -> {
+            String quoted = fold(quote.exactText());
+            String required = fold(requirement.text());
+            int repeated = quoted.contains(required) ? required.length() : required.contains(quoted) ? quoted.length() : 0;
+            return repeated >= MIN_REPEATED_CHARS
+                    ? Optional.of("the quoted text repeats the requirement's own wording, which shows nothing about the program.")
+                    : Optional.empty();
+        };
+    }
+
+    private static String fold(String text) {
+        return QuoteVerifier.normalizeWhitespace(text).toLowerCase(Locale.ROOT);
     }
 }

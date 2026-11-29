@@ -14,7 +14,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * What the model is shown of a long page (D-174, prompt match-v2) and what happens to a quote taken from it: the prompt
+ * What the model is shown of a long page (D-174, prompt match-v3) and what happens to a quote taken from it: the prompt
  * carries the excerpt and not the page, a quote from inside one part verifies against the full stored page, and a quote
  * that spans the omission marker does not.
  */
@@ -50,13 +50,14 @@ class ExcerptMatchingTest extends AbstractAssessmentTest {
         UUID assessmentId = fx.runAssessment(t, programId);
 
         String prompt = matchRequest().userPrompt();
-        assertThat(prompt).contains(EVIDENCE).contains("\n" + PassageExcerpter.OMISSION + "\n").contains("Line 1 of the syllabus");
-        assertThat(prompt).doesNotContain("Line 20 of the syllabus").doesNotContain("Line 59 of the syllabus");
+        String shown = json.readTree(prompt.substring(prompt.indexOf("\n[{") + 1)).get(0).get("text").asString();
+        assertThat(shown).contains(EVIDENCE).contains("\n" + PassageExcerpter.OMISSION + "\n").contains("Line 1 of the syllabus");
+        assertThat(shown).doesNotContain("Line 20 of the syllabus").doesNotContain("Line 59 of the syllabus");
         assertThat(prompt.length()).isLessThan(LONG_SYLLABUS.length());
         var mapping = fx.mappingFor(fx.mappings(t, assessmentId, "UT"), "UT-1");
         assertThat(mapping.get("finding").asString()).isEqualTo("EVIDENCE_FOUND");
         assertThat(mapping.get("evidence").get("quote").asString()).isEqualTo(EVIDENCE);
-        assertThat(fx.assessment(t, assessmentId).get("promptVersion").asString()).isEqualTo("match-v2");
+        assertThat(fx.assessment(t, assessmentId).get("promptVersion").asString()).isEqualTo("match-v3");
     }
 
     @Test

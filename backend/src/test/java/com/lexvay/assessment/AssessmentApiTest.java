@@ -49,7 +49,7 @@ class AssessmentApiTest extends AbstractAssessmentTest {
         var view = fx.assessment(t, assessmentId);
         assertThat(view.get("status").asString()).isEqualTo("FINISHED");
         assertThat(view.get("llmModel").asString()).isEqualTo("fake-llm");
-        assertThat(view.get("promptVersion").asString()).isEqualTo("match-v2");
+        assertThat(view.get("promptVersion").asString()).isEqualTo("match-v3");
         assertThat(view.get("jurisdictions")).hasSize(2);
         var ut = view.get("jurisdictions").get(1);
         assertThat(ut.get("jurisdiction").asString()).isEqualTo("UT");
@@ -89,7 +89,7 @@ class AssessmentApiTest extends AbstractAssessmentTest {
 
         assertThat(fake.callCount(LlmPurpose.MATCH_EVIDENCE)).as("one model call per non-numeric requirement").isEqualTo(2);
         var prompt = fake.calls().stream().filter(c -> c.scriptKey().equals("MATCH:UT-2")).findFirst().orElseThrow().userPrompt();
-        assertThat(prompt).contains("REQUIREMENT UT-2").contains("document_id: " + syllabus).contains("COUN 605 (required)");
+        assertThat(prompt).contains("REQUIREMENT UT-2").contains("\"id\":\"" + syllabus + "\"").contains("course COUN 605 (required)");
 
         var entries = TenantContext.runAs(t.tenantId(), () -> audit.forEntity(assessmentId));
         assertThat(entries).extracting(e -> e.action()).containsExactlyInAnyOrder("ASSESSMENT_STARTED", "ASSESSMENT_FINISHED");

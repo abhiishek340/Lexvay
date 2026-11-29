@@ -1,5 +1,6 @@
 package com.lexvay.assessment.match;
 
+import com.lexvay.document.HiddenSpan;
 import com.lexvay.document.TextSource;
 import com.lexvay.privacy.DocumentPrivacy;
 import com.lexvay.program.Withdrawal;
@@ -65,7 +66,7 @@ public class PostgresPassageSearch implements PassageSearch {
     /** The excerpt source: only a page too long to be sent whole needs a headline. */
     private static String candidateProjection(String tsquery) {
         return "h.text, CASE WHEN length(h.text) > :wholePageChars THEN ts_headline('english', h.text, " + tsquery
-                + ", :excerptOptions) END AS headline, h.matched_via, " + MATCHED_TERMS;
+                + ", :excerptOptions) END AS headline, h.matched_via, " + MATCHED_TERMS + ", " + HIDDEN_SPANS;
     }
 
     /**
@@ -79,6 +80,14 @@ public class PostgresPassageSearch implements PassageSearch {
                       && (SELECT tsvector_to_array(p.tsv) FROM document_page p WHERE p.id = h.page_id)
                 ORDER BY u.n)
             ELSE CAST('{}' AS text[]) END AS matched_terms""";
+
+    /**
+     * The runs of a candidate page that a person cannot see (SEC-11), as {@code start:end:reason}, read only for the pages that
+     * survived the limit; served by the unique key of the table.
+     */
+    private static final String HIDDEN_SPANS = """
+            ARRAY(SELECT s.char_start || ':' || s.char_end || ':' || s.reason FROM document_page_hidden_span s
+                  WHERE s.document_page_id = h.page_id ORDER BY s.char_start, s.char_end, s.reason) AS hidden_spans""";
 
     /** ts_rank has no weights, so the title and the text are one source: a page found by either is {@code TEXT}. */
     private static final Mode TS_RANK = new Mode("", "", "dp.tsv @@ " + TS_RANK_QUERY, "ts_rank(dp.tsv, " + TS_RANK_QUERY + ")",
@@ -199,7 +208,8 @@ public class PostgresPassageSearch implements PassageSearch {
                             rs.getObject("course_required", Boolean.class), rs.getString("course_withdrawn_by"), rs.getInt("page_number"), page,
                             PassageExcerpter.excerpt(page, rs.getString("headline")), rs.getDouble("rank"),
                             TextSource.valueOf(rs.getString("text_source")), rs.getObject("ocr_confidence", Double.class),
-                            MatchSource.valueOf(rs.getString("matched_via")), List.of((String[]) rs.getArray("matched_terms").getArray()));
+                            MatchSource.valueOf(rs.getString("matched_via")), List.of((String[]) rs.getArray("matched_terms").getArray()),
+                            hiddenSpans((String[]) rs.getArray("hidden_spans").getArray()));
                 })
                 .list();
     }
@@ -249,6 +259,11 @@ public class PostgresPassageSearch implements PassageSearch {
                 ORDER BY %6$s
                 """.formatted(mode.prelude(), mode.join(), mode.match(), mode.rank(), mode.projection(), ORDER, mode.matchedVia(),
                 Withdrawal.join("COURSE", "c.id", "wc"), READABLE);
+    }
+
+    private static List<HiddenSpan> hiddenSpans(String[] encoded) {
+        return Arrays.stream(encoded).map(span -> span.split(":")).map(part -> new HiddenSpan(Integer.parseInt(part[0]),
+                Integer.parseInt(part[1]), HiddenSpan.Reason.valueOf(part[2]))).toList();
     }
 
     static String toOrQuery(String text) {
