@@ -25,7 +25,7 @@ public class SsrfGuard implements UrlPolicy {
     }
 
     @Override
-    public void requireAllowed(URI url) {
+    public InetAddress[] allowedAddresses(URI url) {
         String scheme = url.getScheme() == null ? "" : url.getScheme().toLowerCase(Locale.ROOT);
         if (!scheme.equals("http") && !scheme.equals("https")) {
             throw new FetchRejected("Only http and https addresses can be fetched");
@@ -45,6 +45,7 @@ public class SsrfGuard implements UrlPolicy {
                 throw new FetchRejected("The host " + host + " resolves to an internal address, which is not fetched");
             }
         }
+        return addresses;
     }
 
     static boolean isInternal(InetAddress address) {

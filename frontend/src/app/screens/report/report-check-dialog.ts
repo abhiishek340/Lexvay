@@ -3,19 +3,17 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { FileUpload } from 'primeng/fileupload';
-import { Message } from 'primeng/message';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ProgramContext } from '../../core/program-context';
 import { registerComponentTokens } from '../../theme/component-tokens';
-import { lexvayDialog } from '../../theme/dialog-tokens';
 import { lexvayFileupload } from '../../theme/fileupload-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { Seal } from '../../ui/seal';
 import { CheckView, checkProblem, checkView, fileProblem } from './report-check';
+import { Message } from '../../ui/message';
 
 /** The icons of the dialog beyond the shell's, registered by the dialog so they load with its deferred chunk. */
 export const REPORT_CHECK_ICONS = { phosphorCopy };
@@ -32,7 +30,7 @@ const CHOOSE: Phase = { step: 'choose', error: null };
  */
 @Component({
   selector: 'lx-report-check-dialog',
-  imports: [RouterLink, NgIcon, ButtonDirective, ButtonLabel, Dialog, FileUpload, Message, Seal],
+  imports: [RouterLink, NgIcon, LxDialog, LxDialogFooter, FileUpload, Message, Seal],
   templateUrl: './report-check-dialog.html',
   styleUrl: './report-check-dialog.css',
   viewProviders: [provideIcons(REPORT_CHECK_ICONS)],
@@ -51,7 +49,7 @@ export class ReportCheckDialog {
   private readonly headline = viewChild<ElementRef<HTMLElement>>('headline');
 
   constructor() {
-    registerComponentTokens({ dialog: lexvayDialog, fileupload: lexvayFileupload, message: lexvayMessage });
+    registerComponentTokens({ fileupload: lexvayFileupload, message: lexvayMessage });
     // Every opening starts at the drop zone; closing abandons a check still under way.
     effect(() => {
       if (!this.open()) {

@@ -1,6 +1,7 @@
 package com.lexvay.change;
 
 import com.lexvay.privacy.DocumentPrivacy;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,13 +17,13 @@ public class ChangeEventRepository {
      * Change event {@code ce} touches program {@code p}: a new version of one of its courses ({@code c}), a
      * new rule version ({@code rn}) for one of its target jurisdictions and its license type, or a pathway group of
      * it ({@code pg}) that was added or retired, or a withdrawal of what its signed determinations cite (both ids of that event
-     * are the program's).
+     * are the program's), or a rule version of its license type and jurisdictions that went out of force (RULE_STATUS, like a new one).
      */
     public static final String AFFECTS_PROGRAM = """
             ((ce.kind = 'COURSE_VERSION' AND c.program_id = p.id)
              OR (ce.kind = 'PATHWAY' AND pg.program_id = p.id)
              OR (ce.kind = 'WITHDRAWAL' AND ce.new_id = p.id)
-             OR (ce.kind = 'RULE_VERSION' AND rn.license_type = p.license_type
+             OR (ce.kind IN ('RULE_VERSION', 'RULE_STATUS') AND rn.license_type = p.license_type
                  AND rn.jurisdiction_id IN (SELECT pj.jurisdiction_id FROM program_jurisdiction pj WHERE pj.program_id = p.id)))
             """;
 
@@ -38,7 +39,8 @@ public class ChangeEventRepository {
             rs.getString("course_code"), rs.getString("old_year"), rs.getString("new_year"), rs.getBoolean("has_doc"),
             rs.getObject("program_id", UUID.class), rs.getString("program_name"), rs.getString("group_label"), rs.getString("added_courses"),
             rs.getString("pathway_change") == null ? null : PathwayChange.valueOf(rs.getString("pathway_change")),
-            rs.getString("export_id"), rs.getString("withdrawn_records"),
+            rs.getString("export_id"), rs.getString("withdrawn_records"), rs.getString("rule_status"),
+            rs.getObject("rule_status_on", LocalDate.class),
             List.of((UUID[]) rs.getArray("reopened").getArray()));
 
     private final JdbcClient jdbc;
@@ -78,6 +80,29 @@ public class ChangeEventRepository {
         return id;
     }
 
+    /**
+     * The event of a rule version that is out of force while signed determinations cite it; both ids name the version. {@code cause}
+     * is the recorded legal status that is not final, or EXPIRED, {@code on} the date it applies from, and {@code statusRowId} the
+     * status row it rests on, null when the version's creation values carry the date (V040).
+     */
+    public UUID insertRuleStatus(UUID tenantId, UUID ruleVersionId, String cause, LocalDate on, UUID statusRowId, UUID createdBy) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO change_event (id, tenant_id, kind, old_id, new_id, rule_status, rule_status_on, rule_version_status_id, created_by) "
+                        + "VALUES (:id, :tenantId, 'RULE_STATUS', :ruleVersionId, :ruleVersionId, :cause, :on, :statusRowId, :createdBy)")
+                .param("id", id).param("tenantId", tenantId).param("ruleVersionId", ruleVersionId).param("cause", cause).param("on", on)
+                .param("statusRowId", statusRowId).param("createdBy", createdBy).update();
+        return id;
+    }
+
+    /** The programs that own the given determinations, in id order, from one statement. */
+    public List<UUID> programsOf(List<UUID> determinationIds) {
+        if (determinationIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("SELECT DISTINCT program_id FROM determination WHERE id IN (:ids) ORDER BY program_id")
+                .param("ids", determinationIds).query(UUID.class).list();
+    }
+
     public Optional<ChangeEvent> findById(UUID id) {
         return jdbc.sql("SELECT id, kind, old_id, new_id, status, created_at, created_by FROM change_event WHERE id = :id")
                 .param("id", id).query(ROW).optional();
@@ -111,6 +136,7 @@ public class ChangeEventRepository {
                        EXISTS (SELECT 1 FROM document d JOIN document_page p ON p.document_id = d.id
                                WHERE d.course_version_id = cn.id AND %s) AS has_doc,
                        pr.id AS program_id, pr.name AS program_name, pg.label AS group_label, ce.pathway_change, ce.export_id,
+                       ce.rule_status, ce.rule_status_on,
                        (SELECT string_agg(ac.code, ', ' ORDER BY ac.code) FROM pathway_group_course m JOIN course ac ON ac.id = m.course_id
                         WHERE ce.pathway_change = 'COURSE_ADDED' AND m.group_id = pg.id
                           AND NOT EXISTS (SELECT 1 FROM pathway_group_course o WHERE o.group_id = pg.replaces_group_id AND o.course_id = m.course_id)) AS added_courses,
@@ -129,13 +155,15 @@ public class ChangeEventRepository {
                                  WHERE ce.kind = 'COURSE_VERSION' AND dcv.course_version_id = ce.old_id AND d.status = 'REOPENED'
                                  UNION ALL
                                  SELECT d.id, d.signed_at FROM determination d
-                                 WHERE ce.kind IN ('PATHWAY', 'WITHDRAWAL') AND d.program_id = pr.id AND d.status = 'REOPENED'
+                                 WHERE ((ce.kind IN ('PATHWAY', 'WITHDRAWAL') AND d.program_id = pr.id)
+                                        OR (ce.kind = 'RULE_STATUS' AND d.rule_version_id = ce.old_id))
+                                   AND d.status = 'REOPENED'
                                    AND EXISTS (SELECT 1 FROM audit_log a WHERE a.entity_id = d.id AND a.action = 'DETERMINATION_REOPENED'
                                                AND a.detail ->> 'changeEventId' = CAST(ce.id AS text))) r
                              ORDER BY r.signed_at) AS reopened
                 FROM change_event ce
-                LEFT JOIN rule_version ro ON ce.kind = 'RULE_VERSION' AND ro.id = ce.old_id
-                LEFT JOIN rule_version rn ON ce.kind = 'RULE_VERSION' AND rn.id = ce.new_id
+                LEFT JOIN rule_version ro ON ce.kind IN ('RULE_VERSION', 'RULE_STATUS') AND ro.id = ce.old_id
+                LEFT JOIN rule_version rn ON ce.kind IN ('RULE_VERSION', 'RULE_STATUS') AND rn.id = ce.new_id
                 LEFT JOIN jurisdiction rj ON rj.id = rn.jurisdiction_id
                 LEFT JOIN course_version co ON ce.kind = 'COURSE_VERSION' AND co.id = ce.old_id
                 LEFT JOIN course_version cn ON ce.kind = 'COURSE_VERSION' AND cn.id = ce.new_id

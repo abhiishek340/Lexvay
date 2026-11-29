@@ -16,12 +16,12 @@ import org.springframework.core.io.ClassPathResource;
 
 /**
  * Flyway applies every migration before the application starts, so no test can load rows and then migrate. This test runs the backfill
- * statement of V041 itself, read from the migration file, against a temporary table named {@code requirement} (which shadows the real
+ * statement of V042 itself, read from the migration file, against a temporary table named {@code requirement} (which shadows the real
  * one for this connection only), as {@link RequirementOrdinalBackfillTest} does for V012.
  */
 class RequirementScopeBackfillTest extends AbstractDatabaseTest {
 
-    private static final String MIGRATION = "db/migration/V041__requirement_scope.sql";
+    private static final String MIGRATION = "db/migration/V042__requirement_scope.sql";
 
     @Autowired DataSource dataSource;
 

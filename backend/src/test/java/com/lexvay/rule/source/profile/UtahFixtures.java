@@ -21,7 +21,7 @@ public final class UtahFixtures {
 
     public static final String DISCLAIMER = "SYNTHETIC FIXTURE: not the text of any Utah law";
 
-    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 10);
+    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 10, TextExtractor.DEFAULT_PDF_MEMORY);
 
     private UtahFixtures() {
     }

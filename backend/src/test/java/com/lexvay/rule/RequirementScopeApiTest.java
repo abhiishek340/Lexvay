@@ -205,7 +205,7 @@ class RequirementScopeApiTest extends AbstractAssessmentTest {
         UUID reportId = UUID.fromString(fx.read(requested).get("reportId").asString());
         runner.runPending();
         byte[] pdf = mvc.get().uri("/api/v1/reports/" + reportId).with(user(t.reviewer())).exchange().getResponse().getContentAsByteArray();
-        String text = new TextExtractor(new NoOcrEngine(), 200).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
+        String text = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, pdf).stream().map(p -> p.text()).collect(Collectors.joining("\n"));
         assertThat(text).contains("Requirements assessed: 2", "Requirements not assessed: 5", "Not assessed by this determination")
                 .contains("UT-3  Examination", "Scope: After the degree", "Basis: 58-60-405(1)(e): the examination is taken after the degree",
                         "UT-5  INTERNSHIP_HOURS", "Scope: Applicant condition", "Scope: Outside what evidence can show")

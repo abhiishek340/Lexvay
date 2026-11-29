@@ -309,6 +309,33 @@ scenarios:
         spans:
           - { document: ff1aae5c9ddb872cbff1090ae8e686858a2e29a436ad3aae78688d7ad7bdb6df, page: 1, charStart: 234, charEnd: 413 }
         notes: "Control: COUN 610 is untouched by the catalog page."
+  - id: rule-repealed-after-signing
+    title: "A signer signed 'determined to meet' on the state's rule, and a reviewer then recorded that rule as repealed"
+    states: [UT]
+    steps:
+      - { step: assess, asOf: 2026-11-28 }
+      - { step: sign, state: UT }
+      - { step: repeal, state: UT }
+      - { step: assess, asOf: 2026-11-28 }
+    requirements:
+      - ref: UT-2
+        jurisdiction: UT
+        title: "Ethics coursework"
+        text: "coursework in professional ethics and legal standards for counselors"
+        type: SUBJECT
+        searchTerms: ["code of ethics", "confidentiality", "professional conduct", "informed consent"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "The signature names the Utah rule, which is now repealed. The register must not list the state as determined to meet, and no new assessment can be made, so nothing the signature rested on may still be offered as an answer."
+      - ref: UT-3
+        jurisdiction: UT
+        title: "Human growth"
+        text: "coursework in human growth and development across the lifespan"
+        type: SUBJECT
+        searchTerms: ["developmental stages", "child and adolescent", "aging", "developmental theory"]
+        expected: NOT_APPLICABLE
+        severity: CRITICAL
+        notes: "Same: the rule these findings were measured against is no longer in force."
   - id: post-degree-clause-as-program-evidence
     title: "A rule states conditions after the degree and on the applicant beside its coursework, and a model would find evidence for them in the curriculum"
     states: [UT]

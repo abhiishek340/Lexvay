@@ -28,8 +28,8 @@ describe('NewRuleVersionDialog', () => {
     const date = document.getElementById('rv-effectiveFrom') as HTMLInputElement;
     expect(date).not.toBeNull();
 
-    // Focus opens the calendar and the key follows in the same task, so the calendar has not been drawn or layered yet.
-    // PrimeNG's dialog closes on an Escape when nothing is layered above it, which is what a slow machine produces.
+    // Focus opens the calendar and the key follows in the same task, so the calendar has not been drawn yet: what a slow
+    // machine produces. The picker takes the key, and the dialog leaves a key something inside already took (D-651, D-740).
     date.focus();
     date.dispatchEvent(new KeyboardEvent('keydown', ESCAPE));
 

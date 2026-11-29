@@ -4,18 +4,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.catalog.AbstractCatalogTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.document.DocumentKind;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Product rule 5 for catalog proposals (AC-3): a proposal, its decision and what the decision made are never changed or deleted. */
 class Rule5_ProposalImmutabilityTest extends AbstractCatalogTest {
 
     UUID decided;
     UUID undecided;
+
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     @BeforeEach
     void setUp() {

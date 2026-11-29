@@ -1,15 +1,13 @@
 import { Component, computed, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { FileSelectEvent, FileUpload } from 'primeng/fileupload';
 import { Select } from 'primeng/select';
-import { Skeleton } from 'primeng/skeleton';
 import { Course, DocumentKind, ProgramDocument } from '../../core/models';
 import { isHeld, privacyLine } from '../../core/privacy';
 import { problemDetail } from '../../core/problem';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
-import { Sheet } from '../../shared/sheet/sheet';
+import { Sheet } from '../../ui/overlay/sheet';
 import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { rowOrigin } from '../../ui/origin';
 import { Withdrawn } from '../../ui/withdrawn';
@@ -51,7 +49,7 @@ const DOCUMENT_STATE: Record<DocumentState, { label: string }> = {
  */
 @Component({
   selector: 'lx-setup-documents',
-  imports: [FormsModule, NgIcon, ButtonDirective, ButtonLabel, FileUpload, Select, Skeleton, DocumentViewer, Sheet, Withdrawn, CurriculumNotice],
+  imports: [FormsModule, NgIcon, FileUpload, Select, DocumentViewer, Sheet, Withdrawn, CurriculumNotice],
   templateUrl: './documents-step.html',
   styleUrl: './steps.css',
 })

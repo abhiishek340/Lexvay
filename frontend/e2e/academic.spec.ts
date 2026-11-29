@@ -19,16 +19,24 @@ const FIRST = 'fictional-2026-11-28T0200';
 const SECOND = 'fictional-2026-11-29T0200';
 const THIRD = 'fictional-2026-11-30T0200';
 
-/** Writes an export of the sample into the source's folder: the sample itself, or a delta that withdraws the given ids. */
-function leaveExport(sourceId: string, exportId: string, generatedAt: string, deletedIds: string[] = []): void {
+/**
+ * Writes an export of the sample into the source's folder, which is in the folder of the signed-in organisation under the drop
+ * root (the server names it): the sample itself, or a delta that withdraws the given ids.
+ */
+function leaveExport(tenantId: string, sourceId: string, exportId: string, generatedAt: string, deletedIds: string[] = []): void {
   const sample = JSON.parse(readFileSync(join(SAMPLE, 'manifest.json'), 'utf8'));
   const manifest = deletedIds.length === 0
     ? { ...sample, sourceId, exportId, generatedAt }
     : { ...sample, sourceId, exportId, generatedAt, mode: 'DELTA', programs: [], courses: [], pathwayGroups: [], documents: [], deletedIds };
-  const folder = join(DROP_ROOT, FOLDER);
+  const folder = join(DROP_ROOT, tenantId, FOLDER);
   mkdirSync(join(folder, 'docs'), { recursive: true });
   copyFileSync(join(SAMPLE, 'docs', 'coun600-syllabus.txt'), join(folder, 'docs', 'coun600-syllabus.txt'));
   writeFileSync(join(folder, 'manifest.json'), JSON.stringify(manifest, null, 2));
+}
+
+async function tenantId(page: Page): Promise<string> {
+  const session = await (await page.request.get('/api/v1/auth/session')).json() as { user: { tenantId: string } };
+  return session.user.tenantId;
 }
 
 async function sourceId(page: Page): Promise<string> {
@@ -130,7 +138,7 @@ test('an administrator adds a drop folder for the fictional sample export, syncs
   await expect(row(page)).toContainText('Daily');
   await expect(row(page).getByTestId('academic-last-attempt')).toHaveText('Never');
 
-  leaveExport(await sourceId(page), FIRST, '2026-11-28T02:00:00Z');
+  leaveExport(await tenantId(page), await sourceId(page), FIRST, '2026-11-28T02:00:00Z');
   await openRow(page);
   await expect(detail(page)).toContainText('Not synced yet.');
   await expect(detail(page).getByRole('definition').first()).toHaveText(FOLDER);
@@ -183,7 +191,7 @@ test('the exported program has no target state until an administrator adds one, 
 
 test('a second export withdraws a course: it stays in setup, says so, and leaves the counts', async ({ page }) => {
   await signInAs(page, ADMIN);
-  leaveExport(await sourceId(page), SECOND, '2026-11-29T02:00:00Z', ['C-650']);
+  leaveExport(await tenantId(page), await sourceId(page), SECOND, '2026-11-29T02:00:00Z', ['C-650']);
   await openSources(page);
   const newest = await syncNow(page, SECOND);
   await expect(newest.getByTestId('sync-counts')).toHaveText('Nothing created · 0 unchanged · 1 withdrawn');
@@ -280,7 +288,7 @@ test('at 400 px and in the dark theme the screen fits and stays accessible', asy
 
 test('a third export withdraws the program: setup and the overview say so and offer no run', async ({ page }) => {
   await signInAs(page, ADMIN);
-  leaveExport(await sourceId(page), THIRD, '2026-11-30T02:00:00Z', ['P-CMHC']);
+  leaveExport(await tenantId(page), await sourceId(page), THIRD, '2026-11-30T02:00:00Z', ['P-CMHC']);
   await openSources(page);
   const newest = await syncNow(page, THIRD);
   await expect(newest.getByTestId('sync-counts')).toHaveText('Nothing created · 0 unchanged · 1 withdrawn');
@@ -310,11 +318,11 @@ test('a third export withdraws the program: setup and the overview say so and of
 /** The open dialog's footer starts where its body ends: the buttons never lie over a field, however short the window. */
 async function expectFooterClear(page: Page, dialog: Locator, name: string, folder = 'ux-2'): Promise<void> {
   await expect(dialog).toBeVisible();
-  await expect.poll(() => dialog.evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
-  // Measured once the dialog has stopped scaling in (its enter motion).
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+  // Measured once the dialog has stopped rising in (its enter motion).
   await expect.poll(async () => {
-    const body = (await dialog.locator('.p-dialog-content').boundingBox())!;
-    const footer = (await dialog.locator('.p-dialog-footer').boundingBox())!;
+    const body = (await dialog.getByTestId('dialog-body').boundingBox())!;
+    const footer = (await dialog.getByTestId('dialog-footer').boundingBox())!;
     return footer.y - (body.y + body.height);
   }, { message: `${name}: the footer starts below the body` }).toBeGreaterThanOrEqual(-0.5);
   if (!SCREENSHOTS) { return; }

@@ -32,7 +32,7 @@ class RetrievalFileTest {
         }
     }
 
-    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200);
+    private static final TextExtractor EXTRACTOR = new TextExtractor(new NoOcrEngine(), 200, TextExtractor.DEFAULT_PDF_MEMORY);
 
     private static List<ExtractedPage> pages(Path pdf) throws IOException {
         return EXTRACTOR.extract(FileType.PDF, Files.readAllBytes(pdf));

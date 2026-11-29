@@ -5,12 +5,9 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretRight } from '@ng-icons/phosphor-icons/regular';
 import { MessageService } from 'primeng/api';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { SelectButton } from 'primeng/selectbutton';
-import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
-import { Tooltip } from 'primeng/tooltip';
+import { LxTooltip } from '../../ui/overlay/tooltip';
 import { BlockedReason, REQUEST_FILTERS, RequestFilter, RequestState, answersText, blockedReason, canAnswer, matchesRequestFilter, requestCounts, requestState } from '../../core/evidence-requests';
 import { EvidenceRequest, EvidenceResponse } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -20,6 +17,7 @@ import { EvidenceDrawer } from './evidence-drawer';
 import { REQUESTS_TOKENS } from './requests-theme';
 import { Status, StatusMark } from '../../ui/status-mark';
 import { Help, HelpTerm } from '../../ui/help';
+import { Message } from '../../ui/message';
 
 /** The inbox's definitions, behind its one Help button. */
 const HELP: readonly HelpTerm[] = [
@@ -54,7 +52,7 @@ export const BLOCKED_TEXT: Record<BlockedReason, { short: string; why: string }>
  */
 @Component({
   selector: 'lx-requests',
-  imports: [DatePipe, FormsModule, RouterLink, NgIcon, ButtonDirective, ButtonLabel, Message, SelectButton, Skeleton, TableModule, Tooltip, Help, StatusMark, EvidenceDrawer],
+  imports: [DatePipe, FormsModule, RouterLink, NgIcon, Message, SelectButton, TableModule, LxTooltip, Help, StatusMark, EvidenceDrawer],
   templateUrl: './requests.html',
   styleUrl: './requests.css',
 })

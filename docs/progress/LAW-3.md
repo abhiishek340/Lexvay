@@ -1,12 +1,12 @@
 # LAW-3 progress
 
 Branch `law-requirement-scope`. Decisions D-832 to D-839 in `docs/decisions/LAW-3.md`. Evidence class: fixtures and local runs; the
-58-60-405 shape is synthetic. No cost: no paid service, no model call, no cloud resource. One migration, `V041` (V039 is SEC-5's and
-V040 LAW-7's).
+58-60-405 shape is synthetic. No cost: no paid service, no model call, no cloud resource. One migration, `V042` (V039 is SEC-5's,
+V040 LAW-7's, V041 SEC-11's).
 
 ## Done
 
-- **Storage.** `requirement.scope` and `scope_basis` (V041), backfilled to program education with the migration as its basis; locked
+- **Storage.** `requirement.scope` and `scope_basis` (V042), backfilled to program education with the migration as its basis; locked
   with the list; approval refused with 409 without both on every requirement, and without a program-education requirement; a trigger
   repeats the first. `RequirementScope`, `Requirement.assessed()`, `RequirementDraft`, the list parser (optional `scope` and
   `scope_basis`, a blank citation is none), the repository, the audit entries.

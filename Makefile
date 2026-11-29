@@ -10,7 +10,7 @@ DOCKER_HOST ?= $(shell docker context inspect -f '{{(index .Endpoints "docker").
 export DOCKER_HOST
 export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE ?= /var/run/docker.sock
 
-.PHONY: help image smoke db-up db-down dev dev-backend dev-frontend test backend-test frontend-test test-scripts e2e perf seed-pdfs seed eval eval-live eval-lab eval-holdout infra-validate
+.PHONY: help image smoke db-up db-down db-migrate dev dev-backend dev-frontend test backend-test frontend-test test-scripts e2e perf seed-pdfs seed eval eval-live eval-lab eval-holdout infra-validate
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -27,13 +27,16 @@ db-up: ## Start PostgreSQL with docker compose and wait until healthy
 db-down: ## Stop PostgreSQL (data volume is kept)
 	docker compose down
 
-dev: db-up ## Run backend (:8080) and frontend (:4200) together
+db-migrate: db-up ## Apply the migrations as the schema owner (the service itself only validates them)
+	cd $(BACKEND) && ./mvnw -q spring-boot:run -Dspring-boot.run.arguments=migrate
+
+dev: db-migrate ## Run backend (:8080) and frontend (:4200) together
 	@trap 'kill 0' EXIT; \
 	( cd $(BACKEND) && ./mvnw -q spring-boot:run ) & \
 	( cd $(FRONTEND) && npm start ) & \
 	wait
 
-dev-backend: db-up ## Run only the backend
+dev-backend: db-migrate ## Run only the backend
 	cd $(BACKEND) && ./mvnw spring-boot:run
 
 dev-frontend: ## Run only the frontend dev server
@@ -51,7 +54,7 @@ seed-pdfs: ## Regenerate the fictional PDFs in seed/pdf and eval/retrieval/pdf f
 	cd $(BACKEND) && ./mvnw -q compile org.codehaus.mojo:exec-maven-plugin:3.7.0:java -Dexec.mainClass=com.lexvay.seed.SeedPdfGenerator -Dexec.args="../seed/docs ../seed/pdf"
 	cd $(BACKEND) && ./mvnw -q compile org.codehaus.mojo:exec-maven-plugin:3.7.0:java -Dexec.mainClass=com.lexvay.seed.SeedPdfGenerator -Dexec.args="../eval/retrieval/docs ../eval/retrieval/pdf"
 
-seed: db-up ## Load the fictional demo tenants (Northfield University, Westbrook College) once
+seed: db-migrate ## Load the fictional demo tenants (Northfield University, Westbrook College) once
 	cd $(BACKEND) && ./mvnw -q spring-boot:run -Dspring-boot.run.profiles=seed
 
 PERF_MVN = ./mvnw test -Dgroups=perf -DexcludedGroups=none -Djacoco.skip=true
@@ -63,10 +66,11 @@ perf: ## Read-path latency benchmark, index-usage check and audit seal check (Te
 	(cd $(BACKEND) && $(PERF_MVN) -Dtest=AuditSealPerfTest) || status=1; \
 	exit $$status
 
-test-scripts: ## Tests of the stack scripts' machine-wide semaphore, of scripts/eval-diff and of the end-to-end isolation settings (no Docker, under 40 s; needs frontend npm ci)
+test-scripts: ## Tests of the stack scripts' machine-wide semaphore, of scripts/eval-diff, of the end-to-end isolation settings and of the jar the stacks run (no Docker, under 40 s; needs frontend npm ci)
 	scripts/lib/stack-lock-test.sh
 	scripts/lib/eval-diff-test.sh
 	scripts/lib/e2e-isolation-test.sh
+	scripts/lib/stack-jar-test.sh
 
 e2e: ## End-to-end tests (Playwright + axe) against an isolated seeded stack on ports 5433/8081/4300; at most LEXVAY_STACK_CONCURRENCY (default 2) stacks run on a machine at once
 	scripts/e2e.sh

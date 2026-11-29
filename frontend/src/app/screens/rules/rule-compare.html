@@ -9,7 +9,7 @@
     }
   </div>
 
-  @if (error(); as e) { <p-message severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message severity="error">{{ e }}</lx-message> }
 
   @if (!against()) {
     <p class="lx-muted" data-testid="compare-empty">This is the first version for {{ jurisdictionName() }}; choose a version to compare with.</p>
@@ -123,8 +123,8 @@
     </p-accordion>
   } @else if (loading()) {
     <div role="status" aria-busy="true" aria-label="Loading the comparison" class="lx-compare-skeleton">
-      <p-skeleton aria-hidden="true" width="22rem" height="1.25rem" />
-      @for (i of [1, 2, 3]; track i) { <p-skeleton aria-hidden="true" height="2.5rem" /> }
+      <span class="lx-skeleton" aria-hidden="true" style="width: 22rem; height: 1.25rem"></span>
+      @for (i of [1, 2, 3]; track i) { <span class="lx-skeleton" aria-hidden="true" style="height: 2.5rem"></span> }
     </div>
   }
 </div>

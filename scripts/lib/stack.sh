@@ -98,6 +98,7 @@ stack_init() {
   STACK_STARTED=""
   BACKEND_PID=""
   LEXVAY_FILESTORE_PATH=""
+  STACK_EXTRACTED=""
   trap stack_cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -117,6 +118,7 @@ stack_cleanup() {
   if [ -n "$BACKEND_PID" ]; then kill "$BACKEND_PID" 2>/dev/null || true; fi
   if [ -n "$STACK_STARTED" ]; then $COMPOSE down -v >/dev/null 2>&1 || true; fi
   if [ -n "$LEXVAY_FILESTORE_PATH" ]; then rm -rf "$LEXVAY_FILESTORE_PATH"; fi
+  if [ -n "$STACK_EXTRACTED" ]; then rm -rf "$STACK_EXTRACTED"; fi
   stack_mutex_unlock
   if [ -n "$STACK_TOKEN_DIR" ]; then rm -rf "$STACK_TOKEN_DIR"; STACK_TOKEN_DIR=""; fi
 }
@@ -127,9 +129,31 @@ stack_start_database() {
   $COMPOSE up -d --wait
 }
 
-# Builds the backend and sets JAR to the runnable jar.
+# Applies the migrations as the schema owner with the built jar, as a deployment's migration step does (SEC-5): the service
+# and the seed only validate. Needs JAR (stack_package_backend) and the database (stack_start_database).
+stack_migrate_database() {
+  echo "$STACK_NAME: migrating the database"
+  java -jar "$JAR" migrate
+}
+
+# Builds the backend and sets JAR to the jar to run. It is the extracted jar, the one the image runs (Dockerfile): a Spring Boot
+# executable jar run directly keeps the application's classes out of the system class path, where the JVM looks for the
+# resolver that pins DNS (SEC-14), and the pinning would be off. The extracted jar's lib/ sits beside it.
 stack_package_backend() {
   echo "$STACK_NAME: packaging backend"
   ( cd backend && ./mvnw -q -B -DskipTests package )
-  JAR=$(ls backend/target/lexvay-backend-*.jar | grep -v original | head -1)
+  local executable
+  executable=$(ls backend/target/lexvay-backend-*.jar | grep -v original | head -1)
+  STACK_EXTRACTED="backend/target/extracted-$STACK_NAME-$SLOT"
+  rm -rf "$STACK_EXTRACTED"
+  java -Djarmode=tools -jar "$executable" extract --destination "$STACK_EXTRACTED" --application-filename app.jar
+  JAR="$STACK_EXTRACTED/app.jar"
+}
+
+# Fails unless the backend's log says that DNS pinning is in force (the application logs it when it starts).
+stack_require_dns_pinning() {
+  if ! grep -q "DNS pinning is active" "$1"; then
+    echo "$STACK_NAME: the backend did not log that DNS pinning is active ($1); it must run from the extracted jar" >&2
+    return 1
+  fi
 }

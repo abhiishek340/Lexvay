@@ -254,12 +254,12 @@ class RegisterApiTest extends AbstractAssessmentTest {
         assertThat(lines[0]).as("the tenant is a DEMO tenant, so the file says its data is fictional").isEqualTo("\"Fictional demo data\"");
         assertThat(lines[1]).isEqualTo("\"Determination ID\",\"Program ID\",\"Program\",\"License type\",\"Catalog year\",\"Jurisdiction code\","
                 + "\"Jurisdiction\",\"Outcome\",\"Status\",\"Signed by (user ID)\",\"Signed by\",\"Signed at\",\"Rule version ID\","
-                + "\"Rule version\",\"Rule effective from\",\"Versions hash\",\"Assessment ID\",\"Course versions\"");
+                + "\"Rule version\",\"Rule effective from\",\"Versions hash\",\"Assessment ID\",\"Course versions\",\"Reopened because\"");
         assertThat(lines[3]).startsWith("\"" + signed.get("CA") + "\",\"" + program + "\",\"M.S. Clinical Mental Health Counseling\",")
                 .contains(",\"CA\",\"California\",\"Determined to meet\",\"Signed\",\"" + t.signer().id() + "\",\""
                         + t.signer().displayName() + "\",")
                 .contains("\"2026-01-01\",\"" + VersionsHash.compute(ruleVersions.get("CA"), List.of(courseVersion), fx.pathwayGroupIds(t, program)) + "\"")
-                .endsWith(",\"1\"");
+                .endsWith(",\"1\",\"\"");
         assertThat(lines[4]).contains("\"Colorado\",\"Determined to meet\",\"Reopened\"");
         assertThat(lines[2]).contains("\"No determination made\"");
         assertThat(lines[5]).contains("\"Determined not to meet\"");

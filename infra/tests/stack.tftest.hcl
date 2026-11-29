@@ -59,6 +59,76 @@ override_resource {
 }
 
 override_resource {
+  target          = aws_kms_key.admin
+  override_during = plan
+  values = {
+    arn = "arn:aws:kms:us-test-1:000000000000:key/11111111-1111-1111-1111-111111111111"
+  }
+}
+
+override_resource {
+  target          = aws_db_instance.main
+  override_during = plan
+  values = {
+    address = "lexvay-prod.example.test"
+    port    = 5432
+    master_user_secret = [{
+      secret_arn    = "arn:aws:secretsmanager:us-test-1:000000000000:secret:rds!db-00000000-DDDDDD"
+      kms_key_id    = "arn:aws:kms:us-test-1:000000000000:key/11111111-1111-1111-1111-111111111111"
+      secret_status = "active"
+    }]
+  }
+}
+
+override_resource {
+  target          = aws_secretsmanager_secret.database
+  override_during = plan
+  values = {
+    arn = "arn:aws:secretsmanager:us-test-1:000000000000:secret:lexvay-prod/database-AAAAAA"
+  }
+}
+
+override_resource {
+  target          = aws_secretsmanager_secret.database_owner
+  override_during = plan
+  values = {
+    arn = "arn:aws:secretsmanager:us-test-1:000000000000:secret:lexvay-prod/database-owner-BBBBBB"
+  }
+}
+
+override_resource {
+  target          = aws_secretsmanager_secret.anthropic
+  override_during = plan
+  values = {
+    arn = "arn:aws:secretsmanager:us-test-1:000000000000:secret:lexvay-prod/anthropic-api-key-CCCCCC"
+  }
+}
+
+override_resource {
+  target          = aws_iam_role.execution
+  override_during = plan
+  values = {
+    arn = "arn:aws:iam::000000000000:role/lexvay-prod-backend-execution"
+  }
+}
+
+override_resource {
+  target          = aws_iam_role.task
+  override_during = plan
+  values = {
+    arn = "arn:aws:iam::000000000000:role/lexvay-prod-backend-task"
+  }
+}
+
+override_resource {
+  target          = aws_iam_role.migrate_execution
+  override_during = plan
+  values = {
+    arn = "arn:aws:iam::000000000000:role/lexvay-prod-migrate-execution"
+  }
+}
+
+override_resource {
   target          = aws_cloudwatch_log_group.flow
   override_during = plan
   values = {
@@ -345,6 +415,100 @@ run "private_subnets_cannot_open_connections_to_private_ranges" {
   assert {
     condition     = aws_network_acl.private.subnet_ids == toset(["subnet-private-0", "subnet-private-1"])
     error_message = "the network ACL must be associated with every private subnet"
+  }
+}
+
+# SEC-5 (D-792, D-796): the schema owner's credentials belong to the migration task alone.
+run "the_service_never_receives_the_schema_owners_credentials" {
+  command = plan
+
+  assert {
+    condition     = !strcontains(aws_ecs_task_definition.backend.container_definitions, "OWNER")
+    error_message = "the service's container must carry neither the owner's user nor its password"
+  }
+
+  assert {
+    condition     = !strcontains(aws_ecs_task_definition.backend.container_definitions, aws_secretsmanager_secret.database_owner.arn)
+    error_message = "the service's container must not name the owner's secret"
+  }
+
+  assert {
+    condition     = strcontains(aws_ecs_task_definition.backend.container_definitions, "LEXVAY_DB_APP_PASSWORD")
+    error_message = "the service connects as the application role"
+  }
+
+  assert {
+    condition     = !contains(flatten([for s in data.aws_iam_policy_document.execution_secrets.statement : tolist(s.resources)]), aws_secretsmanager_secret.database_owner.arn)
+    error_message = "the service's execution role must not be able to read the owner's secret"
+  }
+
+  assert {
+    condition     = !contains(flatten([for s in data.aws_iam_policy_document.execution_secrets.statement : tolist(s.resources)]), aws_kms_key.admin.arn)
+    error_message = "the service's execution role must not be able to decrypt under the admin key"
+  }
+
+  assert {
+    condition     = flatten([for s in data.aws_iam_policy_document.task.statement : tolist(s.resources) if s.sid == "UseTheDataKeyThroughS3"]) == [aws_kms_key.data.arn]
+    error_message = "the service's task role may use the data key only, never the admin key"
+  }
+}
+
+run "a_migration_task_exists_and_is_the_only_one_with_the_owner_secret" {
+  command = plan
+
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.migrate.container_definitions)[0].command == ["migrate"]
+    error_message = "the migration task runs the image with the argument migrate"
+  }
+
+  assert {
+    condition     = jsondecode(aws_ecs_task_definition.migrate.container_definitions)[0].image == jsondecode(aws_ecs_task_definition.backend.container_definitions)[0].image
+    error_message = "the migration task runs the same image as the service"
+  }
+
+  assert {
+    condition = [for s in jsondecode(aws_ecs_task_definition.migrate.container_definitions)[0].secrets : s.name] == ["LEXVAY_DB_OWNER_PASSWORD"] && [
+      for s in jsondecode(aws_ecs_task_definition.migrate.container_definitions)[0].secrets : s.valueFrom
+    ] == ["${aws_secretsmanager_secret.database_owner.arn}:owner_password::"]
+    error_message = "the migration task receives the owner's password from the owner's secret, and nothing else"
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.migrate.execution_role_arn == aws_iam_role.migrate_execution.arn && aws_ecs_task_definition.migrate.execution_role_arn != aws_ecs_task_definition.backend.execution_role_arn
+    error_message = "the migration task has an execution role of its own"
+  }
+
+  assert {
+    condition     = contains(flatten([for s in data.aws_iam_policy_document.migrate_execution_secrets.statement : tolist(s.resources)]), aws_secretsmanager_secret.database_owner.arn) && contains(flatten([for s in data.aws_iam_policy_document.migrate_execution_secrets.statement : tolist(s.resources)]), aws_kms_key.admin.arn)
+    error_message = "the migration task's execution role reads the owner's secret and decrypts it under the admin key"
+  }
+}
+
+run "the_admin_key_protects_the_owner_and_master_secrets_and_denies_the_service" {
+  command = plan
+
+  assert {
+    condition     = aws_secretsmanager_secret.database_owner.kms_key_id == aws_kms_key.admin.arn && aws_db_instance.main.master_user_secret_kms_key_id == aws_kms_key.admin.arn
+    error_message = "the owner's secret and the RDS administrator's secret are encrypted under the admin key"
+  }
+
+  assert {
+    condition     = aws_secretsmanager_secret.database.kms_key_id == aws_kms_key.data.arn
+    error_message = "the application role's secret stays under the data key"
+  }
+
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.admin_key.statement :
+      s.effect == "Deny" && contains(flatten([for p in s.principals : tolist(p.identifiers)]), aws_iam_role.execution.arn)
+      && contains(flatten([for p in s.principals : tolist(p.identifiers)]), aws_iam_role.task.arn) && contains(tolist(s.actions), "kms:Decrypt")
+    ])
+    error_message = "the admin key's policy must deny decrypting to the service's execution and task roles"
+  }
+
+  assert {
+    condition     = aws_kms_key.admin.enable_key_rotation == true
+    error_message = "the admin key rotates"
   }
 }
 

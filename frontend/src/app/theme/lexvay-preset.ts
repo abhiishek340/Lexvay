@@ -1,8 +1,6 @@
 import { definePreset } from '@primeuix/themes';
 import auraBase from '@primeuix/themes/aura/base';
 import auraButton from '@primeuix/themes/aura/button';
-import auraPopover from '@primeuix/themes/aura/popover';
-import auraTooltip from '@primeuix/themes/aura/tooltip';
 /**
  * LexvayPreset v3 "Ledger" (docs/DESIGN.md v3). PrimeNG holds no colour of its own: every token below is a reference to
  * a Ledger token in theme/tokens.css (D-733), where each colour is one light-dark() pair (D-081), so the single
@@ -42,14 +40,13 @@ const surfaceScale = {
 };
 
 /**
- * Aura limited to what the shell paints first: buttons, popovers (Help, the shell's menus) and tooltips (the rail's
- * collapsed names, Demo data). Every other component's token set is registered by the chunk that renders it
- * (theme/component-tokens.ts and the `*-tokens.ts` files beside this one; docs/PERF.md, cut 2). The semantic tokens
+ * Aura limited to what the shell paints first: buttons (its popovers and tooltips are Lexvay's own, ui/overlay/). Every
+ * other component's token set is registered by the chunk that renders it (theme/component-tokens.ts and the `*-tokens.ts` files beside this one; docs/PERF.md, cut 2). The semantic tokens
  * below (form fields, lists, overlays, navigation) restyle every component, registered early or late.
  */
 const Aura = {
   ...auraBase,
-  components: { button: auraButton, popover: auraPopover, tooltip: auraTooltip },
+  components: { button: auraButton },
 };
 
 /** The secondary button: surface with a 1 px line-strong border, sunken on hover (DESIGN.md "Buttons"). */
@@ -157,13 +154,6 @@ export const LexvayPreset = definePreset(Aura, {
       },
       text: { primary: ghost(t.ink), secondary: ghost(t.ink), danger: ghost(t.missing) },
       link: { color: t.accent, hoverColor: t.accent, activeColor: t.accent },
-    },
-    popover: {
-      root: { gutter: '6px', borderColor: 'transparent' },
-      content: { padding: '0.75rem' },
-    },
-    tooltip: {
-      root: { background: t.ink, color: t.paper, borderRadius: '6px', padding: '0.25rem 0.5rem', fontSize: '0.75rem', maxWidth: '20rem', shadow: 'none', gutter: '6px' },
     },
   },
 });

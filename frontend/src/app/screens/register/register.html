@@ -11,14 +11,14 @@
     </div>
     <div class="lx-title-actions">
       @if (tab() === 'register') {
-        <a pButton [outlined]="true" [href]="csvUrl()" download><span pButtonLabel>Download CSV</span></a>
+        <a class="lx-btn lx-btn-outlined" [href]="csvUrl()" download>Download CSV</a>
       } @else {
-        <button pButton type="button" [outlined]="true" (click)="print()" [disabled]="!lists()"><span pButtonLabel>Print</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="print()" [disabled]="!lists()">Print</button>
       }
       <lx-help [terms]="help" />
     </div>
   </header>
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   <p-tabs [value]="tab()" (valueChange)="selectTab($event)">
     <p-tablist>
@@ -43,7 +43,7 @@
           </div>
         </div>
 
-        @if (rowsError(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+        @if (rowsError(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
         @if (rows(); as list) {
           <div class="lx-table-frame">
             <p-table [value]="list" dataKey="determinationId" [rowHover]="true" [pt]="{ table: { 'aria-label': 'Determination register' } }">
@@ -71,13 +71,14 @@
                       <span [class]="o.tone">{{ o.label }}</span>
                       @if (r.status === 'REOPENED') { <lx-label>{{ statusOf(r) }}</lx-label> }
                     </span>
+                    @if (lawNoLongerInForce(r); as why) { <span class="lx-meta lx-cause" data-testid="law-no-longer-in-force">{{ why }}</span> }
                   </td>
                   <td class="lx-nowrap">{{ r.signedByName }}</td>
                   <td class="lx-nowrap"><time [attr.datetime]="r.signedAt" [attr.title]="r.signedAt | date: 'd MMMM y, HH:mm'">{{ r.signedAt | date: 'd MMM y' }}</time></td>
                   <td>{{ r.ruleVersionLabel }}</td>
                   <td class="lx-nowrap">
                     <span class="lx-mono" [attr.title]="r.versionsHash">{{ r.versionsHash.slice(0, 12) }}</span>
-                    <button pButton type="button" class="lx-copy" [text]="true" severity="secondary" aria-label="Copy versions hash"
+                    <button type="button" class="lx-btn lx-btn-text lx-copy" aria-label="Copy versions hash"
                             (click)="copy(r.versionsHash, $event)">
                       <ng-icon name="phosphorCopy" size="16" aria-hidden="true" />
                     </button>
@@ -90,7 +91,7 @@
                     <div class="lx-empty-state">
                       @if (filtered()) {
                         <p>No signed determination matches these filters.</p>
-                        <button pButton type="button" [outlined]="true" (click)="clearFilters()"><span pButtonLabel>Clear filters</span></button>
+                        <button class="lx-btn lx-btn-outlined" type="button" (click)="clearFilters()">Clear filters</button>
                       } @else {
                         <p>Nothing is signed yet.</p>
                       }
@@ -110,7 +111,7 @@
           <p-select [options]="programOptions()" optionLabel="label" optionValue="value" [ngModel]="listsProgramId()"
                     (ngModelChange)="selectListsProgram($event)" ariaLabel="Program" appendTo="body" styleClass="lx-program-select" />
         </div>
-        @if (listsError(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+        @if (listsError(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
         @if (lists(); as l) {
           <p class="lx-meta lx-lists-meta">{{ l.program.name }}, catalog year {{ l.program.catalogYear }} · as of {{ l.generatedAt | date: 'd MMMM y, HH:mm' }}</p>
@@ -141,6 +142,7 @@
                       } @else {
                         <span class="lx-list-signature lx-muted">
                           {{ row.note }}@if (row.reopenedAt) { · reopened {{ row.reopenedAt | date: 'd MMM y' }} after a change }
+                          @if (row.lawNoLongerInForce) { <span class="lx-cause" data-testid="law-no-longer-in-force">{{ row.lawNoLongerInForce }}</span> }
                         </span>
                       }
                     </li>

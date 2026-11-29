@@ -15,7 +15,7 @@ locked with the list when it is approved (the existing `requirement_locked` trig
 correction is a new rule version, as for every other field (product rule 5). Both are null in a list nobody has approved.
 `RuleVersionService.approveRequirements` refuses with 409 a list in which any requirement lacks a scope or a citation and names the
 refs, and (an addition to the work item, below) a list with no program-education requirement. A trigger on `rule_version` repeats
-the first refusal for any other path to the column. Migration `V041` (the next free number: V039 is SEC-5, V040 is LAW-7).
+the first refusal for any other path to the column. Migration `V042` (the next free number: V039 is SEC-5, V040 is LAW-7, V041 is SEC-11).
 
 **D-833 Every requirement before LAW-3 becomes program education, with the migration as its stated basis.** The owner's decision:
 `UPDATE requirement SET scope = 'PROGRAM_EDUCATION', scope_basis = 'Set by migration: every requirement before LAW-3 was treated as

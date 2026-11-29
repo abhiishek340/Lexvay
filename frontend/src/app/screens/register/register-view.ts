@@ -1,4 +1,4 @@
-import { OUTCOME_LABEL } from '../../core/labels';
+import { OUTCOME_LABEL, lawNoLongerInForce } from '../../core/labels';
 import { DeterminationLists, DisclosureEntry, Outcome } from '../../core/models';
 
 export interface DisclosureRow {
@@ -12,6 +12,8 @@ export interface DisclosureRow {
   note: string | null;
   /** When the latest signature was reopened by a change (only without a current signature). */
   reopenedAt: string | null;
+  /** Set when that reopening was because the law the signature cites stopped being in force. */
+  lawNoLongerInForce: string | null;
 }
 
 /** One of the three lists; `outcome` is what a signature in it recorded (the seal of each signed row). */
@@ -45,5 +47,6 @@ function disclosureRow(entry: DisclosureEntry): DisclosureRow {
     ruleVersionLabel: entry.ruleVersionLabel,
     note,
     reopenedAt: entry.reason === 'NO_CURRENT_SIGNATURE' && entry.reopenedDeterminationId ? entry.reopenedAt : null,
+    lawNoLongerInForce: entry.reason === 'NO_CURRENT_SIGNATURE' && entry.reopenedDeterminationId ? lawNoLongerInForce(entry.ruleNoLongerInForce) : null,
   };
 }

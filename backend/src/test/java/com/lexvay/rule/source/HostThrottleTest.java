@@ -6,6 +6,7 @@ import com.lexvay.audit.AuditService;
 import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.DocumentService;
 import com.lexvay.document.TextExtractor;
+import com.lexvay.job.JobDeadlines;
 import com.lexvay.job.JobRunner;
 import com.lexvay.job.JobStatus;
 import com.lexvay.job.JobType;
@@ -40,6 +41,7 @@ class HostThrottleTest extends AbstractRuleSourceTest {
     private static final MonitorSettings THIRTY_SECONDS = new MonitorSettings("https://monitor.example.test/about", 30, "test");
 
     @Autowired SourceHostRepository hosts;
+    @Autowired JobDeadlines deadlines;
     @Autowired RuleSourceRepository sources;
     @Autowired RuleVersionRepository ruleVersions;
     @Autowired RuleVersionService ruleVersionService;
@@ -61,26 +63,20 @@ class HostThrottleTest extends AbstractRuleSourceTest {
         var admission = new HostAdmission(hosts, fetcher, THIRTY_SECONDS);
         var handler = new CheckRuleSourceHandler(sources, hints, ruleVersions, ruleVersionService, documents, storedDocuments, extractor,
                 profiles, fetcher, admission, THIRTY_SECONDS, auditService, jobs);
-        throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3);
+        throttled = new JobRunner(jobs, List.of(handler), transactionTemplate, mapper, auditService, metrics, 3, deadlines);
     }
 
     /** Whatever is still waiting is released and run, so that no job of this test is claimed by a later test. */
     @AfterEach
     void leaveNothingWaiting() {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE job SET run_after = now() WHERE status = 'QUEUED'").update();
-            jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = NULL, hold_until = NULL").update();
-        });
+        access.definer().sql("UPDATE job SET run_after = now() WHERE status = 'QUEUED'").update();
+        access.definer().sql("UPDATE source_host_fetch SET last_fetch_at = NULL, hold_until = NULL").update();
         runner.runPending();
     }
 
     private void releaseHost(String host, UUID jobId) {
-        transaction.executeWithoutResult(status -> {
-            jdbc.sql("SELECT set_config('lexvay.worker', 'on', true)").query().singleRow();
-            jdbc.sql("UPDATE source_host_fetch SET last_fetch_at = now() - interval '31 seconds' WHERE host = :host").param("host", host).update();
-            jdbc.sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
-        });
+        access.definer().sql("UPDATE source_host_fetch SET last_fetch_at = now() - interval '31 seconds' WHERE host = :host").param("host", host).update();
+        access.definer().sql("UPDATE job SET run_after = now() WHERE id = :id").param("id", jobId).update();
     }
 
     private long secondsUntilRunnable(UUID jobId) {

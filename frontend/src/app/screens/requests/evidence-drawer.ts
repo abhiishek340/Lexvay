@@ -3,10 +3,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Message } from 'primeng/message';
-import { Skeleton } from 'primeng/skeleton';
-import { Textarea } from 'primeng/textarea';
 import { firstValueFrom, map } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { EvidenceRequest, EvidenceResponse } from '../../core/models';
@@ -14,10 +10,11 @@ import { problemDetail } from '../../core/problem';
 import { ProgramContext } from '../../core/program-context';
 import { DocumentPicker } from '../../shared/document-picker/document-picker';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
-import { Sheet } from '../../shared/sheet/sheet';
+import { Sheet } from '../../ui/overlay/sheet';
 import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { PassageSelection } from '../../shared/document-viewer/page-text';
 import { COMMENT_MAX, responseBody } from './answer';
+import { Message } from '../../ui/message';
 
 /**
  * Answering one evidence request: the requirement and what was asked, a program document chosen in a grouped
@@ -26,7 +23,7 @@ import { COMMENT_MAX, responseBody } from './answer';
  */
 @Component({
   selector: 'lx-evidence-drawer',
-  imports: [CurriculumNotice, DatePipe, FormsModule, ButtonDirective, ButtonLabel, Message, Skeleton, Textarea, DocumentPicker, DocumentViewer, Sheet],
+  imports: [CurriculumNotice, DatePipe, FormsModule, Message, DocumentPicker, DocumentViewer, Sheet],
   templateUrl: './evidence-drawer.html',
   styleUrl: './evidence-drawer.css',
 })

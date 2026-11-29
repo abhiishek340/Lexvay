@@ -5,4 +5,5 @@ export const CHANGE_KIND: Record<ChangeEvent['kind'], { label: string; action: s
   COURSE_VERSION: { label: 'New course version', action: 'Re-run matching' },
   PATHWAY: { label: 'Pathway', action: 'Re-run assessment' },
   WITHDRAWAL: { label: 'Withdrawal', action: 'Re-run assessment' },
+  RULE_STATUS: { label: 'Rule status', action: 'Re-run assessment' },
 };

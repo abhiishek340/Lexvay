@@ -6,14 +6,14 @@
     </div>
     <div class="lx-title-actions">
       @if (context.program()) {
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="checkOpen.set(true)"><span pButtonLabel>Check a file</span></button>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="checkOpen.set(true)">Check a file</button>
         @if (signed()) {
-          <button pButton type="button" severity="secondary" [outlined]="true" [disabled]="!reportReady() || preparingPackage()"
+          <button class="lx-btn lx-btn-outlined" type="button" [disabled]="!reportReady() || preparingPackage()"
                   [attr.aria-busy]="preparingPackage()" [attr.aria-describedby]="note() ? 'downloads-note' : null" (click)="downloadPackage()">
-            <span pButtonLabel>{{ preparingPackage() ? 'Preparing package…' : 'Download evidence package' }}</span>
+            {{ preparingPackage() ? 'Preparing package…' : 'Download evidence package' }}
           </button>
-          <button pButton type="button" [disabled]="preparingPdf()" [attr.aria-busy]="preparingPdf()" (click)="downloadPdf()">
-            <span pButtonLabel>{{ preparingPdf() ? 'Preparing PDF…' : 'Download PDF' }}</span>
+          <button class="lx-btn" type="button" [disabled]="preparingPdf()" [attr.aria-busy]="preparingPdf()" (click)="downloadPdf()">
+            {{ preparingPdf() ? 'Preparing PDF…' : 'Download PDF' }}
           </button>
         }
       }
@@ -23,8 +23,8 @@
   @defer (when checkOpen(); prefetch on idle) {
     <lx-report-check-dialog [(open)]="checkOpen" />
   }
-  @if (context.error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
-  @if (error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
+  @if (error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   @if (context.program(); as p) {
     <p-tabs [value]="jurisdiction()" (valueChange)="selectJurisdiction($event)" [selectOnFocus]="true" [scrollable]="true" [showNavigators]="false">

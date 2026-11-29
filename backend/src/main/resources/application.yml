@@ -7,11 +7,14 @@ spring:
     username: ${LEXVAY_DB_APP_USER:lexvay_app}
     password: ${LEXVAY_DB_APP_PASSWORD:lexvay-app-dev}
   flyway:
-    # Migrations run as the schema owner so RLS can be forced on tables the app role does not own.
-    url: ${LEXVAY_DB_URL:jdbc:postgresql://localhost:5432/lexvay}
-    user: ${LEXVAY_DB_OWNER_USER:lexvay_owner}
-    password: ${LEXVAY_DB_OWNER_PASSWORD:lexvay-owner-dev}
+    # The service only validates (FlywayValidationOnly), as the application role: no owner credentials reach it. Migrations
+    # run as the schema owner in a step of their own, `java -jar app.jar migrate` (DatabaseMigration, SEC-5).
     locations: classpath:db/migration
+    # A database that is ahead of this jar (a rolling deployment, or a rollback to the previous image after the migration step ran)
+    # is accepted; one that lacks a migration of this jar is not.
+    ignore-migration-patterns: "*:future"
+    placeholders:
+      app_role: ${LEXVAY_DB_APP_USER:lexvay_app}
 
   mvc:
     problemdetails:
@@ -73,6 +76,19 @@ lexvay:
     polling-enabled: true
     poll-interval-ms: 1000
     max-attempts: 3
+    # SEC-14: how long the runner waits for a job before it stops it and fails it. Types not listed take the fallback.
+    deadline:
+      fallback: 30m
+      by-type:
+        CHECK_RULE_SOURCE: 5m
+        PROPOSE_ACADEMIC_FACTS: 10m
+        GENERATE_REPORT: 15m
+        EXTRACT_REQUIREMENTS: 20m
+        SYNC_ACADEMIC_SOURCE: 30m
+        INGEST_DOCUMENT: 30m
+        BUILD_PACKAGE: 30m
+        RERUN_CHANGE: 60m
+        RUN_ASSESSMENT: 60m
   audit:                                  # SEC-3: the sealer that chains audit entries into a tamper-evident trail
     sealing-enabled: true
     seal-interval-ms: ${LEXVAY_AUDIT_SEAL_INTERVAL_MS:2000}
@@ -88,6 +104,9 @@ lexvay:
     poll-interval-ms: ${LEXVAY_ACADEMIC_POLL_INTERVAL_MS:60000}
     drop-root: ${LEXVAY_ACADEMIC_DROP_ROOT:}          # empty: no drop folder can be added
     sftp-timeout: ${LEXVAY_ACADEMIC_SFTP_TIMEOUT:30s}
+  rule-expiry:                            # LAW-7: reopen signed determinations whose rule is out of force, nightly (UTC)
+    enabled: ${LEXVAY_RULE_EXPIRY_ENABLED:true}
+    cron: ${LEXVAY_RULE_EXPIRY_CRON:0 30 0 * * *}
 
 server:
   port: ${LEXVAY_PORT:8080}
@@ -184,6 +203,8 @@ lexvay:
     polling-enabled: false
   audit:
     sealing-enabled: false
+  rule-expiry:
+    enabled: false
   seed:
     dir: ${LEXVAY_SEED_DIR:../seed}
     demo-password: ${LEXVAY_DEMO_PASSWORD:lexvay-demo}
@@ -204,6 +225,8 @@ lexvay:
     polling-enabled: false
   audit:
     sealing-enabled: false
+  rule-expiry:
+    enabled: false
   seed:
     dir: ${LEXVAY_SEED_DIR:../seed}
   eval:

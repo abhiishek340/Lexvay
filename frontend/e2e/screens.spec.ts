@@ -441,7 +441,7 @@ test('UI3-1: Review and Coverage in design v3 at 1440 and 400 px', async ({ page
     await shoot(page, `ui3-1-coverage-${width}`);
 
     await matrix.locator('tbody tr[data-ref="CA-2"]').getByRole('button', { name: /^COUN 605, / }).focus();
-    await expect(page.locator('.lx-cell-card')).toContainText('COUN 605');
+    await expect(page.getByRole('dialog')).toContainText('COUN 605');
     await shoot(page, `ui3-1-coverage-card-${width}`);
     await page.keyboard.press('Escape');
 

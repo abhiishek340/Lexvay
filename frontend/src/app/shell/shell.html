@@ -30,7 +30,7 @@
       <div class="lx-topbar-end">
         @if (session.demo()) {
           <span class="lx-demo" tabindex="0" role="note" [attr.aria-label]="'Demo data. ' + demoNotice()"
-                [pTooltip]="demoNotice()" tooltipPosition="bottom" [showDelay]="200">Demo data</span>
+                [lxTooltip]="demoNotice()" lxTooltipPosition="bottom" [lxTooltipShowDelay]="200">Demo data</span>
         }
         <button type="button" class="lx-icon-button" (click)="openQueue($event)" aria-haspopup="dialog" [attr.aria-expanded]="queueOpen()"
                 [attr.aria-label]="queueCount() > 0 ? 'Work queue, ' + queueCount() + ' waiting' : 'Work queue'">
@@ -57,7 +57,7 @@
                 <li [class.lx-rail-overflow]="overflowIds().has(link.id)">
                   <a [routerLink]="link.path" routerLinkActive="lx-active" ariaCurrentWhenActive="page"
                      [attr.aria-label]="link.short !== link.label ? link.label : null"
-                     [pTooltip]="link.label" tooltipPosition="right" [tooltipDisabled]="tabBar() || (!collapsedView() && link.short === link.label)" [showDelay]="300"
+                     [lxTooltip]="link.label" lxTooltipPosition="right" [lxTooltipDisabled]="tabBar() || (!collapsedView() && link.short === link.label)" [lxTooltipShowDelay]="300"
                      [attr.aria-describedby]="link.badge > 0 ? 'nav-badge-' + link.id : null">
                     <ng-icon [name]="link.icon" [size]="iconSize()" aria-hidden="true" />
                     <span class="lx-nav-label">{{ link.short }}</span>

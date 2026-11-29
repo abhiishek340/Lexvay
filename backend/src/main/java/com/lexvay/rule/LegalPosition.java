@@ -22,6 +22,15 @@ public record LegalPosition(LegalStatus status, LocalDate effectiveFrom, LocalDa
         }
     }
 
+    /**
+     * Whether a version in this position is out of force on {@code day}: its status is not a final one, or its end date is that
+     * day or earlier (the end is exclusive, as in the selection of D-556). {@link RuleVersionRepository#OUT_OF_FORCE} is the same
+     * rule for the database; a test holds the two together.
+     */
+    public boolean outOfForce(LocalDate day) {
+        return !status.approvable() || (effectiveTo != null && !effectiveTo.isAfter(day));
+    }
+
     /** What is known of a text that was only observed: no law is attached to it yet. */
     public static LegalPosition unknown() {
         return new LegalPosition(LegalStatus.UNKNOWN, null, null, null, null, null);

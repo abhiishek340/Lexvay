@@ -33,7 +33,7 @@ OrbStack or Colima). Maven is not needed; `backend/mvnw` downloads Maven 3.10.2 
 ```
 cp .env.example .env   # local defaults, edit if needed
 docker compose up -d   # PostgreSQL 18.7 with the lexvay_owner and lexvay_app roles
-make dev               # backend on :8080, frontend on :4200 (proxies /api to the backend)
+make dev               # applies the migrations as the schema owner (make db-migrate), then backend on :8080 and frontend on :4200 (proxies /api to the backend)
 make test              # backend (Testcontainers), frontend unit tests
 make seed              # demo tenant (from milestone 6)
 make eval              # evaluation harness (from milestone 9)

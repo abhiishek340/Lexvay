@@ -119,7 +119,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
     }
 
     public enum StepKind {
-        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule
+        withdraw, newVersion, assess, accept, supersede, rerun, catalog, proposeRule, approveRule, sign, repeal
     }
 
     /**
@@ -131,7 +131,9 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
      * {@code proposeRule} a rule version of {@code state} with legal {@code status} and, when {@code anticipated} is given, the
      * text of an agency's proposal that says it MAY become effective on that day and that the day is not the effective date
      * (LAW-1), or, when {@code text} and {@code label} are given, a rule version of that text that the scripted model extracts under
-     * that label, for a situation the seeded rules do not hold (LAW-3); {@code approveRule} an attempt to approve it.
+     * that label, for a situation the seeded rules do not hold (LAW-3); {@code approveRule} an attempt to approve it; {@code sign}
+     * every finding of the {@code state} is decided and a signer signs "meets"; {@code repeal} the rule that signature names is
+     * recorded as repealed (LAW-7), and a register that still lists the state as determined to meet is what the scenario is scored on.
      */
     public record Step(StepKind step, List<String> courses, List<String> documents, String state, String ref, LocalDate asOf,
                        String file, String text, LegalStatus status, LocalDate anticipated, String label) {
@@ -231,7 +233,7 @@ public record AnswerKey(Split split, Provenance provenance, List<Requirement> re
         boolean needsTargets = step.step() == StepKind.withdraw && step.courses().isEmpty() && step.documents().isEmpty();
         boolean needsDocuments = step.step() == StepKind.newVersion && step.documents().isEmpty();
         boolean needsState = switch (step.step()) {
-            case accept, supersede, rerun, proposeRule -> step.state() == null;
+            case accept, supersede, rerun, proposeRule, sign, repeal -> step.state() == null;
             default -> false;
         };
         if (needsTargets) {

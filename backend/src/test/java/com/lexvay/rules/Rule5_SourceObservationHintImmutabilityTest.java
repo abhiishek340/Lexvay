@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.lexvay.common.AbstractDatabaseTest;
+import com.lexvay.common.DatabaseAccess;
 import com.lexvay.common.TenantContext;
 import com.lexvay.common.TestTenants;
 import com.lexvay.rule.LegalStatus;
@@ -35,7 +36,12 @@ class Rule5_SourceObservationHintImmutabilityTest extends AbstractDatabaseTest {
     @Autowired RuleSourceService service;
     @Autowired RuleSourceRepository sources;
     @Autowired SourceObservationHintRepository hints;
-    @Autowired JdbcClient jdbc;
+    /** The schema owner: it holds every privilege, so only the trigger refuses an UPDATE or DELETE (the service's role cannot even try, SEC-5). */
+    JdbcClient jdbc;
+    @Autowired
+    void useOwner(DatabaseAccess access) {
+        jdbc = access.owner();
+    }
 
     TestTenants.TenantWithUsers tenant;
     UUID checkId;

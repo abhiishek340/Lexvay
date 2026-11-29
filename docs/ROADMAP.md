@@ -45,7 +45,7 @@ runs, sandbox, authorized real data or production.
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V036 | merged (#79) |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | merged (#77, #78) |
-| LIB-0..12 | Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives; removes the licence banner (D-732) | D-732 | Opus 5.5 | — | LIB-0 merged (#86); LIB-1, LIB-2, LIB-3 in progress |
+| LIB-0..12 | Replace PrimeNG with Angular CDK, Angular Aria and Lexvay primitives; removes the licence banner (D-732) | D-732 | Opus 5.5 | — | LIB-0 (#86), LIB-1 (#91), LIB-2 (#92) merged; LIB-3 in progress |
 | UX-3 | Catalog proposals with quotes, accept or reject, and the missing-evidence list in Program setup, in v3 | AC-3, UX-2 | Opus 5.5 | — | merged (#81) |
 | UX-2 | Academic sources screen, withdrawals in setup, and adding target states, in v3 (provenance moved to AC-2c) | AC-2b, UX-1 | Opus 5.5 | — | merged (#75) |
 | UX-1 | Source health, freshness and coverage, legal status and dates, change queue, and the data-mode banner in the v3 UI (supersedes F12b's scope) | RG-2, UI3-0 | Opus 5.5 | — | merged (#67) |
@@ -2840,6 +2840,17 @@ confirms the content before a real institution relies on it.
 P1 and P2 follow, as listed in the panel file.
 
 ## Follow-ups recorded from reviews
+- LIB-3 (D-747): three results show only in a toast, which breaks WCAG 2.2.1 because a toast times out:
+  - "Assessment failed" and "Assessment not started" from the overview and the command palette (`core/assessment-runner.ts`);
+  - "could not be copied" in Register, Audit trail, the report check dialog and Rule sources;
+  - "Password set. Sign in." on the sign-in screen.
+  Show each on the screen it concerns as well. Also remove the double announcements, where a screen's hidden live region and
+  a toast say the same sentence (D-088, D-529). Schedule as UX-13 (P1).
+- SEC-11 (#94): the downgrade acts on the quoted span only; the model still reads hidden runs in the excerpt, so an
+  instruction in hidden or visible text could steer it to cite some other, innocent, verified sentence. Withhold
+  hidden spans from the excerpt sent to the model (replacing them with a neutral marker that names no content), and add a
+  page-level check that downgrades every finding on a page carrying instruction-shaped text. Measure it with `make eval-live`
+  only under the spend gate. Schedule as SEC-17 (P1).
 - SEC-5 (D-798): RLS keys on `lexvay.tenant_id`, which the service sets itself, so a compromised service can still act as
   any tenant within the app role's privileges. Close it with a database-verified tenant claim: for example, a signed
   per-request token checked by a SECURITY DEFINER function before `current_tenant()` returns, or per-tenant database
@@ -2847,7 +2858,8 @@ P1 and P2 follow, as listed in the panel file.
 - LAW-1/2 (#88): the API now gives a proposed version `datesProposed[].label` ("Agency's anticipated date (not an
   effective date)") and a derived `attention` line ("Check for a notice of effective date or lapse (R15-4-5a)"), and
   audits `RULE_SOURCE_VERSION_FOLLOWED`. Show them on the rule version detail and the Sources history, with an audit
-  sentence, in v3 and with no PrimeNG. Schedule as UX-12 after LIB-2.
+  sentence, in v3 and with no PrimeNG. Also show LAW-7's reopen cause ("Law cited is no longer in force: …") wherever
+  Review, Overview and the report screen say "Reopened". Schedule as UX-12 after LIB-2.
 - LAW-1/2 (#88): federal requirements (34 CFR Part 668) are attached to the Utah pathway only because a source belongs to
   a state. The orchestrator decides they become a federal overlay jurisdiction (`US`) applying to every state's
   assessment of a program. Fold this into LAW-8 (the disclosure register). eCFR stays RESTRICTED, because it answers

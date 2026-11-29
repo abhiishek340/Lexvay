@@ -49,6 +49,28 @@ public class DeterminationRepository {
                 + " AND a.action = 'DETERMINATION_REOPENED')";
     }
 
+    /**
+     * The RULE_STATUS change event that reopened the determination {@code determinationId} (an SQL expression), if one did, as a
+     * subquery of the columns {@code rule_status} and {@code rule_status_on}, to be used as {@code LEFT JOIN LATERAL ... ON true}.
+     * The event is found through the determination's DETERMINATION_REOPENED audit entry, which names it (a determination is reopened
+     * once); the entry is served by {@code audit_log_entity_idx} and the event by its primary key.
+     */
+    public static String reopenedByRuleStatus(String determinationId) {
+        return "(SELECT ce.rule_status, ce.rule_status_on FROM audit_log a "
+                + "JOIN change_event ce ON ce.id = CAST(a.detail ->> 'changeEventId' AS uuid) "
+                + "WHERE a.entity_id = " + determinationId + " AND a.action = 'DETERMINATION_REOPENED' AND ce.kind = 'RULE_STATUS' LIMIT 1)";
+    }
+
+    /** Why the determination was reopened, when the law it cites stopped being in force; empty for any other state or reason. */
+    public java.util.Optional<RuleNoLongerInForce> ruleNoLongerInForce(UUID determinationId) {
+        return jdbc.sql("SELECT lc.rule_status, lc.rule_status_on FROM determination d LEFT JOIN LATERAL "
+                        + reopenedByRuleStatus("CASE WHEN d.status = 'REOPENED' THEN d.id END") + " lc ON true WHERE d.id = :id")
+                .param("id", determinationId)
+                .query((rs, i) -> rs.getString("rule_status") == null ? null
+                        : new RuleNoLongerInForce(rs.getString("rule_status"), rs.getObject("rule_status_on", java.time.LocalDate.class)))
+                .optional();
+    }
+
     private final JdbcClient jdbc;
 
     public DeterminationRepository(JdbcClient jdbc) {

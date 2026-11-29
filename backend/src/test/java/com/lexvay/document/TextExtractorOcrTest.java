@@ -24,7 +24,7 @@ class TextExtractorOcrTest {
 
     @BeforeEach
     void setUp() {
-        extractor = new TextExtractor(ocr, 200);
+        extractor = new TextExtractor(ocr, 200, TextExtractor.DEFAULT_PDF_MEMORY);
     }
 
     private static byte[] scan(int pages) {
@@ -139,7 +139,7 @@ class TextExtractorOcrTest {
 
     @Test
     void moreScannedPagesThanTheCapFailsBeforeAnyRecognition() {
-        TextExtractor capped = new TextExtractor(ocr.enable(), 2);
+        TextExtractor capped = new TextExtractor(ocr.enable(), 2, TextExtractor.DEFAULT_PDF_MEMORY);
         assertThatThrownBy(() -> capped.extract(FileType.PDF, scan(3)))
                 .isInstanceOf(TooManyScannedPagesException.class)
                 .hasMessageContaining("3 scanned pages").hasMessageContaining("limit is 2");
@@ -150,7 +150,7 @@ class TextExtractorOcrTest {
     void thePdfPageLimitOfContentLimitsAppliesBeforeAnyRecognition() {
         ocr.enable();
         byte[] pdf = TestDocuments.pdf(java.util.Collections.nCopies(ContentLimits.MAX_PDF_PAGES + 1, List.of()));
-        assertThatThrownBy(() -> new TextExtractor(ocr, 1000).extract(FileType.PDF, pdf))
+        assertThatThrownBy(() -> new TextExtractor(ocr, 1000, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, pdf))
                 .isInstanceOf(ContentLimits.ContentLimitException.class).hasMessageContaining("limit is 500");
         assertThat(ocr.imagesSeen()).isEmpty();
     }
@@ -159,7 +159,7 @@ class TextExtractorOcrTest {
     void textLayerPagesDoNotCountTowardsTheCap() throws IOException {
         byte[] mixed = TestDocuments.merge(TestDocuments.pdf(List.of(List.of(LAYER_TEXT), List.of(LAYER_TEXT + " again"))), scan(1));
         ocr.enable().page(SCANNED_TEXT, 90);
-        assertThat(new TextExtractor(ocr, 1).extract(FileType.PDF, mixed)).hasSize(3);
+        assertThat(new TextExtractor(ocr, 1, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, mixed)).hasSize(3);
     }
 
     @Test
@@ -175,7 +175,7 @@ class TextExtractorOcrTest {
                 throw new OcrFailedException("Tesseract exited with code 1");
             }
         };
-        assertThatThrownBy(() -> new TextExtractor(failing, 200).extract(FileType.PDF, scan(1)))
+        assertThatThrownBy(() -> new TextExtractor(failing, 200, TextExtractor.DEFAULT_PDF_MEMORY).extract(FileType.PDF, scan(1)))
                 .isInstanceOf(OcrFailedException.class).hasMessage("Tesseract exited with code 1");
     }
 

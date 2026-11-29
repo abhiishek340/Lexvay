@@ -86,6 +86,7 @@ source scripts/lib/stack.sh
 stack_init eval
 stack_start_database
 stack_package_backend
+stack_migrate_database
 
 if [ -n "$LAB" ]; then
   echo "$NAME: scoring the $LAB answer keys (${LEXVAY_LLM_PROVIDER} model, generic baseline: $BASELINE)"

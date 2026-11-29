@@ -2,7 +2,7 @@ import { Component, computed, inject, output, signal, viewChild } from '@angular
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorSignature, phosphorWarning, phosphorWarningCircle } from '@ng-icons/phosphor-icons/regular';
-import { Popover } from 'primeng/popover';
+import { LxPopover } from '../ui/overlay/popover';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { WorkItem, WorkQueueKind } from '../core/models';
@@ -32,9 +32,9 @@ const KIND_ICON: Record<WorkQueueKind, IconName> = {
  */
 @Component({
   selector: 'lx-work-queue-menu',
-  imports: [RouterLink, NgIcon, Popover],
+  imports: [RouterLink, NgIcon, LxPopover],
   template: `
-    <p-popover #panel ariaLabel="Work queue" (onShow)="opened.emit(true)" (onHide)="opened.emit(false)">
+    <lx-popover #panel label="Work queue" (shown)="opened.emit(true)" (hidden)="opened.emit(false)">
       <div class="lx-queue-body">
         <h2 class="lx-queue-title">Needs you</h2>
         @if (error(); as e) {
@@ -58,7 +58,7 @@ const KIND_ICON: Record<WorkQueueKind, IconName> = {
           <p class="lx-queue-note" aria-busy="true">Loading</p>
         }
       </div>
-    </p-popover>
+    </lx-popover>
   `,
   styles: `
     .lx-queue-body { width: min(20rem, calc(100vw - 48px)); }
@@ -81,7 +81,7 @@ const KIND_ICON: Record<WorkQueueKind, IconName> = {
 export class WorkQueueMenu {
   private readonly api = inject(ApiService);
   private readonly context = inject(ProgramContext);
-  private readonly panel = viewChild.required<Popover>('panel');
+  private readonly panel = viewChild.required<LxPopover>('panel');
   private readonly queue = signal<WorkItem[] | null>(null);
   readonly error = signal<string | null>(null);
   readonly opened = output<boolean>();
@@ -95,9 +95,9 @@ export class WorkQueueMenu {
       .map((item) => ({ ...workItemView(item, programId, (code) => this.context.jurisdictionName(code)), icon: KIND_ICON[item.kind] })) ?? null;
   });
 
-  async toggle(event: Event): Promise<void> {
-    const opening = !this.panel().overlayVisible();
-    this.panel().toggle(event);
+  async toggle(anchor: HTMLElement): Promise<void> {
+    const opening = !this.panel().isOpen();
+    this.panel().toggle(anchor);
     if (!opening) { return; }
     this.error.set(null);
     try {

@@ -8,7 +8,8 @@ import { DANA, SCREENSHOTS, expect, expectAccessible, goTo, shoot, signIn, test 
 const matrix = (page: Page) => page.getByRole('table', { name: /^Coverage, / });
 const row = (page: Page, ref: string) => matrix(page).locator(`tbody tr[data-ref="${ref}"]`);
 const state = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
-const card = (page: Page) => page.locator('.lx-cell-card');
+/** The evidence card: the one dialog Coverage opens, named by its column's code. */
+const card = (page: Page) => page.getByRole('dialog');
 
 async function openCoverage(page: Page): Promise<void> {
   await signIn(page, DANA);

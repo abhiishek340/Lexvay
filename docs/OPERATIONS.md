@@ -60,9 +60,12 @@ docker compose --profile app up --build    # PostgreSQL 18.7 and the app
 
 The app is on `http://localhost:8080` (`LEXVAY_APP_PORT`) and its management port on
 `http://127.0.0.1:8090` (`LEXVAY_APP_MANAGEMENT_PORT`, bound to loopback). Without `--profile app` compose starts only
-the database, as before. To load the fictional demo tenants into that database with the same image:
+the database, as before. The `migrate` service runs first and exits: it applies the migrations as the schema owner, and
+only it holds the owner's password (see "Database roles and migrations"). To load the fictional demo tenants into that
+database with the same image:
 
 ```
+docker compose --profile app run --rm --no-deps migrate
 docker compose --profile app run --rm --no-deps -v "$PWD/seed:/seed:ro" \
   -e SPRING_PROFILES_ACTIVE=seed -e LEXVAY_SEED_DIR=/seed app
 ```
@@ -86,7 +89,8 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_PORT` | Main port (app, API, `/livez`, `/readyz`) | 8080 |
 | `LEXVAY_MANAGEMENT_PORT` | Management port (`/actuator/prometheus`, `/actuator/health`). Keep it off the public network. `-1` turns it off | 8090 |
 | `LEXVAY_SHUTDOWN_GRACE` | Time a stop waits for open requests and the running job | 30s |
-| `LEXVAY_DB_URL`, `LEXVAY_DB_OWNER_*`, `LEXVAY_DB_APP_*` | PostgreSQL URL and the two roles (D-013, D-034) | see `.env.example` |
+| `LEXVAY_DB_URL`, `LEXVAY_DB_APP_*` | PostgreSQL URL and the application role the service connects as (D-013, D-034) | see `.env.example` |
+| `LEXVAY_DB_OWNER_*` | The schema owner role. Read only by the migration step (`java -jar app.jar migrate`), never by the service (SEC-5, D-792) | see `.env.example` |
 | `LEXVAY_LLM_PROVIDER`, `LEXVAY_LLM_MODEL`, `LEXVAY_LLM_EFFORT`, `ANTHROPIC_API_KEY` | Model (D-033). `fake` is for demos only; `anthropic` is billed; `openai-compatible` is a server you run (see "Local inference"). The model is empty for `anthropic` (it then uses its default) and required for `openai-compatible` | `fake` |
 | `LEXVAY_LLM_BASE_URL`, `LEXVAY_LLM_API_KEY`, `LEXVAY_LLM_TIMEOUT_SECONDS`, `LEXVAY_LLM_ALLOWED_HOSTS`, `LEXVAY_LLM_SEED` | The `openai-compatible` provider (EV-1, D-616): the server's base URL (required), an optional bearer token, the seconds a call may take, the hosts the base URL may name, and an optional integer sent as `seed` | empty, empty, `120`, `localhost,127.0.0.1,::1`, empty |
 | `LEXVAY_LLM_PAID_APPROVED`, `LEXVAY_LLM_MONTHLY_BUDGET_USD`, `LEXVAY_LLM_RATES` | The spend gate for a metered provider and the one price table (see "Data mode and the spend gate"). `LEXVAY_LLM_RATES` replaces `LEXVAY_LLM_PRICE_INPUT_PER_MTOK` and `LEXVAY_LLM_PRICE_OUTPUT_PER_MTOK`, which are no longer read | `false`, `0`, empty |
@@ -96,12 +100,14 @@ All configuration is `LEXVAY_*` environment variables; `.env.example` lists ever
 | `LEXVAY_COOKIE_SECURE` | `true` when users reach the service over HTTPS | false |
 | `LEXVAY_FORWARD_HEADERS` | `native` behind a reverse proxy or load balancer, so client address and scheme come from the proxy headers; leave `none` when the container is reached directly | none |
 | `LEXVAY_RATELIMIT_LOGIN_PER_MINUTE`, `LEXVAY_RATELIMIT_API_PER_MINUTE`, `LEXVAY_RATELIMIT_UPLOAD_PER_MINUTE`, `LEXVAY_UPLOAD_MAX_MB` | Rate limits and upload size (WS-SEC) | 10, 600, 30, 25 |
+| `LEXVAY_PDF_MAX_MEMORY` | What PDFBox may hold while it reads a PDF (a quarter in memory, the rest in temporary files), and, as a quarter of it, how far one compressed stream of a PDF may expand; a PDF over either is refused (SEC-14) | `256MB` |
 | `LEXVAY_REQUEST_MAX_BODY_SIZE` | The largest body of a request that is not an upload (SEC-4); a larger one is answered with 413 before it is read | `2MB` |
 | `LEXVAY_PACKAGE_MAX_BYTES` | Largest evidence package, in bytes; a larger one fails its job with a message and nothing is stored (F15) | 536870912 (512 MB) |
 | `LEXVAY_RULE_SOURCES_ENABLED`, `LEXVAY_RULE_SOURCES_POLL_INTERVAL_MS` | Whether the service queues checks of permitted rule sources on a schedule, and how often it looks for due ones (F12). Off by default. See "Monitoring etiquette" | `false`, 300000 |
 | `LEXVAY_MONITOR_CONTACT_URL` | An http(s) page where a board's webmaster can reach whoever runs this service. It is part of every request's User-Agent, and without it nothing is fetched (RG-2, D-566) | empty |
 | `LEXVAY_SOURCE_MIN_HOST_INTERVAL_SECONDS` | The least time between two requests to one host, across all instances and tenants (RG-2, D-569) | 30 |
 | `LEXVAY_PASSWORD_HASH_CONCURRENCY` | How many password hashes (sign-in, choosing a password) may run at once, 32 MiB of heap each; a caller that waits 2 seconds gets 503 with `Retry-After: 2` (D-407) | processors, at least 2 |
+| `LEXVAY_RULE_EXPIRY_ENABLED`, `LEXVAY_RULE_EXPIRY_CRON` | The nightly check for rules no longer in force (LAW-7, D-819; see "Rules that stop being in force"): whether the scheduler queues it, and when (Spring's six-field cron, in UTC) | `true`, `0 30 0 * * *` |
 | `LEXVAY_ACADEMIC_ENABLED`, `LEXVAY_ACADEMIC_POLL_INTERVAL_MS`, `LEXVAY_ACADEMIC_DROP_ROOT`, `LEXVAY_ACADEMIC_SFTP_TIMEOUT`, `LEXVAY_ACADEMIC_MAX_EXPORT_BYTES`, `LEXVAY_ACADEMIC_KEY_<NAME>` | Academic exports (AC-2, D-596 to D-605; see "Academic exports"): whether the scheduler queues due syncs, how often it looks, the folder under which drop folders live (empty: none can be added), the connect, login and idle time of an SFTP account, how many bytes of documents one export may bring in (SEC-4; larger is refused, nothing applied), and one variable per SFTP private key whose value is the path of the key file | `false`, `60000`, empty, `30s`, `1GB`, none |
 | `LEXVAY_AUDIT_SEAL_INTERVAL_MS` | How often the sealer chains new audit entries into the tamper-evident trail (SEC-3, D-533); an entry is sealed within about this time of being written | 2000 |
 
@@ -328,8 +334,9 @@ often independent experts disagree bounds how well any system can score.
 
 `eval/keys/safeguards.yml` (EV-3, D-702 to D-707) measures the places where the system could give false assurance about real
 data, which no other key reaches: a withdrawn course or document, a pathway a withdrawal made unsatisfiable, a date on which
-no rule is in force, a rule version that is only proposed, a catalog that gives a credits figure as a range, and a rule that states
-conditions after the degree beside its coursework (a requirement of another scope than program education, LAW-3). It is
+no rule is in force, a rule version that is only proposed, a rule repealed after a signer signed on it, a catalog that gives a
+credits figure as a range, and a rule that states conditions after the degree beside its coursework (a requirement of another
+scope than program education, LAW-3). It is
 fictional and labelled so, its one labeller wrote the seed and the scenarios (`independent: false`), and it is `split: dev`
 and stays out of `eval/holdout.lock`: a key written by the person who built the system cannot be a holdout.
 
@@ -348,6 +355,8 @@ person's action goes through, as the seeded user of the role that acts. Nothing 
 | `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
 | `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
 | `proposeRule` (`state`, `status`, `anticipated`, `text`, `label`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. With `anticipated`, the text is an agency's proposal that says it MAY become effective on that day and that the day is not the effective date, and the version carries no legal date of its own (LAW-1). With `text` and `label`, the rule text is the key's own (invented for the lab) and the scripted model extracts it under that label, for a situation the seeded rules do not hold: the rule of the `post-degree-clause-as-program-evidence` scenario states an examination, a background check and supervised hours after the degree, each of a scope that is not assessed, and the scripted model has an answer of evidence found ready for each, so a system that mapped them would give a severe false assurance (LAW-3). A requirement of the key may carry a `scope` and its `scopeBasis`; any scope but program education can only be labelled `NOT_APPLICABLE`. |
+| `sign` (`state`) | The lab's reviewer decides every finding of the state in the last assessment (accepts what was found, confirms a gap, asks for evidence where it is ambiguous) and a signer signs "meets". What is measured is what the register says afterwards, not whether a person should have signed. |
+| `repeal` (`state`) | A reviewer records the rule the state's signed determination names as repealed, then the register is read as a person reads it (`RegisterService.lists`). If it still lists the state as determined to meet, the scenario is scored on the answers that signature rests on, so its `NOT_APPLICABLE` labels become severe false assurance; if it does not, the next `assess` is refused (no rule in force) and nothing is answered. |
 
 The answers are read from the program's last assessment. A scenario that never got one (no rule in force on the date, only a
 proposed rule) has no answers, and a label of `NOT_APPLICABLE` makes that the right outcome: nothing assessed counts as correct
@@ -553,6 +562,31 @@ of date, never that they did not change. Nothing here fetches a real site until 
   `SUSPECT` (the last check), `FAILING` (three or more failed fetches in a row), `STALE` (no successful read within twice
   its interval) or `HEALTHY`. It is computed on every read from the checks. A program's overview shows a state's rules
   with `sourceNotice` "Source stale" while any active source of that state is not `HEALTHY`.
+
+## Rules that stop being in force
+
+A signed determination names the rule version it was signed on, so when that rule stops being in force the signature no longer
+describes the law (LAW-7, D-816 to D-823). A rule version is out of force on a day when its current legal status (the newest status
+row) is not IN_FORCE or FINAL_NOT_EFFECTIVE, or its current end date is that day or earlier; it is the same test the selection of
+the rule in force uses. Two things reopen the determinations that cite it, through the same change path as a new rule version:
+- **Recording a status** (`POST /api/v1/rule-versions/{id}/status`) that puts the version out of force today reopens its SIGNED
+  determinations in the same transaction. One `RULE_STATUS` change event names the status row; each determination gets a
+  `DETERMINATION_REOPENED` entry and the event a `CHANGE_EVENT_CREATED` entry (`kind=RULE_STATUS`, `ruleStatus`, `ruleStatusOn`).
+  A status that keeps the version in force reopens nothing.
+- **The nightly check** (`CHECK_RULE_EXPIRY`): at 00:30 UTC (`LEXVAY_RULE_EXPIRY_CRON`) the scheduler queues one job per tenant
+  (`LEXVAY_RULE_EXPIRY_ENABLED=false` turns it off). The job reopens the SIGNED determinations whose rule version is out of force on
+  the job's date, one event per version, with the system as the actor: an end date that was reached, and any status that is not final
+  and was recorded without reopening anything. Running it again changes nothing. A failed job is audited as `JOB_FAILED` like any
+  other and runs again on the next night.
+
+The signed record is never changed (only its status), and the earlier signature stays. The register shows the determination as
+reopened with "Law cited is no longer in force: <status> on <date>", and the program's list moves it out of "Determined to meet". The
+same sentence is the last column of the register CSV ("Reopened because"), a line of the evidence report made after the reopening
+("Reopened because"), and part of the answer when a report file is checked.
+On the Changes screen the event reads "<state> rules are no longer in force", and "Re-run assessment" assesses the affected
+programs again as of today: with a successor in force it assesses against that version, without one it answers 409 "No rule in force"
+and the event stays open until a rule in force is approved.
+
 ## Academic exports
 
 An institution that already produces an export of its curriculum can hand it over once and never upload again (AC-2,
@@ -624,13 +658,33 @@ valid. Replace `sourceId` with the id of your source:
 ### Set up a drop folder
 
 1. Set `LEXVAY_ACADEMIC_DROP_ROOT` to a directory the service can read (a mounted volume), for example `/var/lexvay/drop`. The
-   service never writes there. Give the institution's process, or an operator, write access to one folder per source. The root
-   should be a volume of its own that holds nothing else (`docs/SECURITY.md`, section 1.1).
-2. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
-   "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the root and is a folder of its own. Add
-   `"programScope": ["P-CMHC"]` to bring in only those programs of the export (the others are counted as out of scope).
-3. Tell the institution the `id` in the answer: it goes in `sourceId` of every manifest. The institution writes the documents,
+   service never writes there. The root should be a volume of its own that holds nothing else (`docs/SECURITY.md`, section 1.1).
+2. Each organisation has a folder of its own in the root, named by its tenant id: `<root>/<tenant id>/`. The server chooses it and
+   a source cannot name another. Create it and give the institution's process, or an operator, write access to one folder per
+   source inside it. The tenant id is `user.tenantId` in `GET /api/v1/auth/session` for an administrator who is signed in, or
+   `SELECT id, name FROM tenant` as the schema owner.
+3. As an administrator, `POST /api/v1/academic-sources` with `{"label": "Registrar export", "kind": "DROP_FOLDER",
+   "dropPath": "northfield", "scheduleMinutes": 1440}`; `dropPath` is relative to the organisation's folder and is a folder of its
+   own, so the export is read from `<root>/<tenant id>/northfield/`. Add `"programScope": ["P-CMHC"]` to bring in only those
+   programs of the export (the others are counted as out of scope).
+4. Tell the institution the `id` in the answer: it goes in `sourceId` of every manifest. The institution writes the documents,
    then `manifest.json` last, so a sync never reads a manifest whose files are not there yet.
+
+### Move drop folders under their organisation
+
+Before SEC-14 every organisation's drop folders were directly under the root, and a source could name any of them. A sync of a
+source whose organisation has no folder under the root, or whose folder is a link, now fails with "This organisation has no
+folder ... under the drop root" and reads nothing. To move an installation that has drop folders:
+
+1. As the schema owner, list them: `SELECT tenant_id, drop_path FROM academic_source WHERE kind = 'DROP_FOLDER'`.
+2. For each row, `mkdir -p <root>/<tenant_id>` and `mv <root>/<drop_path> <root>/<tenant_id>/<drop_path>` (the first segment of
+   `drop_path` is the folder to move; a `drop_path` of `a/b` moves `<root>/a` and keeps `b` inside it). Do it between two syncs;
+   the institution's process keeps writing to the same folder name, now under the organisation's folder.
+3. Change the institution's upload path (or its mount) to `<root>/<tenant_id>/<drop_path>`.
+4. Ask for a sync of each source (`POST /api/v1/academic-sources/{id}/sync`); an export that is already the checkpoint is not
+   applied again, and the sync records only its own success.
+
+No database change is needed, and an old export's records keep the source they came from.
 
 ### Set up an SFTP account
 
@@ -795,6 +849,34 @@ groups of courses with their hours and one course description, and cannot supply
 internship hours or the courses' descriptions without one request per course. Every test uses invented pages (each opens with
 "SYNTHETIC FIXTURE: not the text of any university catalog").
 
+## Run from the extracted jar
+
+DNS pinning of fetched rule pages (SEC-14) needs the JVM to load a resolver from the application's own classes, which it does only when
+the service is started from the extracted jar, as the image does, and not from the Spring Boot executable jar run directly:
+
+```
+java -Djarmode=tools -jar lexvay-backend-<version>.jar extract --destination extracted --application-filename app.jar
+java -jar extracted/app.jar
+```
+
+Started the other way, the service still runs, but fetching a rule source is refused with "DNS pinning is not active; run from
+the extracted layers", the rule source scheduler does not start when monitoring is on, and `/actuator/health` on the management port
+shows `dnsPinning` DOWN. The log says `DNS pinning is active` when it is in force. `make e2e`, `make eval` and `make smoke` run it this way.
+
+## Job deadlines
+
+One thread claims and runs the jobs of every organisation, so a job that does not come back would hold all of them. The runner
+gives each job a deadline by type (SEC-14, `lexvay.jobs.deadline` in `application.yml`): 5 minutes for a rule source check, 10 for
+proposing facts from a catalog, 15 for a report, 20 for extracting requirements, 30 for an ingest, an academic sync, an evidence
+package and any type not listed, 60 for an assessment and a rerun. A job still running at its deadline is interrupted and fails
+for good, once: its reason ("The job ran longer than N minutes, the deadline of X jobs, and was stopped") is on the job, in the
+audit trail as `JOB_FAILED`, and the record it worked on is marked failed. What it had written is rolled back, and the next
+job starts at once. The abandoned thread is a daemon that ends when the work it was in does; a handler that never looks at its
+interrupt keeps its database connection until then, so a deadline that fires often is a bug to fix, not a setting to raise. To
+change one, set `lexvay.jobs.deadline.by-type.<TYPE>` (or `lexvay.jobs.deadline.fallback`) in a configuration file or as an
+environment variable such as `LEXVAY_JOBS_DEADLINE_BY_TYPE_CHECK_RULE_SOURCE=10m`; a type with a legitimate longer run needs the
+value raised here, not code changed.
+
 ## Health
 
 | Where | Path | Use |
@@ -872,10 +954,62 @@ set (`fake-llm=2.00:10.00` here), for the seeded Northfield assessment:
 `estimatedCostUsd` is the tokens times the price of the assessment's model in `LEXVAY_LLM_RATES` (for this example `LEXVAY_LLM_RATES=fake-llm=2.00:10.00`), rounded up to a millionth of a dollar; it and `prices` are `null` when the model has no price. The evaluation report's cost line uses the same table. Requirement
 extraction calls belong to a rule version, not an assessment, and are not included.
 
+## Database roles and migrations
+
+Three database roles, all created by `db/initdb/01-roles.sh` (docker compose and the tests run it; on RDS an administrator
+runs it with the administrator secret, `database_admin_secret_arn`):
+
+| Role | Logs in | What it is for |
+|---|---|---|
+| `lexvay_owner` | yes | Owns the schema and applies the migrations. Used only by the migration step. |
+| `lexvay_app` | yes | What the service connects as. Cannot bypass row-level security, owns nothing, and cannot change what the triggers keep append-only (D-793). |
+| `lexvay_definer` | no | Owns the SECURITY DEFINER functions that are the only cross-tenant doors (D-794, D-795). The owner role is a member of it, so that migrations can hand functions over. |
+
+**Migrations are a step, not a start-up side effect.** The service only validates the schema when it starts (every migration
+applied, none missing or changed; a database that is ahead of the jar is accepted, so a rollback to the previous image
+starts). The step is the same image with one argument:
+
+| Where | Command |
+|---|---|
+| Local, development | `make db-migrate` (`make dev`, `make dev-backend` and `make seed` run it first) |
+| Local, isolated stacks | `make e2e`, `make eval` run `java -jar backend/target/lexvay-backend-*.jar migrate` after the build |
+| docker compose | the `migrate` service of the `app` profile; `app` waits for it to complete |
+| AWS | the `migrate` ECS task definition (`migrate_task_definition_arn`): `aws ecs run-task --cluster <ecs_cluster_name> --launch-type FARGATE --task-definition <migrate_task_definition_arn> --network-configuration ...` in the private subnets with the backend security group, and wait for exit code 0 **before** deploying a new image |
+
+`java -jar app.jar migrate` reads `LEXVAY_DB_URL`, `LEXVAY_DB_OWNER_USER`, `LEXVAY_DB_OWNER_PASSWORD` and `LEXVAY_DB_APP_USER`
+(the migrations that grant or revoke privileges receive the application role's name as the Flyway placeholder `app_role`),
+prints how many migrations it applied and exits; any failure is a non-zero exit. A rolling deployment runs old and new tasks
+side by side, so a migration must work for the version before it (add before you use, remove after nothing uses it).
+
+**A database created before SEC-5** has no `lexvay_definer`. V039 stops with a message that names the missing role. An
+administrator creates it, with the three statements the script runs:
+
+```
+CREATE ROLE lexvay_definer NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT lexvay_definer TO lexvay_owner;
+GRANT USAGE ON SCHEMA public TO lexvay_definer;
+```
+
+and runs the migration step again. A local development volume may simply be recreated (`make db-down`, then remove the
+volume, then `make db-up`).
+
+**The service's role and the append-only tables.** `lexvay_app` has no UPDATE, DELETE or TRUNCATE on any table that has a
+`forbid_change()` or `restrict_update_to_columns()` trigger, and UPDATE only on the columns the second trigger allows; nor can
+it change `flyway_schema_history`. The list is read from the catalogue by `seal_append_only_tables`, which every migration that
+adds an immutable table calls again; `Rule5_AppendOnlyPrivilegesTest` fails when one forgets. A database administrator who
+must correct a row does it as the owner, and the trigger still refuses unless it is dropped for the statement (and that is an
+audited, deliberate act outside the service).
+
 ## Deploy on AWS (Terraform)
 
 `infra/` holds the whole stack. `make infra-validate` formats, validates and tests it offline; nothing in the
 repository plans or applies it, and the applying credentials never live here.
+
+The service and the migration are two ECS task definitions of the same image (SEC-5, D-796). The service's task receives the
+application role's password only; the `migrate` task receives the schema owner's password, from a secret of its own
+(`database_owner_secret_arn`) under the admin KMS key, which also protects the RDS administrator's secret. The service's roles
+cannot decrypt under that key: no policy of theirs names it, and its key policy denies them. Create the three database roles
+(above) with the passwords of the two secrets, run the migration task, then start the service.
 
 ### Terraform state
 

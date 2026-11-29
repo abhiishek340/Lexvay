@@ -35,12 +35,25 @@ public class RuleVersionRepository {
     /** The first row per jurisdiction, in the order the selection that follows gives. */
     private static final String SELECT_FIRST_PER_JURISDICTION = "SELECT DISTINCT ON (rv.jurisdiction_id) " + COLUMNS;
 
+    /** A final legal status: the only kind a version is approved, and selected, under (D-553, D-556). */
+    public static final String FINAL_STATUS = "rv.legal_status IN ('IN_FORCE', 'FINAL_NOT_EFFECTIVE')";
+
+    /** A final status that has not ended on {@code :asOf}: what the selection asks of a version apart from its start (D-556). */
+    private static final String NOT_ENDED = FINAL_STATUS + " AND (rv.effective_to IS NULL OR rv.effective_to > :asOf)";
+
+    /**
+     * Out of force on {@code :asOf}: not final, or ended on or before that day (LAW-7). It is the negation of {@link #NOT_ENDED}, so
+     * the selection and the reopening of what rests on a version cannot disagree; {@link LegalPosition#outOfForce} is the same rule
+     * in Java.
+     */
+    public static final String OUT_OF_FORCE = "NOT (" + NOT_ENDED + ")";
+
     /** The approved versions of one license type in some jurisdictions that are legally in force on {@code :asOf} (D-556). */
     private static final String IN_FORCE = """
              WHERE rv.jurisdiction_id IN (:jurisdictionIds) AND rv.license_type = :licenseType
-               AND rv.requirements_approved_at IS NOT NULL AND rv.legal_status IN ('IN_FORCE', 'FINAL_NOT_EFFECTIVE')
-               AND rv.effective_from <= :asOf AND (rv.effective_to IS NULL OR rv.effective_to > :asOf)
-             ORDER BY rv.jurisdiction_id, rv.effective_from DESC, rv.created_at DESC""";
+               AND rv.requirements_approved_at IS NOT NULL AND %s
+               AND rv.effective_from <= :asOf
+             ORDER BY rv.jurisdiction_id, rv.effective_from DESC, rv.created_at DESC""".formatted(NOT_ENDED);
 
     /** The final versions of one license type in some jurisdictions that are not yet effective on {@code :asOf}. */
     private static final String UPCOMING = """

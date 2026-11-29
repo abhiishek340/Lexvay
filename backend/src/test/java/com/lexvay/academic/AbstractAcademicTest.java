@@ -51,9 +51,10 @@ abstract class AbstractAcademicTest extends AbstractDatabaseTest {
         t = tenants.create("academic");
     }
 
+    /** A new folder in the drop folder of the test's organisation: {@code <root>/<tenant id>/<name>}. */
     protected Path newFolder() {
         try {
-            return Files.createDirectory(DROP_ROOT.resolve(UUID.randomUUID().toString()));
+            return Files.createDirectory(Files.createDirectories(DROP_ROOT.resolve(t.tenantId().toString())).resolve(UUID.randomUUID().toString()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -1,21 +1,20 @@
-<p-dialog [header]="phase() === 'form' ? 'Add person' : 'Setup link'" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="reset()"
-          [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '30rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body"
-          closeAriaLabel="Close">
+<lx-dialog [header]="phase() === 'form' ? 'Add person' : 'Setup link'" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="reset()" width="30rem"
+          closeLabel="Close">
   @if (phase() === 'form') {
     @let p = problems();
     <form id="person-form" class="lx-person-form" (ngSubmit)="submit()" novalidate>
-      @if (error(); as e) { <p-message severity="error" data-testid="message">{{ e }}</p-message> }
+      @if (error(); as e) { <lx-message severity="error" data-testid="message">{{ e }}</lx-message> }
       <div class="lx-dialog-field">
         <label for="person-name">Name</label>
-        <input pInputText id="person-name" name="displayName" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)"
-               [invalid]="!!p.name" [attr.aria-describedby]="p.name ? 'person-name-error' : null" maxlength="200" fluid />
-        @if (p.name; as e) { <p-message id="person-name-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+        <input class="lx-input" id="person-name" name="displayName" autocomplete="off" [ngModel]="name()" (ngModelChange)="name.set($event)"
+               [attr.aria-invalid]="!!p.name || null" [attr.aria-describedby]="p.name ? 'person-name-error' : null" maxlength="200" />
+        @if (p.name; as e) { <lx-message id="person-name-error" severity="error" size="small">{{ e }}</lx-message> }
       </div>
       <div class="lx-dialog-field">
         <label for="person-email">Email</label>
-        <input pInputText id="person-email" name="email" type="email" autocomplete="off" [ngModel]="email()" (ngModelChange)="email.set($event)"
-               [invalid]="!!p.email" [attr.aria-describedby]="p.email ? 'person-email-error' : null" maxlength="254" fluid />
-        @if (p.email; as e) { <p-message id="person-email-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+        <input class="lx-input" id="person-email" name="email" type="email" autocomplete="off" [ngModel]="email()" (ngModelChange)="email.set($event)"
+               [attr.aria-invalid]="!!p.email || null" [attr.aria-describedby]="p.email ? 'person-email-error' : null" maxlength="254" />
+        @if (p.email; as e) { <lx-message id="person-email-error" severity="error" size="small">{{ e }}</lx-message> }
       </div>
       <div class="lx-dialog-field">
         <label id="person-role-label" for="person-role">Role</label>
@@ -36,31 +35,31 @@
         <div class="lx-link-box" role="group" aria-labelledby="setup-link-label">
           <span id="setup-link-label" class="lx-meta">Setup link</span>
           <p class="lx-mono lx-link" data-testid="setup-link">{{ url }}</p>
-          <button pButton #copyButton type="button" [outlined]="!copied()" (click)="copy()" class="lx-copy">
-            <span pButtonLabel>{{ copied() ? 'Copied' : 'Copy link' }}</span>
+          <button #copyButton type="button" (click)="copy()" class="lx-btn lx-copy" [class.lx-btn-outlined]="!copied()">
+            {{ copied() ? 'Copied' : 'Copy link' }}
           </button>
         </div>
         <p class="lx-expiry">{{ expiry() }}</p>
-        <p-message severity="warn">
+        <lx-message severity="warn">
           Shown once. Copy it now and hand it over yourself.@if (replaced()) { Earlier links stop working. }
-        </p-message>
+        </lx-message>
       } @else if (error(); as e) {
-        <p-message severity="error" data-testid="message">{{ e }}</p-message>
+        <lx-message severity="error" data-testid="message">{{ e }}</lx-message>
       } @else {
         <div class="lx-code-loading" role="status" aria-busy="true" aria-label="Issuing a setup code">
-          <p-skeleton aria-hidden="true" width="5rem" height="1rem" /><p-skeleton aria-hidden="true" height="3.5rem" /><p-skeleton aria-hidden="true" width="16rem" height="1rem" />
+          <span class="lx-skeleton" aria-hidden="true" style="width: 5rem; height: 1rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 3.5rem"></span><span class="lx-skeleton" aria-hidden="true" style="width: 16rem; height: 1rem"></span>
         </div>
       }
-      @if (link() && error(); as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
+      @if (link() && error(); as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
       <span class="lx-sr-only" role="status">{{ copied() ? 'Link copied.' : '' }}</span>
     </div>
   }
-  <ng-template #footer>
+  <ng-template lxDialogFooter>
     @if (phase() === 'form') {
-      <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
-      <button pButton type="submit" form="person-form" [loading]="busy()"><span pButtonLabel>Add person</span></button>
+      <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
+      <button class="lx-btn" type="submit" form="person-form" [disabled]="busy()" [attr.aria-busy]="busy()">Add person</button>
     } @else {
-      <button pButton type="button" (click)="visible.set(false)"><span pButtonLabel>Done</span></button>
+      <button class="lx-btn" type="button" (click)="visible.set(false)">Done</button>
     }
   </ng-template>
-</p-dialog>
+</lx-dialog>

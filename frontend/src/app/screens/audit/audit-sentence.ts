@@ -37,9 +37,10 @@ function roleWithArticle(role: unknown): string {
 const ref = (d: Record<string, unknown>): string => text(d, 'requirementRef') ?? 'a requirement';
 const email = (d: Record<string, unknown>): string => text(d, 'email') ?? 'a user';
 const withCount = (base: string, n: string | null): string => (n ? `${base} (${n})` : base);
-const isRule = (d: Record<string, unknown>): boolean => d['kind'] !== 'COURSE_VERSION' && d['kind'] !== 'PATHWAY' && d['kind'] !== 'WITHDRAWAL';
+const isRule = (d: Record<string, unknown>): boolean => !['COURSE_VERSION', 'PATHWAY', 'WITHDRAWAL', 'RULE_STATUS'].includes(String(d['kind']));
 const isPathway = (d: Record<string, unknown>): boolean => d['kind'] === 'PATHWAY';
 const isWithdrawal = (d: Record<string, unknown>): boolean => d['kind'] === 'WITHDRAWAL';
+const isRuleStatus = (d: Record<string, unknown>): boolean => d['kind'] === 'RULE_STATUS';
 
 const JOB_NOUN: Record<string, string> = {
   INGEST_DOCUMENT: 'reading a document',
@@ -51,6 +52,7 @@ const JOB_NOUN: Record<string, string> = {
   CHECK_RULE_SOURCE: 'a rule source check',
   SYNC_ACADEMIC_SOURCE: 'an academic export sync',
   PROPOSE_ACADEMIC_FACTS: 'reading a catalog document',
+  CHECK_RULE_EXPIRY: 'a check for rules no longer in force',
 };
 
 const CHECK_RESULT: Record<string, string> = {
@@ -232,6 +234,7 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   CHANGE_EVENT_CREATED: ({ actor, detail }) => {
     const base = isPathway(detail) ? `${actor} recorded a pathway change`
       : isWithdrawal(detail) ? `${actor} recorded a withdrawal`
+      : isRuleStatus(detail) ? `${actor} recorded that a rule is no longer in force`
       : `${actor} recorded a new ${isRule(detail) ? 'rule' : 'course'} version`;
     const reopened = number(detail, 'reopenedDeterminations');
     return reopened ? `${base}, reopening ${count(reopened, 'signed determination')}` : base;
@@ -239,6 +242,7 @@ export const AUDIT_SENTENCES: Record<string, Sentence> = {
   CHANGE_RERUN_REQUESTED: ({ actor, detail }) => {
     if (isPathway(detail)) { return `${actor} re-ran the assessment for a pathway change`; }
     if (isWithdrawal(detail)) { return `${actor} re-ran the assessment for a withdrawal`; }
+    if (isRuleStatus(detail)) { return `${actor} re-ran the assessment for a rule that is no longer in force`; }
     return isRule(detail) ? `${actor} re-ran the assessment for a new rule version` : `${actor} re-ran matching for a new course version`;
   },
   CHANGE_RERUN: ({ actor, detail }) => {

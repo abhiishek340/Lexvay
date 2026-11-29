@@ -1,17 +1,15 @@
 import { Component, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
-import { Dialog } from 'primeng/dialog';
-import { Message } from 'primeng/message';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Select } from 'primeng/select';
-import { Textarea } from 'primeng/textarea';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { LegalStatus, RuleVersionView } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { problemFieldOf } from '../../core/problem-field';
 import { STATUS_WORDS, StatusField, StatusForm, legalStatusWord, statusForm, statusProblems, toRuleStatus } from './rule-status-form';
+import { Message } from '../../ui/message';
 
 const STATUSES: LegalStatus[] = ['PROPOSED', 'FINAL_NOT_EFFECTIVE', 'IN_FORCE', 'SUPERSEDED', 'REPEALED', 'WITHDRAWN', 'UNKNOWN'];
 const FIELD_ORDER: StatusField[] = ['legalStatus', 'effectiveFrom', 'effectiveTo', 'publishedAt', 'adoptedAt', 'datesBasis'];
@@ -26,20 +24,19 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
  */
 @Component({
   selector: 'lx-record-status',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, DatePicker, Dialog, Message, Select, Textarea],
+  imports: [FormsModule, DatePicker, LxDialog, LxDialogFooter, Message, Select],
   template: `
-    <p-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (onHide)="closed.emit()" [modal]="true" [draggable]="false"
-              [resizable]="false" [style]="{ width: '34rem', maxWidth: 'calc(100vw - 32px)' }" appendTo="body" closeAriaLabel="Cancel recording a status">
+    <lx-dialog header="Record status" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel recording a status">
       @let f = form();
       @let p = problems();
       <form id="record-status-form" class="lx-form" (ngSubmit)="submit()" novalidate>
-        @if (general(); as g) { <p-message severity="error" data-testid="record-status-error">{{ g }}</p-message> }
+        @if (general(); as g) { <lx-message severity="error" data-testid="record-status-error">{{ g }}</lx-message> }
         <div class="lx-field">
           <span id="st-legalStatus-label" class="lx-field-label">Legal status</span>
           <p-select inputId="st-legalStatus" ariaLabelledBy="st-legalStatus-label" [options]="statuses" optionLabel="label" optionValue="value"
                     [ngModel]="f.legalStatus" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('legalStatus', $event)" [invalid]="!!p.legalStatus"
                     appendTo="body" [fluid]="true" />
-          @if (p.legalStatus; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          @if (p.legalStatus; as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
         </div>
         <div class="lx-field-row lx-even lx-dates">
           @for (d of dates; track d.field) {
@@ -47,24 +44,24 @@ const DATES: readonly { field: 'effectiveFrom' | 'effectiveTo' | 'publishedAt' |
               <label [for]="'st-' + d.field" class="lx-field-label">{{ d.label }}</label>
               <p-datepicker [inputId]="'st-' + d.field" [ngModel]="f[d.field]" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set(d.field, $event || null)"
                             dataType="string" dateFormat="yy-mm-dd" placeholder="yyyy-mm-dd" [showClear]="true" [invalid]="!!p[d.field]" appendTo="body" [fluid]="true" />
-              @if (p[d.field]; as e) { <p-message severity="error" size="small" variant="simple">{{ e }}</p-message> }
+              @if (p[d.field]; as e) { <lx-message severity="error" size="small">{{ e }}</lx-message> }
             </div>
           }
         </div>
         <div class="lx-field">
           <label for="st-datesBasis" class="lx-field-label">Source of the dates</label>
-          <textarea pTextarea id="st-datesBasis" class="lx-rule-input" rows="2" [ngModel]="f.datesBasis" [ngModelOptions]="{ standalone: true }"
-                    (ngModelChange)="set('datesBasis', $event)" [invalid]="!!p.datesBasis" [fluid]="true"
+          <textarea id="st-datesBasis" class="lx-input lx-rule-input" rows="2" [ngModel]="f.datesBasis" [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="set('datesBasis', $event)" [attr.aria-invalid]="!!p.datesBasis || null"
                     [attr.aria-describedby]="p.datesBasis ? 'st-datesBasis-hint st-datesBasis-error' : 'st-datesBasis-hint'"></textarea>
           <p class="lx-meta" id="st-datesBasis-hint">The notice, section or bulletin that states the dates. Required when a date is set.</p>
-          @if (p.datesBasis; as e) { <p-message id="st-datesBasis-error" severity="error" size="small" variant="simple">{{ e }}</p-message> }
+          @if (p.datesBasis; as e) { <lx-message id="st-datesBasis-error" severity="error" size="small">{{ e }}</lx-message> }
         </div>
       </form>
-      <ng-template #footer>
-        <button pButton type="button" severity="secondary" [outlined]="true" (click)="visible.set(false)"><span pButtonLabel>Cancel</span></button>
-        <button pButton type="submit" form="record-status-form" [disabled]="busy()" [loading]="busy()"><span pButtonLabel>Record status</span></button>
+      <ng-template lxDialogFooter>
+        <button class="lx-btn lx-btn-outlined" type="button" (click)="visible.set(false)">Cancel</button>
+        <button class="lx-btn" type="submit" form="record-status-form" [disabled]="busy()" [attr.aria-busy]="busy()">Record status</button>
       </ng-template>
-    </p-dialog>
+    </lx-dialog>
   `,
   styleUrl: '../../ui/form-dialog.css',
 })

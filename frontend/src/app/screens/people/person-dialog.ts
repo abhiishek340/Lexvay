@@ -1,17 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonDirective, ButtonLabel } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
-import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
+import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { Select } from 'primeng/select';
-import { Skeleton } from 'primeng/skeleton';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { Account, Role, UserSetup } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 import { PersonProblems, ROLE_DESCRIPTION, ROLE_OPTIONS, expiryText, personProblems, setupLink } from './people-view';
+import { Message } from '../../ui/message';
 
 type Phase = 'form' | 'code';
 
@@ -22,7 +19,7 @@ type Phase = 'form' | 'code';
  */
 @Component({
   selector: 'lx-person-dialog',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, Dialog, InputText, Message, Select, Skeleton],
+  imports: [FormsModule, LxDialog, LxDialogFooter, Message, Select],
   templateUrl: './person-dialog.html',
   styleUrl: './person-dialog.css',
 })

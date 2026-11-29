@@ -8,6 +8,7 @@ import com.lexvay.common.NotFoundException;
 import com.lexvay.common.TenantContext;
 import com.lexvay.determination.Determination;
 import com.lexvay.determination.DeterminationRepository;
+import com.lexvay.determination.DeterminationStatus;
 import com.lexvay.determination.LockedPathwayGroup;
 import com.lexvay.document.FileStore;
 import com.lexvay.job.JobRepository;
@@ -96,6 +97,9 @@ public class ReportService {
         header.add(new String[] {"Outcome", d.outcome().label()});
         header.add(new String[] {"Signed by", d.signedByName() + " on " + DateTimeFormatter.ISO_LOCAL_DATE.format(d.signedAt().toLocalDate())});
         header.add(new String[] {"Status", d.status().name().equals("SIGNED") ? "Signed" : "Reopened by a later change"});
+        if (d.status() == DeterminationStatus.REOPENED) {
+            determinations.ruleNoLongerInForce(d.id()).ifPresent(cause -> header.add(new String[] {"Reopened because", cause.sentence()}));
+        }
         LocalDate effectiveFrom = ruleVersion.legal().effectiveFrom();
         header.add(new String[] {"Rule version", ruleVersion.label() + ", "
                 + (effectiveFrom == null ? "effective date not recorded" : "effective " + effectiveFrom) + ", " + ruleVersion.sourceUrl()});

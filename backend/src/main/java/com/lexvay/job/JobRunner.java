@@ -11,7 +11,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +33,10 @@ import tools.jackson.databind.ObjectMapper;
  * Retryable failures requeue the job until {@code lexvay.jobs.max-attempts}; a
  * {@link PermanentJobFailure} or a model call the product refused ({@link LlmCallBlockedException}) fails it at once.
  * A {@link JobDeferred} puts the job back to be claimed later, without using up an attempt.
- * Final failures are audited.
+ * Final failures are audited. A handler runs on a worker thread of its own and the runner waits for it no longer than
+ * the job type's deadline ({@link JobDeadlines}, SEC-14): a job that is still running then is interrupted, fails for good
+ * with the reason recorded, and the runner is free for the next job. What the abandoned handler does after that is not
+ * committed: it checks {@link JobDeadline} before its transaction ends.
  */
 @Component
 public class JobRunner {
@@ -41,9 +51,12 @@ public class JobRunner {
     private final AuditService audit;
     private final LexvayMetrics metrics;
     private final int maxAttempts;
+    private final JobDeadlines deadlines;
+    private final ExecutorService workers = Executors.newThreadPerTaskExecutor(Thread.ofPlatform().name("job-worker-", 0).daemon().factory());
 
     public JobRunner(JobRepository jobs, List<JobHandler> handlers, TransactionTemplate transaction, ObjectMapper json,
-                     AuditService audit, LexvayMetrics metrics, @Value("${lexvay.jobs.max-attempts:3}") int maxAttempts) {
+                     AuditService audit, LexvayMetrics metrics, @Value("${lexvay.jobs.max-attempts:3}") int maxAttempts,
+                     JobDeadlines deadlines) {
         this.jobs = jobs;
         this.handlers = handlers.stream().collect(Collectors.toMap(JobHandler::type, Function.identity()));
         this.transaction = transaction;
@@ -51,6 +64,7 @@ public class JobRunner {
         this.audit = audit;
         this.metrics = metrics;
         this.maxAttempts = maxAttempts;
+        this.deadlines = deadlines;
     }
 
     /** Runs jobs until the queue is empty; returns how many were processed. */
@@ -94,7 +108,11 @@ public class JobRunner {
                 throw new PermanentJobFailure("No handler registered for job type " + job.type());
             }
             Map<String, Object> payload = json.readValue(job.payload(), MAP);
-            Optional<JobResult> result = transaction.execute(status -> handler.handle(job, payload));
+            Optional<JobResult> result = withinDeadline(job, () -> transaction.execute(status -> {
+                Optional<JobResult> done = handler.handle(job, payload);
+                JobDeadline.check();
+                return done;
+            }));
             jobs.markDone(job.id(), result);
             return JobOutcome.DONE;
         } catch (JobDeferred e) {
@@ -112,6 +130,36 @@ public class JobRunner {
             log.warn("Job {} attempt {} failed with {}, will retry", job.type(), job.attempts(), rootCause(e).getClass().getName());
             jobs.requeue(job.id(), rootMessage(e));
             return JobOutcome.RETRIED;
+        }
+    }
+
+    /**
+     * Runs {@code work} on a worker thread under the job's tenant and waits for it for the job type's deadline. After that the
+     * worker is interrupted and abandoned, and the job fails: a handler that is stuck (a server that sends a byte a minute, a
+     * parser that does not return) cannot hold the one thread that runs every tenant's jobs.
+     */
+    private Optional<JobResult> withinDeadline(Job job, Supplier<Optional<JobResult>> work) {
+        Duration limit = deadlines.of(job.type());
+        Future<Optional<JobResult>> running = workers.submit(() -> TenantContext.runAs(job.tenantId(), () -> {
+            try (LogContext.Scope ignored = LogContext.with(LogContext.JOB_ID, job.id())) {
+                return JobDeadline.runWithin(limit, work);
+            }
+        }));
+        try {
+            return running.get(limit.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            running.cancel(true);
+            throw new JobDeadline.Exceeded("The job ran longer than " + limit.toMinutes() + " minutes, the deadline of " + job.type()
+                    + " jobs, and was stopped");
+        } catch (InterruptedException e) {
+            running.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("The runner was interrupted while the job ran", e);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException failure) {
+                throw failure;
+            }
+            throw new IllegalStateException(e.getCause());
         }
     }
 

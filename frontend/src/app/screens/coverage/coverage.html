@@ -8,19 +8,19 @@
     <p class="lx-sr-only" role="status" aria-live="polite" data-testid="message">{{ message() }}</p>
   </header>
 
-  @if (context.error(); as e) { <p-message class="lx-error" severity="error">{{ e }}</p-message> }
+  @if (context.error(); as e) { <lx-message class="lx-error" severity="error">{{ e }}</lx-message> }
 
   <p-tabpanels class="lx-panels">
     @for (code of codes(); track code) {
       <p-tabpanel [value]="code">
         @if (code === jurisdiction()) {
           @if (error(); as e) {
-            <p-message class="lx-error" severity="error">{{ e }}</p-message>
+            <lx-message class="lx-error" severity="error">{{ e }}</lx-message>
           } @else if (view(); as v) {
             @if (v.rows.length === 0) {
               <div class="lx-empty-state">
                 <p>No finished assessment for {{ context.jurisdictionName(code) }} yet.</p>
-                <a pButton [outlined]="true" severity="secondary" routerLink="../overview"><span pButtonLabel>Open overview</span></a>
+                <a class="lx-btn lx-btn-outlined" routerLink="../overview">Open overview</a>
               </div>
             } @else {
               <!-- The flag filter: a text tab row whose panel is the matrix with the chosen flag's rows at full strength. -->
@@ -56,7 +56,7 @@
                                     @if (col.required === null) {
                                       <span class="lx-code">{{ col.code }}</span>
                                     } @else {
-                                      <span class="lx-code" [pTooltip]="col.title" tooltipPosition="top">{{ col.code }}</span>
+                                      <span class="lx-code" [lxTooltip]="col.title" lxTooltipPosition="top">{{ col.code }}</span>
                                     }
                                   </th>
                                 }
@@ -73,8 +73,8 @@
                                 <tr [class.lx-dim]="dimmed(row)" [class.lx-row-on]="hover()?.row === r" [attr.data-ref]="row.requirement.ref">
                                   <th scope="row" class="lx-req-col">
                                     <span class="lx-ref">{{ row.requirement.ref }}</span>
-                                    <span class="lx-req-title" [attr.data-ref]="row.requirement.ref" [pTooltip]="row.requirement.title"
-                                          [tooltipDisabled]="!clipped().has(row.requirement.ref)" tooltipPosition="top">{{ row.requirement.title }}</span>
+                                    <span class="lx-req-title" [attr.data-ref]="row.requirement.ref" [lxTooltip]="row.requirement.title"
+                                          [lxTooltipDisabled]="!clipped().has(row.requirement.ref)" lxTooltipPosition="top">{{ row.requirement.title }}</span>
                                   </th>
                                   @if (row.rulesEngine) {
                                     <td class="lx-engine" [attr.colspan]="v.columns.length"><span>Checked by the rules engine</span></td>
@@ -111,9 +111,9 @@
               </p-tabs>
             }
           } @else {
-            <div class="lx-frame lx-skeleton" role="status" aria-busy="true" aria-label="Loading the coverage">
+            <div class="lx-frame lx-loading" role="status" aria-busy="true" aria-label="Loading the coverage">
               @for (i of [0, 1, 2, 3, 4, 5]; track i) {
-                <div class="lx-skeleton-row"><p-skeleton aria-hidden="true" width="12rem" height="0.75rem" /><p-skeleton aria-hidden="true" height="0.75rem" /></div>
+                <div class="lx-skeleton-row"><span class="lx-skeleton" aria-hidden="true" style="width: 12rem; height: 0.75rem"></span><span class="lx-skeleton" aria-hidden="true" style="height: 0.75rem"></span></div>
               }
             </div>
           }
@@ -123,7 +123,7 @@
   </p-tabpanels>
 </p-tabs>
 
-<p-popover #card [focusOnShow]="false" [ariaLabel]="previewed()?.cell?.column?.code ?? 'Evidence'" styleClass="lx-cell-card" (onShow)="onCardShown()">
+<lx-popover #card [focusOnOpen]="false" [label]="previewed()?.cell?.column?.code ?? 'Evidence'" (shown)="onCardShown()">
   @if (previewed(); as p) {
     <div class="lx-card-body" (mouseenter)="keepOpen()" (mouseleave)="scheduleClose()" (focusout)="scheduleClose()" (keydown)="onCardKey($event)">
       <p class="lx-meta">{{ p.cell.column.code }}@if (p.cell.column.required !== null) { · {{ p.cell.column.required ? 'Required' : 'Elective' }}}</p>
@@ -142,10 +142,10 @@
           <li><lx-mark-shape [shape]="d.source === 'SYSTEM' ? 'disc' : 'ring'" /><span class="lx-card-file">{{ d.filename }}</span></li>
         }
       </ul>
-      <a #cardAction pButton class="lx-card-action" [routerLink]="['/programs', programId(), 'review']"
+      <a #cardAction class="lx-btn lx-card-action" [routerLink]="['/programs', programId(), 'review']"
          [queryParams]="{ jurisdiction: jurisdiction(), ref: p.row.requirement.ref }" (click)="closeCard()">
-        <span pButtonLabel>Open in Review</span>
+        Open in Review
       </a>
     </div>
   }
-</p-popover>
+</lx-popover>

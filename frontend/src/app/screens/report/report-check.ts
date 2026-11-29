@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { lawNoLongerInForce } from '../../core/labels';
 import { Outcome, ReportCheck } from '../../core/models';
 import { problemDetail } from '../../core/problem';
 
@@ -22,7 +23,7 @@ export type CheckView =
       readonly report: { readonly programId: string; readonly jurisdiction: string };
       readonly fingerprint: Fingerprint;
     }
-  | { readonly kind: 'reopened'; readonly headline: string; readonly place: string; readonly fingerprint: Fingerprint }
+  | { readonly kind: 'reopened'; readonly headline: string; readonly place: string; readonly reason: string | null; readonly fingerprint: Fingerprint }
   | { readonly kind: 'none'; readonly headline: string; readonly fingerprint: Fingerprint };
 
 const day = (iso: string): string => formatDate(iso, 'd MMMM y', 'en-US');
@@ -36,7 +37,7 @@ export function checkView(check: ReportCheck, jurisdictionName: (code: string) =
   const place = `${jurisdictionName(m.jurisdictionCode)} · ${m.programName}`;
   if (m.determinationStatus === 'REOPENED') {
     const when = m.reopenedAt ? ` on ${day(m.reopenedAt)}` : '';
-    return { kind: 'reopened', headline: `Matches, but this determination was reopened${when}`, place, fingerprint };
+    return { kind: 'reopened', headline: `Matches, but this determination was reopened${when}`, place, reason: lawNoLongerInForce(m.ruleNoLongerInForce), fingerprint };
   }
   return {
     kind: 'signed',

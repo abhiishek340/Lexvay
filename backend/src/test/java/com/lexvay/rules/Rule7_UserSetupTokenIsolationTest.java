@@ -74,26 +74,24 @@ class Rule7_UserSetupTokenIsolationTest extends AbstractDatabaseTest {
     }
 
     @Test
-    void theLookupFlagOpensTheCodeAndItsUserAndNothingElse() {
+    void theLookupFunctionAnswersForTheOneCodeItIsGiven() {
         var found = TenantContext.runWithoutTenant(() -> repository.findOpen(hashOfA)).orElseThrow();
         assertThat(found.id()).isEqualTo(tokenOfA);
         assertThat(found.tenantId()).isEqualTo(a.tenantId());
         assertThat(found.userId()).isEqualTo(a.reviewer().id());
         assertThat(found.email()).isEqualTo(a.reviewer().email());
+        assertThat(TenantContext.runAs(b.tenantId(), () -> repository.findOpen("0".repeat(64)))).isEmpty();
+    }
 
+    @Test
+    void theSessionFlagOfEarlierVersionsOpensNothingAnyMore() {
         TenantContext.runWithoutTenant(() -> transaction.execute(status -> {
             jdbc.sql("SELECT set_config('lexvay.auth_lookup', 'on', true)").query().singleRow();
-            assertThat(count()).as("reads, of every tenant, as the lookup of users does").isGreaterThanOrEqualTo(2);
+            assertThat(count()).as("no code of any tenant is readable").isZero();
+            assertThat(jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single()).as("nor any user").isZero();
             assertThat(jdbc.sql("UPDATE user_setup_token SET used_at = now()").update()).as("cannot update").isZero();
-            assertThat(jdbc.sql("DELETE FROM user_setup_token").update()).as("cannot delete").isZero();
-            assertThat(jdbc.sql("UPDATE app_user SET active = false").update()).as("cannot update users either").isZero();
-            assertThatThrownBy(() -> jdbc.sql("INSERT INTO user_setup_token (tenant_id, user_id, token_hash, expires_at) "
-                    + "VALUES (:t, :u, :h, now() + interval '1 hour')")
-                    .param("t", a.tenantId()).param("u", a.reviewer().id()).param("h", "d".repeat(64)).update())
-                    .isInstanceOf(DataAccessException.class);
             return null;
         }));
-        assertThat(TenantContext.runWithoutTenant(this::count)).as("the flag ended with its transaction").isZero();
     }
 
     @Test

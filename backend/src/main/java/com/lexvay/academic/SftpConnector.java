@@ -1,5 +1,7 @@
 package com.lexvay.academic;
 
+import com.lexvay.job.JobDeadline;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -23,11 +25,15 @@ import org.springframework.stereotype.Component;
  * Reads an export from a read-only SFTP account with public-key authentication (D-598). Only {@code lstat} and reads are
  * ever sent. The server's host key must be the pinned one ({@link PinnedHostKey}), and the private key is read from the
  * file that an environment variable names, so it is never in the database. Connection, login and idle time are bounded by
- * {@code lexvay.academic.sftp-timeout}. A server that cannot be reached is a failure worth retrying; a host key that is
+ * {@code lexvay.academic.sftp-timeout}, and a read looks at the job's deadline ({@link JobDeadline}) between pieces, so a server
+ * that sends a byte every few seconds cannot outlast it. A server that cannot be reached is a failure worth retrying; a host key that is
  * not the pinned one and a login the server refuses are {@link ExportRejected}.
  */
 @Component
 class SftpConnector implements ExportConnector {
+
+    /** A file is read in pieces of this size, so that the deadline of the job is looked at between them (SEC-14). */
+    private static final int CHUNK_BYTES = 32 * 1024;
 
     private final AcademicProperties properties;
     private final Environment environment;
@@ -125,6 +131,7 @@ class SftpConnector implements ExportConnector {
 
         @Override
         public byte[] read(String relativePath, long maxBytes) {
+            JobDeadline.check();
             List<String> segments = ExportPaths.segments(relativePath);
             String path = directory;
             try {
@@ -145,11 +152,16 @@ class SftpConnector implements ExportConnector {
                     }
                 }
                 try (InputStream in = sftp.read(path)) {
-                    byte[] bytes = in.readNBytes(Math.toIntExact(maxBytes + 1));
-                    if (bytes.length > maxBytes) {
-                        throw new ExportRejected("The file " + ExportPaths.printable(relativePath) + " is larger than " + maxBytes + " bytes");
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[CHUNK_BYTES];
+                    for (int count = in.read(chunk); count >= 0; count = in.read(chunk)) {
+                        JobDeadline.check();
+                        if (bytes.size() + (long) count > maxBytes) {
+                            throw new ExportRejected("The file " + ExportPaths.printable(relativePath) + " is larger than " + maxBytes + " bytes");
+                        }
+                        bytes.write(chunk, 0, count);
                     }
-                    return bytes;
+                    return bytes.toByteArray();
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException("The SFTP server failed while reading " + ExportPaths.printable(relativePath), e);

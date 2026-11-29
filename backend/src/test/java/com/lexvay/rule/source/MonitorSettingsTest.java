@@ -27,7 +27,7 @@ class MonitorSettingsTest {
         assertThat(new MonitorSettings(null, 30, "1.4.0").hasContactUrl()).isFalse();
         assertThatThrownBy(settings::userAgent).as("a request is never sent anonymously").isInstanceOf(IllegalStateException.class)
                 .hasMessage("Set LEXVAY_MONITOR_CONTACT_URL before fetching");
-        assertThatThrownBy(() -> new RuleSourceScheduler(null, settings)).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> new RuleSourceScheduler(null, settings, new DnsPinning())).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("LEXVAY_MONITOR_CONTACT_URL");
     }
 

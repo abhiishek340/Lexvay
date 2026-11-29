@@ -22,8 +22,7 @@
         <dt>Proposed</dt>
         <dd>
           <span class="lx-word" data-testid="proposed-finding"><lx-status-mark [status]="m.finding" /></span>
-          <p class="lx-quiet"><span class="lx-term" tabindex="0" tooltipEvent="both" [pTooltip]="method().detail" tooltipPosition="bottom"
-                [attr.aria-description]="method().detail">{{ method().line }}</span></p>
+          <p class="lx-quiet"><span class="lx-term" tabindex="0" [lxTooltip]="method().detail" lxTooltipPosition="bottom">{{ method().line }}</span></p>
           @if (m.rationale) {
             <p class="lx-quiet lx-rationale" id="rationale" lxClamp #clamp="lxClamp">{{ m.rationale }}</p>
             @if (clamp.overflowing() || clamp.open()) {

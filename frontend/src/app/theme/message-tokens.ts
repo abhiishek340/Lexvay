@@ -9,8 +9,9 @@ const severity = (color: string) => ({
 });
 
 /**
- * Message as plain text beside what it is about (DESIGN.md "States and feedback"): no fill and no box, the words in
- * `missing` for an error and `found` for a success, everything else in ink-2. There is no warning colour.
+ * The message PrimeNG's FileUpload draws for a refused file, read as ui/message.ts reads every other one (DESIGN.md
+ * "States and feedback"): no fill and no box, the words in `missing` for an error, everything else in ink-2. There is
+ * no warning colour. Registered only by the chunks that render a FileUpload; LIB-12 deletes it.
  */
 export const lexvayMessage = {
   ...auraMessage,

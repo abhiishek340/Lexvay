@@ -4262,3 +4262,330 @@ evidence-request and academic specs.
 - A change of settings does not screen documents already stored.
 - The export's sync report cannot carry the flag (the documents are read after the sync); the audit entry and the list do.
 - PRIV-2a (a hold on a document that is already clean or cited, 409 on packages, reopening a determination) is separate.
+
+## LIB-1 — Static primitives (PR #91)
+
+Branch `lib-1-static`, frontend only, no migration, decisions D-736 to D-739 in `docs/decisions/LIB-1.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges.
+
+## Built
+
+- **`ui/button.css`** (D-736): `lx-btn` and its variants on native `<button>` and `<a>`: `lx-btn-outlined`,
+  `lx-btn-secondary`, `lx-btn-text`, `lx-btn-link`, `lx-btn-danger` and `lx-btn-lg`. Busy is `[disabled]` plus
+  `[attr.aria-busy]`.
+- **`ui/message.ts`** (D-737): `<lx-message severity="error|warn" size="small">`. An error is `role="alert"` and a notice is
+  `role="status"`. It draws words only, and keeps `id`, `class` and `data-testid="message"`.
+- **`ui/input.css`, `ui/radio.css`, `ui/skeleton.css`** (D-738):
+  - `lx-input` on `<input>` and `<textarea>`, invalid by `aria-invalid`;
+  - `cdkTextareaAutosize` on the one growing textarea (requirement text);
+  - `lx-icon-field` and `lx-input-icon` for the People search and Setup's passwords;
+  - `lx-radio` for the signing outcomes;
+  - `lx-skeleton` bars, also used by `ui/skeleton-rows.ts`.
+- **`styles.css`** (D-739): the `primitives` cascade layer after `primeng` and `lexvay`, so a screen's own CSS still wins.
+  Link colour stays off link buttons.
+- **The sweep.** 114 imports from `primeng/button`, `message`, `skeleton`, `inputtext`, `textarea`, `iconfield`,
+  `inputicon` and `radiobutton` came out of 41 files, and none is left. The templates were rewritten by a script that
+  parses each tag and maps the attributes:
+  - `severity`, `[outlined]`, `[text]`, `[link]` and `size` become classes;
+  - `[loading]` becomes `[disabled]` and `[attr.aria-busy]`;
+  - `[invalid]` becomes `[attr.aria-invalid]`;
+  - `fluid` is dropped (every field fills);
+  - `pButtonLabel` spans are unwrapped.
+
+  The three `<p-button>`s, the radios and two bound variants were edited by hand. The variants are Run assessment,
+  outlined once an assessment has finished, and Copy link, outlined until it is copied.
+- **Selectors that named PrimeNG classes** were moved to the primitives: the decision bar, the document viewer's icon
+  buttons, the report's title row, the report check's copy button and the sign-in column. Three loading containers
+  called `lx-skeleton` were renamed `lx-loading`.
+- **Token sets nothing renders** were dropped (D-739). `theme/skeleton-tokens.ts`, `changes-theme.ts` and
+  `overview-theme.ts` are deleted. `message-tokens.ts` stays for FileUpload's own message.
+- **DESIGN.md** "Buttons" and "Inputs" name the classes and the outlined button the app already used. The input border is
+  `line-control`, as the token table already said.
+
+## Tests
+
+- `src/app/ui/primitives.spec.ts` (18 tests) covers:
+  - buttons: the tab order, the accessible name, form submission, the busy and disabled state that can be neither
+    pressed nor focused, and links that stay links;
+  - inputs: the label, ngModel both ways, `aria-invalid` and `aria-describedby` on and off, disabled, and CDK
+    autosize;
+  - the radio group: model to checked, choice by label, disabled, `aria-invalid`;
+  - the skeleton status and its hidden bars;
+  - for each stylesheet, the sizes and the states DESIGN.md asks for, from tokens only, with the focus ring left to the
+    global one.
+- `src/app/ui/message.spec.ts` (5 tests): the role by severity, the attributes the host keeps, the small size, and that a
+  message is plain text with no control of its own.
+- `src/app/source-scan.spec.ts`: no file in `src`, theme included, imports the replaced modules or keeps `pButton`,
+  `pInputText`, `pTextarea`, `<p-message>`, `<p-skeleton>`, `<p-iconfield>` or `<p-radiobutton>`.
+- No end-to-end selector named these PrimeNG classes, so none needed replacing. The suite exercises every primitive on
+  its real screens under axe.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=3 make e2e`) ran on `main` (37456534, LIB-0 merged) and on
+this branch. All 534 PNGs under `docs/screens`, subfolders included, were compared pixel by pixel, decoded in Python
+with LIB-0's approach. Each differing file was cropped with the changed pixels marked and inspected.
+
+- **410** are byte-identical. They include sign-in, the program list, the overview and its Run assessment button,
+  People and both person dialogs, Requests and its drawer, Coverage, Rules (list, approve, compare, new version), the
+  Sources and Academic sources tables, their add and governance dialogs, every Program setup step, the decision bar and
+  the report's title row.
+- **124** differ. Their causes:
+  - **Content that changes on every run (94):** times in Audit trail, Changes, Register, Review's evidence and the
+    sources' "last check"; signing times; the versions hash and SHA-256 values in the report and the report check; the
+    one-time setup link.
+  - **Timing (5):**
+    - a toast caught or not (Review's gap note at 400 px);
+    - the add-source dialog of `ux-2` caught before or after its license type and meta line loaded;
+    - the command palette's list, a fraction of a pixel of scroll (LIB-0 saw the same).
+  - **Anti-aliasing (13):** a channel delta of 1 or 2 in at most 73 pixels: a textarea's resize corner, a hairline under
+    a dialog field.
+  - **The signing radios (8):** the checked radio is now a native input whose 10 px dot is an inset shadow, where PrimeNG
+    scaled a div. Same size, colours and position; 43 edge pixels of the ring anti-alias differently.
+  - **The requirement editor (4, D-738):** the one autosizing textarea is now sized by `cdkTextareaAutosize`. PrimeNG set
+    its border box to the scroll height, which left the box 2 px shorter than its text and padding and clipped them. The
+    CDK sizes the content box, so the field is 2 px taller per row and the rows below move down.
+- Two differences the first comparison found were fixed rather than explained:
+  - every button and field had moved its glyphs by a fraction of a pixel, because they inherited the body's tabular
+    figures (D-736);
+  - text near a message was repainted, because the message's finished animation kept a compositing layer (D-737).
+
+The screenshots are not committed again: apart from the editor's 2 px, nothing changed.
+
+## SEC-5 — Database privilege separation (PR #90)
+
+Branch `sec-db-privileges`, migration V039, decisions D-792 to D-799 in `docs/decisions/SEC-5.md`. Folded into `PROGRESS.md` by
+the orchestrator when the item merges.
+
+## Built
+
+- **Migrations out of the service** (D-792): `java -jar app.jar migrate` applies them as the schema owner and exits; the service
+  validates only (`FlywayValidationOnly`, `ignore-migration-patterns: "*:future"`) as the application role and holds no owner
+  credentials. `make db-migrate` (run by `make dev`, `make dev-backend`, `make seed`), `stack_migrate_database` (`make e2e`,
+  `make eval`), a `migrate` compose service (the `app` profile, `scripts/smoke.sh`), the Dockerfile entry point passing its
+  arguments, and the Testcontainers base class migrating once as the owner.
+- **Append-only privileges** (D-793, V039): `seal_append_only_tables` derives the tables from the `forbid_change` and
+  `restrict_update_to_columns` triggers and revokes UPDATE, DELETE and TRUNCATE from the application role, re-granting UPDATE on
+  the columns the trigger allows; `flyway_schema_history` is read-only to the service.
+- **Doors as functions** (D-794, D-795, V039): twelve SECURITY DEFINER functions owned by the NOLOGIN role `lexvay_definer`, each
+  with `search_path` pinned: `auth_find_login`, `auth_find_setup_code`, `worker_claim_job`, `worker_queued_job_count`,
+  `worker_enqueue_due_rule_sources`, `worker_enqueue_due_academic_sources`, `audit_tenants_with_queue`,
+  `spend_gate_metered_usage` and four `source_host_*`. Every flag policy is dropped. The seven repositories call the functions.
+  `01-roles.sh` creates the role.
+- **Infrastructure** (D-796): a `migrate` ECS task definition with the owner secret; the service's task has the application
+  password only; the owner secret and the RDS administrator secret sit under a new admin KMS key whose policy denies the service's
+  roles; outputs for the owner secret and the migration task.
+- **Docs**: `docs/OPERATIONS.md` ("Database roles and migrations", the AWS paragraph, the run and configuration sections).
+
+## Tests
+
+- `Rule5_AppendOnlyPrivilegesTest` (new): every append-only table found in the catalogue, `has_table_privilege` and
+  `has_column_privilege` for the application role; the migration history; the helper not callable by the service.
+- `Rule7_SessionFlagsOpenNothingTest` (new): with each of the three flags set as the application role, no tenant's hash, job,
+  source, queue entry or model call is readable or changeable; sign-in finds the one account; every definer function is owned by
+  the NOLOGIN role with `search_path` pinned; no policy reads a session setting.
+- `MigrationValidationTest` (new): a scratch database migrated by the step is accepted when ahead of the jar and refused when a
+  migration is missing; the service cannot write the history.
+- `stack.tftest.hcl` (three new runs): no owner credentials in the service, a migration task with them, the admin key's denial.
+- Rewritten: the Rule 7 tests for setup tokens, the audit queue and the host table; the host and robots tests; the Rule 5 and 6
+  trigger tests, which run as the owner so that the triggers are still proved on their own.
+
+## Not done
+
+- The `lexvay.tenant_id` session setting is still set by the service itself, so a compromised service can still act as any
+  tenant within its privileges (D-798): a per-tenant credential or a database-verified claim is an architecture decision.
+- Terraform is validated and tested offline only; nothing was planned or applied.
+
+## LIB-2 — Overlay primitives on Angular CDK (PR #92)
+
+Branch `lib-2-overlays`, frontend only, no migration, decisions D-740 to D-743 in `docs/decisions/LIB-2.md`. Folded into
+`PROGRESS.md` by the orchestrator when the item merges. Nothing on screen changes except the close button's glyph and the
+focus that now returns to a dialog's opener.
+
+## Built
+
+- **`frontend/src/app/ui/overlay/`**, all on `@angular/cdk` (no PrimeNG import):
+  - `modal.ts`: `ModalOverlay`, the one way a modal overlay opens, fades, takes Escape and the backdrop, and closes (D-740).
+  - `dialog.ts`: `lx-dialog` and `LxDialogFooter` (D-740); `confirm.ts`: `lx-confirm`, an alertdialog with `ask()` (D-741);
+    `sheet.ts`: `lx-sheet`, moved from `shared/sheet/` with the same inputs and output (D-742).
+  - `popover.ts`: `lx-popover`; `tooltip.ts`: `lxTooltip` and its panel (D-743).
+  - `motion.ts`: `motionSettled` (waits for the pane's own fade, never `animationend`) and `firstTabbable`.
+  - `overlays.css`, imported by `styles.css`: the backdrop, the panes' 150 ms fade and 4 px rise in and out, the sheet's
+    pane sizes, the tooltip pane that takes no pointer.
+  - `testing.ts`: the jsdom box shim and the settle helper the five specs share.
+- **Call sites** (PrimeNG Dialog, ConfirmDialog with ConfirmationService, Drawer, Tooltip and Popover are no longer imported
+  anywhere in `frontend/src`):
+  - `lx-dialog`: New rule version, Record status, Approve requirements, Add source (rule sources), Edit governance, Add
+    source (academic), Add course, New catalog year, Reject proposed fact, Add person and its setup link, Sign, Check a file,
+    the viewer's range dialog, and the command palette (label, top, dismissable, flush).
+  - `lx-confirm`: People's role change, deactivation and reactivation; Rules' "Discard unsaved changes to this list?" guard.
+  - `lx-sheet`: Provide evidence, read a document, record a fact (an import each).
+  - `lx-popover`: the account menu, the work queue, Help, Coverage's cell card.
+  - `lxTooltip`: the rail, Demo data, the program switcher, the decision bar, the document viewer, Changes, Requests,
+    Review's check method, Coverage's column codes and clipped titles.
+- **Removed:** `shared/sheet/sheet.ts`, `theme/dialog-tokens.ts`, `theme/drawer-tokens.ts`; the `dialog`, `drawer` and
+  `confirmdialog` token sets from five screen theme files and two components; Aura's popover and tooltip sets from the preset;
+  `.p-dialog`, `.p-popover` and `.p-tooltip` rules from `styles.css`; the `keepOpenWhenEscapeWasTaken` handler of New rule
+  version (the dialog now leaves every Escape something inside took, D-740); three `aria-description` attributes the tooltip
+  now provides as `aria-describedby` (D-743).
+- `app.config.ts` keeps CDK overlays out of the browser's top layer while PrimeNG still draws select lists on the body.
+
+## Merged with LIB-1
+
+LIB-1 (D-736 to D-739) landed on `main` first. In the merge every overlay is LIB-2's and every button, message, field and
+skeleton inside it is LIB-1's: the dialog footers and the two confirmations (People, Rules' discard guard) draw `lx-btn`
+classes, with `[attr.aria-busy]` on the busy submit buttons, and the document viewer's tool buttons carry `lxTooltip`. The
+screen token sets drop what neither side still renders (`dialog`, `drawer`, `confirmdialog`, and LIB-1's message, skeleton,
+textarea, radio, icon field and text field where it removed them). `styles.css` keeps LIB-1's `primitives` layer and loses the
+last `.p-dialog-title` rule. `source-scan.spec.ts` gains a second scan, beside LIB-1's, that fails on any import of PrimeNG's
+Dialog, ConfirmDialog, Drawer, Tooltip or Popover, a `<p-dialog>`, `<p-confirmdialog>`, `<p-drawer>` or `<p-popover>`, or a
+`pTooltip` in `src`.
+
+## Tests
+
+- **Vitest, one spec per primitive** (27 tests), in jsdom with every element given a box so CDK's focus checks apply:
+  - `dialog.spec.ts`: role, `aria-modal`, name; first control of the body, else the footer; the trap's anchors send focus
+    round; Escape closes and returns focus to the opener; an Escape a control took leaves it open; the backdrop closes only a
+    dismissable dialog; the close button and the owner close it; the page is `aria-hidden` only while it is open.
+  - `confirm.spec.ts`: `alertdialog`, `aria-modal`, named by the question, described by the message; focus on the first
+    answer and the trap; `ask()` answers true only from accept, false on Escape, reject and the close button; focus returns.
+  - `sheet.spec.ts`: a modal dialog named by its heading, which takes focus; the trap; Escape, the close button and the
+    backdrop ask to close and focus returns; a dialog opened above it takes Escape alone (D-265).
+  - `popover.spec.ts`: a named modal dialog that focuses its first control; the trap; Escape closes and returns focus to the
+    anchor; the anchor toggles it, a click outside closes it; a card that does not take focus, and moves to a new anchor.
+  - `tooltip.spec.ts`: describes its element by the same text; shows on focus and hover after its delay; Escape hides it and
+    still closes the dialog under it; switched off it shows and describes nothing; an `aria-label` is not repeated.
+- `new-rule-version.spec.ts` (FIX-10) passes on the new dialog unchanged apart from a comment, without the call-site handler.
+- `icons.spec.ts` names the dialog and the sheet as a unit that registers its own close icon.
+- **End-to-end:**
+  - `academic.spec.ts`'s footer check (every form dialog at 400 px) reads the body and footer by `data-testid`
+    (`dialog-body`, `dialog-footer`) and waits for every animation on the page to end.
+  - `report-check.spec.ts`'s FIX-9 test slows the pane that holds `[role="dialog"]` instead of `.p-dialog`.
+  - `coverage.spec.ts` and `screens.spec.ts` find the cell card by its role instead of `.lx-cell-card`.
+  - `support.ts` `goTo` waits for the rail link or More screens to be in the accessibility tree: a dialog fading out
+    (150 ms) still hides the page, and the old `isVisible()` check then took neither.
+  - `viewer.spec.ts` types the range offsets key by key, as the two other range tests do. PrimeNG's InputNumber updates its
+    model on keys and on blur; `fill()` sends neither, and the test passed only because PrimeNG's dialog moved focus to the
+    first field when its opening animation ended, after the fill, which blurred the second field.
+
+## Screenshots
+
+The screenshot suite (`LEXVAY_SCREENSHOTS=1 LEXVAY_E2E_SLOT=1 make e2e`) ran on the base of this branch (LIB-0's tip, an
+exported copy of the tree) and on this branch after the last change. The 404 PNGs the second run wrote were compared pixel
+by pixel with the first run's (8-bit RGB decoded with zlib, the largest channel delta per pixel; a delta of 1 or 2 is
+counted apart, since a blurred shadow rasterizes a level differently from run to run). Where a region differed, the after
+image was also compared at shifts of up to 3 px, which tells a moved box from changed content.
+- **166 are identical.** Among them the work queue, the account menu, the shell, both Coverage cards (at 1440 and, after the
+  fix below, at 400 px) and every tooltip-bearing screen.
+- **No dialog, sheet, popover or tooltip moved.** At zero shift every overlay's edges, borders, hairlines and text lie on the
+  same pixels; the shadows differ by one level at most.
+- **51 differ only by the close button's glyph** (47 to 57 pixels in its 10 px square): every form dialog, the approve and
+  signing dialogs and the sheets. It is now Phosphor's X at 16 px, the design system's icon set, where PrimeNG drew its own.
+- **Focus that now returns** (D-740), seen in three: the fact sheet shows the ring on "Select passage by character range"
+  after the range dialog closed; New catalog year sits over a page scrolled to the Add course button, which got focus back
+  from the dialog before it; and the role change shows the ring on its New role select, its first control (D-740's focus
+  order), where PrimeNG's ConfirmDialog left focus on the dialog.
+- **Text antialiasing without movement:** Help's popover (the panel's box, rules and key frames on the same pixels; the glyphs
+  rasterize at another sub-pixel phase because CDK and PrimeNG round the anchor's fractional left differently), and the
+  command palette's result rows, which the first run caught at about 95 % of CommandMenu's own fade (the input row above
+  them is identical).
+- **Run-to-run content**, as LIB-0 found: the runs crossed midnight, so created and asked dates read 29 Nov instead of 28 Nov;
+  times in Changes, Audit trail, Register, Sources and the signatures; versions hashes and report fingerprints (the report
+  check results); the setup link's code and expiry; a toast caught or not; and Add source on Rules, whose License type is
+  filled in this run because the program had loaded before the click (one message fewer, so the dialog is 24 px shorter and
+  still centred).
+- **Fixed during the comparison:** at 400 px Coverage's card ran off the right edge; the popover now applies PrimeNG's rule
+  (D-743) and both Coverage card screenshots at 400 px are identical.
+
+The screenshots are not committed: nothing is meant to look different.
+
+## SEC-14 — The surfaces SEC-4 deferred (PR #87)
+
+Branch `sec-deferred-surfaces`. Evidence class: unit and integration tests, local runs (loopback only, no paid service, no host
+contacted), and a Linux container run for the tests that touch the file system and the HTTP server. Decisions:
+`docs/decisions/SEC-14.md` (D-808 to D-816). The threat model, `docs/SECURITY.md`, is updated, with a new section 6 on jobs. No
+migration (V035 is JOB-1, V036 AC-2d) and no dependency. The branch contains SEC-4 (#85) until it merges.
+
+## What was done
+
+| # | Deferred item (SEC-4) | Owner's decision | Done | Test |
+|---|---|---|---|---|
+| 1 | DNS rebinding between the guard and the connect | Connect to the checked address; TLS verification stays | `UrlPolicy.allowedAddresses`, `PinnedHosts`, `PinnedResolverProvider` (JVM resolver SPI), pin per request and hop in `JdkHttpFetcher`; no dependency; the URL keeps its host name, so SNI, `Host` and certificate checking are the JDK's (D-808) | `JdkHttpFetcherTest.theConnectionGoesToTheCheckedAddressWhateverTheNameResolvesToLater`, `everyHopOfARedirectIsPinnedToItsOwnCheckedAddresses`, `PinnedHostsTest` (4), `SsrfGuardTest.theAddressesItCheckedAreTheOnesItReturns` |
+| 2 | No deadline for any job | A per-type deadline; the job fails, is recorded, frees the thread; SFTP honours it | `JobRunner` runs the handler on a worker and waits `lexvay.jobs.deadline`; interrupt, `JOB_FAILED`, `onFailed`, rollback of a late finisher; `JobDeadline.check()` in the SFTP read loop and before commit (D-809, D-814) | `JobRunnerTest` (5 new), `SftpSyncTest.aReadPastTheDeadlineOfTheJobStopsInsteadOfGoingOn` |
+| 3 | One drop root for all tenants | `<root>/<tenant-id>/...`, server-resolved, no leak of another's id or names; migration path in OPERATIONS | `DropFolderConnector.tenantFolder`; evaluation lab and e2e suite use the tenant folder; OPERATIONS "Move drop folders under their organisation" (D-810) | `DropFolderConnectorTest` (3 new); the academic tests now use `<root>/<tenant>/<folder>`; `e2e/academic.spec.ts` |
+| 1b | The pinning must not fail open (review) | Probe at start; refuse fetching, the scheduler and report health when it is not in force; every stack runs the extracted jar | `DnsPinning`, `DnsPinningHealth`, `PinnedResolverProvider.PROBE_HOST`; `stack_package_backend` extracts; `stack_require_dns_pinning` in `scripts/e2e.sh` (D-816) | `DnsPinningTest` (4), `JdkHttpFetcherTest.nothingIsFetchedWhereDnsPinningIsNotInForce`, `scripts/lib/stack-jar-test.sh`; the e2e run itself |
+| 4 | SFTP hosts on private networks | Allowed, for hosts an ADMIN registered with a pinned key; risk accepted in SECURITY.md; no code | Written in SECURITY.md 1.2 and D-811 | none: no code change |
+| 5 | PDF stream inflation | `MemoryUsageSetting` mixed from one setting; a PDF over it fails ingestion cleanly | Applied (`lexvay.pdf.max-memory`), **and** found not to bound decoded streams: measured OOM at 1.2 GB decoded on a 512 MB heap with it in force. So the same setting drives `requireBoundedPdfStreams`, which counts Flate expansion before PDFBox is called (D-812) | `ContentLimitsTest` (4 new), `ContentLimitsTest.theStreamCacheOfAPdfFailsPastItsLimit` |
+| 6 | Directory swapped during a read | By descriptor where Java allows, or re-check after open; else accepted as Low | Java cannot; the path is re-checked after the read (real path and device/inode); the out-and-back swap accepted (D-813) | `DropFolderConnectorTest` (2 new) |
+
+## For the orchestrator
+
+- **Item 5 is not what was asked for, because what was asked for does not do the job** (D-812): PDFBox's `MemoryUsageSetting` bounds the
+  copies PDFBox makes, not the size of a decoded stream. I applied it and measured it (an object stream of 1.2 MB expanding to 1.2 GB
+  ended in `OutOfMemoryError` with the setting in force; a 40 MB one loaded under a 1 MB total), then added the decoded-size check that
+  does bound the case. It does not cover a stream whose first filter is not Flate. Accept it, or replace it with a parser in a
+  separate process.
+- Item 4 changed no code, as decided; the risk is stated in SECURITY.md 1.2.
+- Operators moving an existing installation need the steps in OPERATIONS; a sync of a source whose organisation has no folder under
+  the drop root fails with a message that points at them.
+
+## Tests
+
+New: `PinnedHostsTest`; cases in `JdkHttpFetcherTest`, `SsrfGuardTest`, `JobRunnerTest`, `SftpSyncTest`, `DropFolderConnectorTest`,
+`ContentLimitsTest`; `TestDocuments.pdfWithExpandingStreams`. The academic tests create their folders under the tenant folder.
+
+## Results
+
+Run on this machine, 2026-11-28 and 29:
+- `make backend-test`, after the last merge of main: exit 0, Tests run: 2252, Failures: 0, Errors: 0, Skipped: 0.
+- `make frontend-test` after the last merge: exit 0, 61 files, 522 tests passed.
+- `LEXVAY_E2E_SLOT=6 make e2e` after the last merge: exit 0, 74 passed, 8 skipped.
+- The tests that touch the resolver, the file system and the HTTP server (`PinnedHostsTest`, `JdkHttpFetcherTest`,
+  `DropFolderConnectorTest`, `ContentLimitsTest`, `FetchScopeTest`, `SsrfGuardTest`) also pass in an `eclipse-temurin:21-jdk`
+  container: 164 tests, 0 failures.
+
+## Review fix: the pinning fails closed (D-816)
+
+After the review: `DnsPinning` probes the JVM's resolver when the application starts; without the pinned resolver fetching is refused,
+the rule source scheduler does not start and `/actuator/health` shows `dnsPinning` DOWN. Every stack script runs the extracted jar, and
+`scripts/e2e.sh` fails unless the backend log says `DNS pinning is active`. Results, run on this machine after it:
+- `make backend-test`: exit 0, Tests run: 2257, Failures: 0, Errors: 0, Skipped: 0.
+- `make test-scripts`: exit 0 (the new `scripts/lib/stack-jar-test.sh`: 11 checks, with the existing suites).
+- `LEXVAY_E2E_SLOT=6 make e2e`: exit 0, 74 passed, 8 skipped, from the extracted jar, with the log assertion in force.
+
+### LAW-7 — A cited law that stops being in force reopens the signed determinations that cite it (PR #93)
+
+Branch `law-out-of-force`, slot 8. Decisions D-816 to D-823 are in `docs/decisions/LAW-7.md`. Migration V040.
+
+**Done**
+- `RuleVersionService.recordStatus` reopens the SIGNED determinations of a rule version its new position puts out of force today, in
+  the same transaction, through `ChangeService` (`onRuleStatusRecorded`), with one `RULE_STATUS` event per status row, audited as
+  `CHANGE_EVENT_CREATED` and `DETERMINATION_REOPENED`. A status that keeps the rule in force asks the database nothing more.
+- One definition of out of force: `RuleVersionRepository.FINAL_STATUS`, `NOT_ENDED` and `OUT_OF_FORCE`; the selection of the rule in
+  force is built from the same text, and `LegalPosition.outOfForce` is its Java form (`OutOfForceParityTest`).
+- V040: `RULE_STATUS` in the `change_event` kind CHECK, `rule_status`, `rule_status_on`, `rule_version_status_id`, and the SECURITY DEFINER
+  function `worker_enqueue_rule_expiry()` (SEC-5's style, no flag policy) that lets the scheduler queue one job per tenant.
+- `CHECK_RULE_EXPIRY`: `RuleExpiryScheduler` (00:30 UTC, `LEXVAY_RULE_EXPIRY_ENABLED`, `LEXVAY_RULE_EXPIRY_CRON`), one job per
+  tenant, `CheckRuleExpiryHandler` with the injected `Clock`; idempotent (a reopened determination is no longer SIGNED).
+- Re-run of a `RULE_STATUS` event assesses the affected programs again as of today (the successor version, or 409 "No rule in force"
+  and the event stays open).
+- The register (rows and "By program" lists) carries `ruleNoLongerInForce` and shows "Law cited is no longer in force: <status> on
+  <date>" as quiet meta; the Changes screen has the "Rule status" kind and sentence; audit sentences, job noun and work-queue detail.
+- EV-3: scenario `rule-repealed-after-signing` with the new steps `sign` and `repeal`; a mutation test shows the lab catches a
+  register that still says the determination stands.
+- Tests: `RuleStatusReopensTest`, `RuleExpiryJobTest` (fixed `MutableClock`), `Rule7_RuleStatusIsolationTest`,
+  `OutOfForceParityTest`, additions to `SafeguardsKeyTest`, `AnswerKeysTest`, `LegalTimeApiTest` (a repealed rule now reopens), the
+  `Rule9_AuditCoverageTest` entry, and frontend specs for the register line, the change sentence and the audit sentences.
+- `docs/OPERATIONS.md`: "Rules that stop being in force", the two new steps, the two settings.
+
+**Interpretations to review**
+- Recording a status that puts the rule out of force costs one statement when nothing cites it (D-820); one that keeps it in force
+  costs none.
+- The nightly job uses the whole out-of-force predicate, so it also catches a non-final status that was never reopened (D-819).
+- The date of the cause is the end date when it is not in the future, else the day it was found (D-818).
+- A RULE_STATUS re-run assesses every program the event reopened; the Changes screen waits for the first program's job (D-821).
+
+**Not done**
+- The Review, Overview and report screens (not the report PDF or the report check) say "Reopened" without the cause.
+- No end-to-end test: the seeded demo tenant's one signature is shared by the other specs, and repealing its rule would reopen it
+  for them; the behaviour is covered by the backend tests and the unit specs.
