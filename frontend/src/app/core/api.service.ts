@@ -5,7 +5,7 @@ import {
   Account, AssessmentView, AuditEntry, AuditVerification, ChangeEvent, Course, CoverageMatrix, DecisionKind, Determination, DeterminationLists, DocumentKind,
   DocumentPage, DocumentView, EvidencePackageView, EvidenceRequest, EvidenceResponse, EvidenceResponseBody, JobView, Jurisdiction, Mapping, MappingsView, NewCourse,
   NewCourseVersion, NewProgram, Pathway,
-  NewProgramFact, NewRuleVersion, NewUser, Outcome, Program, ProgramDocument, ProgramFact, ProgramOverview, RegisterFilter, RegisterRow, ReportCheck,
+  NewProgramFact, NewRuleVersion, NewUser, Outcome, PrivacyState, Program, ProgramDocument, ProgramFact, ProgramOverview, RegisterFilter, RegisterRow, ReportCheck,
   RequirementDraft, RequirementsView, Role, RuleStatusBody, RuleVersionDiff, RuleVersionView, SessionView, UploadResult, UserSetup, UserSummary, UserView,
   WorkQueue,
 } from './models';
@@ -150,12 +150,19 @@ export class ApiService {
     return this.http.get<AuditEntry[]>(`${this.base}/audit`, { params: { ...filters, limit, offset } });
   }
 
-  /** 202: the file is stored and its text is read by a job; GET /documents/{id} tells how far it got. */
+  /**
+   * 202: the file is stored and its text is read by a job; GET /documents/{id} tells how far it got. The uploader's
+   * attestation that the file is a curriculum document goes with every upload (PRIV-1); the screen asks for it first.
+   */
   uploadDocument(programId: string, file: File, kind: DocumentKind, courseVersionId: string | null): Observable<UploadResult> {
     const form = new FormData();
     form.append('file', file, file.name);
-    const params: Record<string, string> = courseVersionId ? { kind, courseVersionId } : { kind };
+    const params: Record<string, string> = courseVersionId ? { kind, courseVersionId, attested: 'true' } : { kind, attested: 'true' };
     return this.http.post<UploadResult>(`${this.base}/programs/${programId}/documents`, form, { params });
+  }
+  /** ADMIN decides a document the privacy screen holds (PRIV-1); 409 when the screen does not hold it. */
+  decidePrivacy(documentId: string, decision: 'confirm-clean' | 'withdraw'): Observable<PrivacyState> {
+    return this.http.post<PrivacyState>(`${this.base}/documents/${documentId}/privacy/${decision}`, null);
   }
   document(documentId: string): Observable<DocumentView> { return this.http.get<DocumentView>(`${this.base}/documents/${documentId}`); }
   programDocuments(programId: string): Observable<ProgramDocument[]> { return this.http.get<ProgramDocument[]>(`${this.base}/programs/${programId}/documents`); }

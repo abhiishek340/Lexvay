@@ -15,6 +15,7 @@ import { ProgramContext } from '../../core/program-context';
 import { DocumentPicker } from '../../shared/document-picker/document-picker';
 import { DocumentViewer } from '../../shared/document-viewer/document-viewer';
 import { Sheet } from '../../ui/overlay/sheet';
+import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { PassageSelection } from '../../shared/document-viewer/page-text';
 import { COMMENT_MAX, responseBody } from './answer';
 
@@ -25,7 +26,7 @@ import { COMMENT_MAX, responseBody } from './answer';
  */
 @Component({
   selector: 'lx-evidence-drawer',
-  imports: [DatePipe, FormsModule, ButtonDirective, ButtonLabel, Message, Skeleton, Textarea, DocumentPicker, DocumentViewer, Sheet],
+  imports: [CurriculumNotice, DatePipe, FormsModule, ButtonDirective, ButtonLabel, Message, Skeleton, Textarea, DocumentPicker, DocumentViewer, Sheet],
   templateUrl: './evidence-drawer.html',
   styleUrl: './evidence-drawer.css',
 })

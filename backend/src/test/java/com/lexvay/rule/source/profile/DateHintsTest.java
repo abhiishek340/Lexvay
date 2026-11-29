@@ -44,7 +44,6 @@ class DateHintsTest {
             "Effective 13/45/2099",
             "Effective 2/30/2099",
             "Effective someday 7/1/2099",
-            "10. This rule change MAY become effective on: 01/07/2100",
             "The rule is in effect 7/1/2099",
             "Last updated: 2099-01-01 08:00:00",
             "Page generated: 7/1/2099",
@@ -52,6 +51,46 @@ class DateHintsTest {
             "https://le.utah.gov/xcode/Title58/Chapter60/C58-60-S405_20260506.html"})
     void wordsWithoutALabelOrWithoutARealDateAreNot(String text) {
         assertThat(read(text)).isEmpty();
+    }
+
+    @Test
+    void theDayARuleMayBecomeEffectiveIsAnAnticipatedDateWhoseQuoteKeepsMayAndTheNoteThatSaysItIsNotTheEffectiveDate() {
+        String stored = "10. This rule change MAY become effective on: 01/07/2100 \nNOTE: The date above is the day the synthetic agency "
+                + "anticipates. It is NOT the effective date.\nAgency Authorization";
+
+        List<DateHint> hints = DateHints.read(List.of(stored.split("\n")), stored);
+
+        assertThat(hints).singleElement().satisfies(hint -> {
+            assertThat(hint.kind()).isEqualTo(HintKind.ANTICIPATED_EFFECTIVE);
+            assertThat(hint.date()).isEqualTo(LocalDate.of(2100, 1, 7));
+            assertThat(hint.quote()).startsWith("This rule change MAY become effective on: 01/07/2100").endsWith("It is NOT the effective date.")
+                    .contains("NOTE:");
+            assertThat(stored.substring(hint.startOffset(), hint.endOffset())).isEqualTo(hint.quote());
+        });
+    }
+
+    @Test
+    void anAnticipatedDateWithoutTheNoteIsTheSentenceAlone() {
+        String stored = "This rule change MAY become effective on: 01/07/2100\nAgency Authorization";
+
+        assertThat(DateHints.read(List.of(stored.split("\n")), stored)).singleElement()
+                .satisfies(hint -> assertThat(hint.quote()).isEqualTo("This rule change MAY become effective on: 01/07/2100"));
+    }
+
+    @Test
+    void aNoteThatIsTooLongForTheDatabaseIsLeftOutAndTheSentenceStays() {
+        String stored = "This rule change MAY become effective on: 01/07/2100\nNOTE: " + "x ".repeat(200) + "It is NOT the effective date.";
+
+        assertThat(DateHints.read(List.of(stored.split("\n")), stored)).singleElement()
+                .satisfies(hint -> assertThat(hint.quote()).isEqualTo("This rule change MAY become effective on: 01/07/2100"));
+    }
+
+    @Test
+    void anAnticipatedDateIsNeverAnEffectiveHintAndNoAnticipatedDateIsALegalDate() {
+        String stored = "This rule change MAY become effective on: 01/07/2100";
+
+        assertThat(DateHints.read(List.of(stored), stored)).extracting(DateHint::kind).containsExactly(HintKind.ANTICIPATED_EFFECTIVE);
+        assertThat(HintKind.values()).filteredOn(kind -> !kind.isLegalDate()).containsExactly(HintKind.ANTICIPATED_EFFECTIVE);
     }
 
     @Test

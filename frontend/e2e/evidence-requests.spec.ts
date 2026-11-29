@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { JORDAN, PRIYA, apiPost, allowConsoleErrors, expect, expectAccessible, goTo, nav, openRequirement, programIdFromUrl, signIn, stateTab, switchUser, test } from './support';
+import { CURRICULUM_NOTICE, JORDAN, PRIYA, apiPost, allowConsoleErrors, expect, expectAccessible, goTo, nav, openRequirement, programIdFromUrl, signIn, stateTab, switchUser, test } from './support';
 
 const NOTE = 'Please send the passage that covers clinical supervision for this requirement.';
 
@@ -58,6 +58,7 @@ test('a reviewer asks for evidence, a contributor answers with a verified passag
   await expect(drawer.getByRole('heading', { name: 'Provide evidence' })).toBeFocused();
   await expect(drawer).toContainText(missing.requirement.text);
   await expect(drawer).toContainText(NOTE);
+  await expect(drawer.getByTestId('curriculum-notice')).toHaveText(CURRICULUM_NOTICE);
   await expectAccessible(page, 'Answer drawer');
 
   const documents: ProgramDocument[] = await (await page.request.get(`/api/v1/programs/${programId}/documents`)).json();

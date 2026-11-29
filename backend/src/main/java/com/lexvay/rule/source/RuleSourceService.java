@@ -157,7 +157,7 @@ public class RuleSourceService {
     @Transactional
     public SourceGovernance updateGovernance(UUID id, GovernanceRequest request) {
         RuleSource source = sources.lockById(id).orElseThrow(() -> new NotFoundException("Rule source not found"));
-        SourceGovernance after = request.governance();
+        SourceGovernance after = request.governance(source.governance());
         after.requireToAllow(URI.create(source.url()));
         if (after.ownerUserId() != null && users.findAccount(after.ownerUserId()).filter(AppUserRepository.Account::active).isEmpty()) {
             throw new IllegalArgumentException("The owner must be an active user of this organisation");
@@ -183,6 +183,8 @@ public class RuleSourceService {
         described.put("accessStatus", governance.accessStatus().name());
         described.put("accessNote", governance.accessNote());
         described.put("ownerUserId", governance.ownerUserId() == null ? null : governance.ownerUserId().toString());
+        described.put("operativeMarker", governance.operativeMarker());
+        described.put("minOperativeChars", governance.minOperativeChars());
         return described;
     }
 }

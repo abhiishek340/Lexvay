@@ -6,6 +6,7 @@ import com.lexvay.document.DocumentKind;
 import com.lexvay.document.DocumentPage;
 import com.lexvay.document.DocumentRepository;
 import com.lexvay.document.QuoteVerifier;
+import com.lexvay.privacy.PrivacyRepository;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -23,10 +24,12 @@ public class ProgramCitationService {
 
     private final DocumentRepository documents;
     private final EvidenceSpanRepository spans;
+    private final PrivacyRepository privacy;
 
-    public ProgramCitationService(DocumentRepository documents, EvidenceSpanRepository spans) {
+    public ProgramCitationService(DocumentRepository documents, EvidenceSpanRepository spans, PrivacyRepository privacy) {
         this.documents = documents;
         this.spans = spans;
+        this.privacy = privacy;
     }
 
     /** @throws IllegalArgumentException (HTTP 400) when the document, page or quote cannot be accepted */
@@ -37,6 +40,9 @@ public class ProgramCitationService {
         }
         if (!programId.equals(document.programId())) {
             throw new IllegalArgumentException("Document belongs to a different program");
+        }
+        if (privacy.held(document.id())) {
+            throw new IllegalArgumentException("The document is held for privacy review and cannot be cited");
         }
         DocumentPage page = documents.page(document.id(), pageNumber)
                 .orElseThrow(() -> new IllegalArgumentException("Page " + pageNumber + " does not exist in this document"));

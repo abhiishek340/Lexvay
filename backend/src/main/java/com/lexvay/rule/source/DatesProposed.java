@@ -21,8 +21,11 @@ public record DatesProposed(UUID checkId, boolean queued, OffsetDateTime observe
 
     /**
      * One date with the exact words it was read from and their place in the stored document of the observation.
-     * {@code datesBasis} is the quote and the address, ready to be recorded as the basis of the dates if a reviewer accepts them.
+     * {@code label} is what a person is told the date is. {@code datesBasis} is the quote and the address, ready to be recorded as
+     * the basis of the dates if a reviewer accepts them; it is null for a date that cannot be an effective date (the agency's
+     * anticipated day, D-800), which nothing pre-fills and the status endpoint refuses.
      */
-    public record ProposedDate(HintKind kind, LocalDate date, String quote, int startOffset, int endOffset, String datesBasis) {
+    public record ProposedDate(HintKind kind, LocalDate date, String label, String quote, int startOffset, int endOffset,
+                               String datesBasis) {
     }
 }

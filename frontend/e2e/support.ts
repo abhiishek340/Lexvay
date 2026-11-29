@@ -151,6 +151,12 @@ export async function openSetupStep(page: Page, id: string, step: string): Promi
   await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible();
 }
 
+/** The wording of the uploader's attestation on the Documents step (PRIV-1); the upload button stays disabled until it is checked. */
+export const ATTESTATION = 'I confirm these files are curriculum documents.';
+
+/** The one-line notice of PRIV-1, exactly as the screens show it. */
+export const CURRICULUM_NOTICE = 'Curriculum documents only. Do not upload student work, evaluations, hour logs or rosters.';
+
 /** Signs the current user out by dropping the session, then signs in as someone else. */
 export async function switchUser(page: Page, email: string): Promise<void> {
   await page.context().clearCookies();

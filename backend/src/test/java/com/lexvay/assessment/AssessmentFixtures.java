@@ -154,7 +154,7 @@ public class AssessmentFixtures {
                         UUID courseVersionId, byte[] bytes) {
         var request = multipart("/api/v1/programs/" + programId + "/documents")
                 .file(new MockMultipartFile("file", filename, contentType, bytes))
-                .param("kind", kind).with(user(t.contributor())).with(csrf());
+                .param("kind", kind).param("attested", "true").with(user(t.contributor())).with(csrf());
         if (courseVersionId != null) {
             request.param("courseVersionId", courseVersionId.toString());
         }

@@ -21,6 +21,7 @@ import com.lexvay.rule.source.SourceObservationHintRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -49,14 +50,15 @@ public class RuleVersionService {
      * text was acquired (null for an upload); {@code queuedObservations} are the changes seen after this draft was
      * made, oldest first, each with its stored document (D-555). {@code datesProposed} are the dates the source's text
      * stated in the observation that made the draft and in each queued one, as proposals for a reviewer to accept or
-     * ignore; none of them is the version's own date (D-578).
+     * ignore; none of them is the version's own date (D-578). {@code attention} is a line derived on every read, never stored: a
+     * proposed version that has waited long with no notice of effective date says what to check (D-801); null otherwise.
      */
     public record RuleVersionView(UUID id, String jurisdiction, String licenseType, String label, String sourceUrl,
                                   LegalStatus legalStatus, LocalDate effectiveFrom, LocalDate effectiveTo,
                                   LocalDate publishedAt, LocalDate adoptedAt, String datesBasis, OffsetDateTime observedAt,
                                   UUID supersedesId, UUID documentId, Approval approval, long requirementCount,
                                   Extraction extraction, List<QueuedObservation> queuedObservations,
-                                  List<DatesProposed> datesProposed, OffsetDateTime createdAt) {
+                                  List<DatesProposed> datesProposed, String attention, OffsetDateTime createdAt) {
     }
 
     public record RequirementsView(UUID ruleVersionId, boolean approved, List<Requirement> requirements) {
@@ -244,6 +246,7 @@ public class RuleVersionService {
     public RuleVersionView recordStatus(UUID id, RecordRuleStatusRequest request) {
         RuleVersion version = require(id);
         LegalPosition position = request.position();
+        ProposedRuleDates.refuseAnticipatedAsEffective(position, observationHints.forRuleVersions(List.of(id)).getOrDefault(id, List.of()));
         ruleVersions.insertStatus(TenantContext.require(), id, position, CurrentUser.require().id());
         Map<String, Object> detail = new LinkedHashMap<>(describe(position));
         detail.put("previousLegalStatus", version.legal().status().name());
@@ -260,11 +263,12 @@ public class RuleVersionService {
                                         Map<UUID, List<DatesProposed>> proposed) {
         Extraction extraction = extractionJob.map(j -> new Extraction(j.id(), j.status().name(), j.error())).orElse(null);
         LegalPosition legal = v.legal();
+        List<DatesProposed> observed = proposed.getOrDefault(v.id(), List.of());
         return new RuleVersionView(v.id(), v.jurisdictionCode(), v.licenseType(), v.label(), v.sourceUrl(), legal.status(),
                 legal.effectiveFrom(), legal.effectiveTo(), legal.publishedAt(), legal.adoptedAt(), legal.datesBasis(),
                 v.observedAt(), v.supersedesId(), v.documentId(), v.approved() ? new Approval(v.approvedBy(), v.approvedAt()) : null,
-                v.requirementCount(), extraction, queued.getOrDefault(v.id(), List.of()), proposed.getOrDefault(v.id(), List.of()),
-                v.createdAt());
+                v.requirementCount(), extraction, queued.getOrDefault(v.id(), List.of()), observed,
+                ProposedRuleDates.attention(legal, observed, LocalDate.now(ZoneOffset.UTC)), v.createdAt());
     }
 
     /** The audited form of a legal position: the status always, a date or the basis only when it is recorded. */

@@ -7,6 +7,7 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { SelectButton } from 'primeng/selectbutton';
 import { firstValueFrom } from 'rxjs';
+import { CurriculumNotice } from '../../ui/curriculum-notice';
 import { AcademicSourcesApi } from '../../core/academic-sources-api';
 import { AcademicSourceKind } from '../../core/models';
 import { problemDetail } from '../../core/problem';
@@ -24,13 +25,14 @@ const FIELD_ORDER: AcademicField[] = ['label', 'dropPath', 'host', 'port', 'user
  */
 @Component({
   selector: 'lx-add-academic-source',
-  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputText, Message, Select, SelectButton],
+  imports: [FormsModule, ButtonDirective, ButtonLabel, LxDialog, LxDialogFooter, InputText, Message, Select, SelectButton, CurriculumNotice],
   template: `
     <lx-dialog header="Add source" [visible]="visible()" (visibleChange)="visible.set($event)" (hidden)="closed.emit()" width="34rem" closeLabel="Cancel adding a source">
       @let f = form();
       @let p = problems();
       <form id="add-academic-source-form" class="lx-form" (ngSubmit)="submit()" novalidate>
         @if (general(); as g) { <p-message severity="error" data-testid="add-source-error">{{ g }}</p-message> }
+        <lx-curriculum-notice />
         <div class="lx-field">
           <label for="acs-label" class="lx-field-label">Label</label>
           <input pInputText id="acs-label" [ngModel]="f.label" [ngModelOptions]="{ standalone: true }" (ngModelChange)="set('label', $event)"
