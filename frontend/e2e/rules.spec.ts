@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { JORDAN, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, shoot, signIn, test } from './support';
+import { JORDAN, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, notifications, shoot, signIn, test } from './support';
 
 /*
  * The rule workspace against the seeded Northfield data. The tests share one database and run in order:
@@ -167,7 +167,7 @@ async function submitVersion(page: Page): Promise<void> {
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'New rule version' })).toBeFocused();
   await expect(page.getByTestId('message')).toContainText('Extraction started');
-  await expect(page.locator('.p-toast')).toContainText('Extraction started');
+  await expect(notifications(page)).toContainText('Extraction started');
 }
 
 test('a contributor enters a new rule version and its extraction proposes a list for approval', async ({ page }) => {
@@ -332,7 +332,7 @@ test('a reviewer enters the list by hand, corrects it, saves, reloads and approv
   await approve.click();
   await dialog.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(page.getByTestId('message')).toContainText('Requirements approved');
-  await expect(page.locator('.p-toast')).toContainText('Requirements approved');
+  await expect(notifications(page)).toContainText('Requirements approved');
   await expect(page.getByTestId('version-state')).toContainText(/Approved by Dr\. Priya Raman on \d{4}-\d{2}-\d{2}/);
   await expect(page.getByRole('button', { name: 'Edit list' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Approve requirements' })).toHaveCount(0);

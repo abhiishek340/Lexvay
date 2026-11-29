@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { ATTESTATION, CURRICULUM_NOTICE, JORDAN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, programIdFromUrl, shoot, test } from './support';
+import { ATTESTATION, CURRICULUM_NOTICE, JORDAN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, notifications, programIdFromUrl, shoot, test } from './support';
 
 /*
  * Program setup (F2) against the seeded Northfield tenant: a contributor creates a fictional program for two states
@@ -216,7 +216,7 @@ test('a contributor sets up a program from nothing to its first assessment', asy
   const progress = page.getByTestId('assessment-progress');
   await expect(progress).toHaveAttribute('data-status', 'FINISHED', { timeout: 60_000 });
   await expect(progress).toContainText('Assessment finished');
-  await expect(page.locator('.p-toast')).toContainText('Assessment finished');
+  await expect(notifications(page)).toContainText('Assessment finished');
   await capture(page, 'setup-assessed');
   await progress.getByRole('link', { name: 'Open Review' }).click();
   await expect(page).toHaveURL(new RegExp(`/programs/${programId}/review`));

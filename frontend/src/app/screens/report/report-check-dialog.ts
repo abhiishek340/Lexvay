@@ -2,7 +2,6 @@ import { Component, ElementRef, afterRenderEffect, effect, inject, model, signal
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { LxDialog, LxDialogFooter } from '../../ui/overlay/dialog';
 import { FileUpload } from 'primeng/fileupload';
 import { Subscription } from 'rxjs';
@@ -12,6 +11,7 @@ import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayFileupload } from '../../theme/fileupload-tokens';
 import { lexvayMessage } from '../../theme/message-tokens';
 import { Seal } from '../../ui/seal';
+import { Toasts } from '../../ui/toast/toasts';
 import { CheckView, checkProblem, checkView, fileProblem } from './report-check';
 import { Message } from '../../ui/message';
 
@@ -38,7 +38,7 @@ const CHOOSE: Phase = { step: 'choose', error: null };
 export class ReportCheckDialog {
   private readonly api = inject(ApiService);
   private readonly context = inject(ProgramContext);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
 
   readonly open = model(false);
   readonly phase = signal<Phase>(CHOOSE);

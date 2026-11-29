@@ -265,7 +265,7 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   .p-datatable-tbody > tr { transition: background-color var(--lx-t-fast) var(--lx-ease); }
   .p-datatable-tbody > tr.p-datatable-row-selected > td:first-child { box-shadow: inset 2px 0 0 var(--lx-accent); }
   /* Overlays fade and rise 4 px over 150 ms (DESIGN.md "Motion"). */
-  .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay, .p-toast-message {
+  .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-menu-overlay {
     animation: lx-overlay-in 150ms var(--lx-ease) both;
   }
   /* Tabs are an underlined text row: 24 px between labels, which carry no padding of their own (tabs-tokens.ts). */
@@ -276,11 +276,10 @@ a.lx-row-action:not(.p-button) { text-decoration: none; }
   :root { --lx-gutter: 20px; }
   .lx-page { padding-bottom: var(--lx-space-7); }
 }
-/* Paper is ink on white whatever the screen theme: every token resolves to its light value, and the toast never prints. */
+/* Paper is ink on white whatever the screen theme: every token resolves to its light value (the toast stack hides itself). */
 @media print {
   :root, :root[data-theme='dark'] { color-scheme: light; }
   body { background: var(--lx-surface); }
-  .p-toast { display: none; }
 }
 /* Reduced motion: every duration becomes zero, and route changes and overlays appear at once. */
 @media (prefers-reduced-motion: reduce) {

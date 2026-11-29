@@ -15,7 +15,6 @@ import { SETUP_ICONS } from '../screens/setup/setup';
 import { WORK_QUEUE_ICONS } from '../shell/work-queue-menu';
 import { PALETTE_ICONS } from '../ui/command-palette/command-palette';
 import { DECISION_BAR_ICONS } from '../ui/decision-bar/decision-bar';
-import { CLOSE_ICONS } from '../ui/overlay/dialog';
 import * as regular from '@ng-icons/phosphor-icons/regular';
 import { SHELL_ICONS } from './icons';
 
@@ -34,12 +33,12 @@ const QUOTED_ICON = /['"`](phosphor[A-Za-z]+)['"`]/g;
 interface Unit { name: string; entries: string[]; registered: Record<string, string>; shared?: true }
 
 const UNITS: Unit[] = [
-  { name: 'shell, sign-in and home', entries: ['shell/shell.ts', 'screens/login/login.ts', 'screens/home.ts'], registered: SHELL_ICONS },
+  // The toast stack is mounted beside the shell at start-up (app.config.ts), so it takes its icons from the same set.
+  { name: 'shell, toast stack, sign-in and home', entries: ['shell/shell.ts', 'ui/toast/toast.ts', 'screens/login/login.ts', 'screens/home.ts'], registered: SHELL_ICONS },
   // Screens and shared parts whose only icons are the shell's: what they reach must name no other.
   {
-    name: 'overview, report, changes, people, account menu and toast', registered: {},
-    entries: ['screens/overview/overview.ts', 'screens/report/report.ts', 'screens/changes/changes.ts', 'screens/people/people.ts', 'shell/account-menu.ts',
-      'shell/shell-toast.ts'],
+    name: 'overview, report, changes, people and account menu', registered: {},
+    entries: ['screens/overview/overview.ts', 'screens/report/report.ts', 'screens/changes/changes.ts', 'screens/people/people.ts', 'shell/account-menu.ts'],
   },
   { name: 'review', entries: ['screens/review/review.ts'], registered: REVIEW_ICONS },
   { name: 'coverage', entries: ['screens/coverage/coverage.ts'], registered: {} },
@@ -55,7 +54,8 @@ const UNITS: Unit[] = [
   { name: 'work queue (shell, deferred)', entries: ['shell/work-queue-menu.ts'], registered: WORK_QUEUE_ICONS, shared: true },
   { name: 'command palette (shell, deferred)', entries: ['ui/command-palette/command-palette.ts'], registered: PALETTE_ICONS, shared: true },
   { name: 'decision bar (shared)', entries: ['ui/decision-bar/decision-bar.ts'], registered: DECISION_BAR_ICONS, shared: true },
-  { name: 'dialog and sheet (shared)', entries: ['ui/overlay/dialog.ts', 'ui/overlay/sheet.ts'], registered: CLOSE_ICONS, shared: true },
+  // Their close button's phosphorX is a shell icon since the toast stack (LIB-3) needs it at start-up.
+  { name: 'dialog and sheet (shared)', entries: ['ui/overlay/dialog.ts', 'ui/overlay/sheet.ts'], registered: {}, shared: true },
   { name: 'report check (report, deferred)', entries: ['screens/report/report-check-dialog.ts'], registered: REPORT_CHECK_ICONS, shared: true },
 ];
 

@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { ADMIN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, shoot, signIn, test } from './support';
+import { ADMIN, PASSWORD, PRIYA, SCREENSHOTS, allowConsoleErrors, expect, expectAccessible, goTo, nav, notifications, shoot, signIn, test } from './support';
 
 /** Passwords the new people choose: long enough for the rules, never an address. */
 const CHOSEN = 'Granite river lantern 42';
@@ -50,7 +50,7 @@ async function choosePassword(page: Page, link: string): Promise<void> {
   await page.getByLabel('Repeat password', { exact: true }).fill(CHOSEN);
   await page.getByRole('button', { name: 'Set password' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.locator('.p-toast')).toContainText('Password set. Sign in.');
+  await expect(notifications(page)).toContainText('Password set. Sign in.');
   page.off('request', record);
   expect(sent.some((url) => url.endsWith('/api/v1/auth/setup'))).toBe(true);
   expect(sent.filter((url) => url.includes('code=') || url.includes(code))).toEqual([]);
@@ -126,7 +126,7 @@ test("a role change ends the person's session; deactivating and reactivating cha
   await page.getByRole('option', { name: 'Reviewer' }).click();
   await confirm.getByRole('button', { name: 'Change role' }).click();
   await expect(confirm).toBeHidden();
-  await expect(page.locator('.p-toast')).toContainText('Riley Chen is now a reviewer.');
+  await expect(notifications(page)).toContainText('Riley Chen is now a reviewer.');
   await expect(row(page, 'riley.chen@northfield.example')).toContainText('Reviewer');
 
   // Riley's next request is refused: the screen signs out and says why.

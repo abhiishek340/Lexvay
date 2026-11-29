@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { firstValueFrom } from 'rxjs';
+import { Toasts } from '../ui/toast/toasts';
 import { ApiService } from './api.service';
 import { problemDetail } from './problem';
 import { ProgramContext } from './program-context';
@@ -16,7 +16,7 @@ const JOB_POLL_LIMIT = 150;
 export class AssessmentRunner {
   private readonly api = inject(ApiService);
   private readonly context = inject(ProgramContext);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
 
   /** Resolves once the job has finished, failed, or could not be started; it never rejects. */
   async run(programId: string): Promise<void> {

@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCheckCircle, phosphorCircle, phosphorEye, phosphorEyeSlash } from '@ng-icons/phosphor-icons/regular';
 import auraInputtext from '@primeuix/themes/aura/inputtext';
-import { MessageService } from 'primeng/api';
 import { InputPassword } from 'primeng/inputpassword';
 import { MeterGroup, MeterItem } from 'primeng/metergroup';
 import { firstValueFrom } from 'rxjs';
@@ -16,6 +15,7 @@ import { SessionService } from '../../core/session.service';
 import { registerComponentTokens } from '../../theme/component-tokens';
 import { lexvayMetergroup } from '../../theme/metergroup-tokens';
 import { AuthFrame } from '../../ui/auth-frame';
+import { Toasts } from '../../ui/toast/toasts';
 import { StrengthLevel, passwordRules, passwordStrength } from './password-rules';
 import { Message } from '../../ui/message';
 
@@ -43,7 +43,7 @@ export class Setup {
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   /** The code, held for the POST; never in a signal the template could print, never in storage. */
   private readonly code: string;
 

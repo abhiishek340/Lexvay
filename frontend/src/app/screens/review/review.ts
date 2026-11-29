@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { phosphorCaretRight, phosphorChatCircleText } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -19,6 +18,7 @@ import { Help, HelpKey, HelpTerm } from '../../ui/help';
 import { Meter } from '../../ui/meter';
 import { Seal } from '../../ui/seal';
 import { StateTab, StateTabs } from '../../ui/state-tabs';
+import { Toasts } from '../../ui/toast/toasts';
 import { EvidencePane } from './evidence-pane';
 import { RequirementCard } from './requirement-card';
 import { RequirementList } from './requirement-list';
@@ -59,7 +59,7 @@ export class Review {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   readonly session = inject(SessionService);
   readonly context = inject(ProgramContext);
 

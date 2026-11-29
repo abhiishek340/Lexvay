@@ -2,7 +2,6 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { phosphorCaretDown } from '@ng-icons/phosphor-icons/regular';
-import { MessageService } from 'primeng/api';
 import { firstValueFrom } from 'rxjs';
 import { AcademicSourcesApi } from '../../core/academic-sources-api';
 import { AcademicSourceView, AcademicSync } from '../../core/models';
@@ -13,6 +12,7 @@ import { Help, HelpTerm } from '../../ui/help';
 import { POLL_MS, Pending, pendingFrom, recorded, settle } from '../../ui/pending';
 import { ago } from '../../ui/relative-time';
 import { StatusMark } from '../../ui/status-mark';
+import { Toasts } from '../../ui/toast/toasts';
 import { ACADEMIC_TOKENS } from './academic-theme';
 import {
   KIND_LABEL, MODE_LABEL, academicActions, healthView, lastAttemptAt, nextSyncText, scheduleLabel, scheduleText, sftpAddress, syncCountsText, syncOutcomeText,
@@ -49,7 +49,7 @@ type History = { readonly syncs: readonly AcademicSync[] } | { readonly error: s
 })
 export class AcademicSources {
   private readonly api = inject(AcademicSourcesApi);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   private readonly session = inject(SessionService);
 
   readonly help = HELP;

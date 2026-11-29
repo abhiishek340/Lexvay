@@ -1,7 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
 import { LxTooltip } from '../../ui/overlay/tooltip';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -11,6 +10,7 @@ import { SessionService } from '../../core/session.service';
 import { groupByDay } from '../../ui/days';
 import { Help, HelpTerm } from '../../ui/help';
 import { SkeletonRows } from '../../ui/skeleton-rows';
+import { Toasts } from '../../ui/toast/toasts';
 import { ChangeRow, changeRows } from './change-row';
 import { Message } from '../../ui/message';
 
@@ -40,7 +40,7 @@ export type RerunPhase = 'Queued' | 'Re-running' | 'Updating';
 export class Changes {
   readonly help = HELP;
   private readonly api = inject(ApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
   readonly session = inject(SessionService);
   readonly context = inject(ProgramContext);
   readonly programId = input.required<string>();

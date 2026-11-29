@@ -1,7 +1,6 @@
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { Component, Injector, TemplateRef, effect, inject, input, output, untracked, viewChild } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { CLOSE_ICONS } from './dialog';
+import { NgIcon } from '@ng-icons/core';
 import { ModalOverlay } from './modal';
 
 /**
@@ -17,7 +16,6 @@ import { ModalOverlay } from './modal';
 @Component({
   selector: 'lx-sheet',
   imports: [NgIcon],
-  viewProviders: [provideIcons(CLOSE_ICONS)],
   template: `
     <ng-template #panel>
       <div class="lx-sheet">

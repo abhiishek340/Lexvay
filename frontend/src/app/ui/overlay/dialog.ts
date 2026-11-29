@@ -2,15 +2,11 @@ import { InteractivityChecker } from '@angular/cdk/a11y';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, Directive, Injector, TemplateRef, contentChild, effect, inject, input, model, output, untracked, viewChild } from '@angular/core';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorX } from '@ng-icons/phosphor-icons/regular';
+import { NgIcon } from '@ng-icons/core';
 import { ModalOverlay } from './modal';
 import { firstTabbable } from './motion';
 
 let nextId = 0;
-
-/** The close button's icon, which the dialog and the sheet register for themselves. */
-export const CLOSE_ICONS = { phosphorX };
 
 /** The dialog's footer: `<ng-template lxDialogFooter>…buttons…</ng-template>`, drawn under the body's hairline. */
 @Directive({ selector: 'ng-template[lxDialogFooter]' })
@@ -35,7 +31,6 @@ export class LxDialogFooter {
 @Component({
   selector: 'lx-dialog',
   imports: [NgTemplateOutlet, NgIcon],
-  viewProviders: [provideIcons(CLOSE_ICONS)],
   template: `
     <ng-template #panel>
       <div class="lx-dialog" [class.lx-dialog-flush]="flush()" [style.width]="width()">

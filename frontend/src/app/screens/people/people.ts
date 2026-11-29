@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
-import { MenuItem, MessageService } from 'primeng/api';
+import { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { TableModule } from 'primeng/table';
@@ -18,6 +18,7 @@ import { Label } from '../../ui/label';
 import { LxConfirm } from '../../ui/overlay/confirm';
 import { LxDialogFooter } from '../../ui/overlay/dialog';
 import { SkeletonRows } from '../../ui/skeleton-rows';
+import { Toasts } from '../../ui/toast/toasts';
 import { PEOPLE_TOKENS } from './people-theme';
 import {
   NO_PEOPLE_QUERY, PERSON_STATUS, PeopleQuery, PersonAction, ROLES, ROLE_DESCRIPTION, ROLE_OPTIONS, STATUS_OPTIONS, filterPeople, filtered, peopleCount,
@@ -64,7 +65,7 @@ export class People {
   readonly help = HELP;
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(Toasts);
 
   readonly roleOptions = ROLE_OPTIONS;
   readonly statusOptions = STATUS_OPTIONS;

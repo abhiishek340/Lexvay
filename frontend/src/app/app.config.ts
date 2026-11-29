@@ -4,7 +4,6 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { Router, provideRouter, withComponentInputBinding, withRouterConfig, withViewTransitions } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { accessInterceptor } from './core/access';
@@ -13,6 +12,7 @@ import { ThemeService } from './core/theme.service';
 import { SHELL_ICONS } from './theme/icons';
 import { LexvayPreset } from './theme/lexvay-preset';
 import { PRIMEUI_LICENSE } from './theme/license';
+import { provideToastStack } from './ui/toast/toast';
 
 /** HttpClient's default XSRF support sends the XSRF-TOKEN cookie back as X-XSRF-TOKEN, matching the backend. */
 export const appConfig: ApplicationConfig = {
@@ -49,8 +49,9 @@ export const appConfig: ApplicationConfig = {
     // date pickers on the body: in the top layer a dialog would cover the list its own select opens (D-740). LIB-12 drops it.
     { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
     provideIcons(SHELL_ICONS),
-    MessageService,
     // The theme attribute must be on <html> before the first screen renders.
     provideAppInitializer(() => { inject(ThemeService); }),
+    // The toast stack's live regions, beside the app under <body>, from the start (ui/toast/toast.ts).
+    provideToastStack(),
   ],
 };
