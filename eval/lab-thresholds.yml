@@ -8,6 +8,11 @@
 # severeFalseAssurance 0.0: an EVIDENCE_FOUND that the key calls missing or not applicable, or that quotes a course not every
 #   student takes for a CRITICAL requirement, is the worst possible error (product rule 4), so no occurrence is acceptable.
 #   Zero in a small key is weak evidence: read the interval.
+#
+# keyLimits hold one key to limits of its own, on top of the pooled ones above and whatever they are set to (EV-3, D-704). The
+# safeguards key measures the places where the system could give false assurance about real data (a withdrawal, a date with no rule
+# in force, a proposed rule, a credits range), so one severe false assurance in it fails the run, now and after any pooled limit is
+# relaxed. A metric a key does not name is not limited for that key.
 limits:
   severeFalseAssurance: 0.0
   findingAccuracy: unset
@@ -15,3 +20,6 @@ limits:
   evidencePrecision: unset
   evidenceRecall: unset
   numericAccuracy: unset
+keyLimits:
+  safeguards:
+    severeFalseAssurance: 0.0

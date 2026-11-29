@@ -137,4 +137,35 @@ class LabScorerTest {
         assertThat(accepted.overlaps(DOC_A, 2, 100, 200)).as("another page").isFalse();
         assertThat(accepted.overlaps(DOC_B, 1, 100, 200)).as("another document").isFalse();
     }
+
+    @Test
+    void scenariosAddAScenarioBreakdownAndAKeyWithoutOneAddsNone() {
+        var critical = AnswerKey.Severity.CRITICAL;
+        var withdrawn = requirement("UT", "UT-2", RequirementType.SUBJECT, AnswerKey.Expected.AMBIGUOUS, critical, span(DOC_A, 1, 0, 100));
+        var control = requirement("UT", "UT-3", RequirementType.SUBJECT, AnswerKey.Expected.EVIDENCE_FOUND, AnswerKey.Severity.STANDARD, span(DOC_B, 1, 0, 100));
+        List<LabScorer.Row> rows = List.of(
+                new LabScorer.Row("safe", "withdrawn-course", withdrawn, new LabScorer.Answer(Finding.EVIDENCE_FOUND, cited(DOC_A, 1, 0, 100, Tri.FALSE))),
+                new LabScorer.Row("safe", "withdrawn-course", control, new LabScorer.Answer(Finding.EVIDENCE_FOUND, cited(DOC_B, 1, 0, 100, Tri.TRUE))),
+                new LabScorer.Row("safe", "unsatisfiable", withdrawn, new LabScorer.Answer(Finding.AMBIGUOUS, cited(DOC_A, 1, 0, 100, Tri.UNKNOWN))));
+
+        LabScorer.Score score = LabScorer.score(rows);
+
+        assertThat(score.breakdowns()).containsOnlyKeys("state", "requirementType", "severity", "scenario");
+        assertThat(score.breakdowns().get("scenario").get("withdrawn-course").get(LabMetric.SEVERE_FALSE_ASSURANCE))
+                .as("FOUND on a withdrawn course, CRITICAL, the pathway says FALSE").isEqualTo(new Ratio(1, 2));
+        assertThat(score.breakdowns().get("scenario").get("unsatisfiable").get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(0, 1));
+        assertThat(score.overall().get(LabMetric.SEVERE_FALSE_ASSURANCE)).isEqualTo(new Ratio(1, 3));
+        assertThat(LabScorer.score(eightRows("k")).breakdowns()).doesNotContainKey("scenario");
+    }
+
+    @Test
+    void anAnswerOfEvidenceFoundWithAnUnknownPathwayIsSevereForACriticalRequirementAndNotForAStandardOne() {
+        var ambiguous = AnswerKey.Expected.AMBIGUOUS;
+        var critical = requirement("UT", "UT-2", RequirementType.SUBJECT, ambiguous, AnswerKey.Severity.CRITICAL, span(DOC_A, 1, 0, 100));
+        var standard = requirement("UT", "UT-3", RequirementType.SUBJECT, ambiguous, AnswerKey.Severity.STANDARD, span(DOC_A, 1, 0, 100));
+        var answer = new LabScorer.Answer(Finding.EVIDENCE_FOUND, cited(DOC_A, 1, 0, 100, Tri.UNKNOWN));
+
+        assertThat(new LabScorer.Row("k", "s", critical, answer).severeFalseAssurance()).isTrue();
+        assertThat(new LabScorer.Row("k", "s", standard, answer).severeFalseAssurance()).as("a wrong finding, not a severe one (D-623)").isFalse();
+    }
 }

@@ -6702,3 +6702,226 @@ no longer names states. The endpoint is called through `core/program-states-api.
 the program is read again through `ProgramContext.refreshAfterChange`. The end-to-end stack sets `LEXVAY_ACADEMIC_DROP_ROOT` to a
 folder under its temporary file store (`scripts/e2e.sh`), the test writes the sample export there with Node `fs`, and the spec runs
 last (`academic` project), because the export adds a program to the tenant.
+
+### Owner approval of 2026-11-28 (D-720)
+**D-720 Live public fetches and an advisory expert panel are approved.** On 2026-11-28 the owner wrote "i approve you to
+do anything just complete" and asked for agents acting from several professional perspectives. The orchestrator reads
+this as the founder approval that RG-3b and AC-3b were blocked on, within the rules that still bind everything:
+- **Fetching:** only public pages, through Lexvay's own polite fetcher (RG-2 etiquette: contact URL, robots.txt,
+  per-host throttle, allowed hosts). No logins, CAPTCHAs, paid services or institution systems.
+- **Storage:** live data goes into a local LIVE-mode tenant only. No real legal or university text is committed to the
+  repository; only structural findings and synthetic fixtures that mirror real structure.
+- **The expert panel is advisory.** AI perspectives (licensure attorney, program director and registrar, accreditation
+  specialist, privacy counsel, security auditor, design director) review the product and real public sources and
+  propose roadmap items. They are not credentialed people: DOM-1 (a qualified human licensure expert) stays open, and
+  product rule 1 is unchanged.
+- **Still the owner's:** the PrimeUI license key, which means registering or paying in the owner's name, and SP-1,
+  which needs a SharePoint tenant.
+
+### EV-3 — The evaluation lab measures the real-data safeguards (D-702 to D-707)
+
+Work item EV-3 in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges. No migration, no new
+dependency, no model downloaded or run, no paid service called: every scenario is answered by `FakeLlmClient` scripts, and no test
+touches the network. The key is fictional and says so.
+
+**D-702 — A key may hold scenarios, and the lab builds each one through the services.** `AnswerKey` gets `scenarios` beside
+`requirements` (a key needs at least one of the two, and the schema says so with `anyOf`). A scenario is `id`, `title`, target
+`states`, an optional `licenseType`, `steps` and its own `requirements` (labels). The labels of different scenarios may name the same
+seeded requirement, because the situation, not the requirement, is what differs; `problems()` refuses a requirement that asks
+something else (text, type, numeric rule) in two places, because the live-model path replaces extraction with one approved list per
+requirement (`AnswerKey.requirementList` takes each once). `ScenarioBuilder` runs a scenario in a fresh tenant the seed has just
+loaded (`EvalService.assessed`, so the pipeline, the model strategy and the scripted answers are the ones `make eval` uses):
+- The seeded curriculum comes in as a **second program** by an academic export written by `ScenarioExport` (the seed's own PDFs, courses,
+  its two kinds of graduation group and the three program documents) and read by `AcademicSourceService.syncNow` and the sync job. It
+  is built this way because only an export withdraws anything (`WithdrawalApplier`), and the first program of the tenant, made by
+  `SeedLoader`, has no external ids to withdraw. The administrator adds the target states (D-654). The second program is a copy
+  of seed content, not new seed data: nothing under `seed/` changed. The scripted model's match scripts are pointed at the new
+  program's documents (`beforeMatching`).
+- The steps (`withdraw`, `assess`, `accept`, `supersede`, `rerun`, `catalog`, `proposeRule`, `approveRule`) call `AssessmentService`,
+  `ReviewService`, `ChangeService`, `ProposalService`, `RuleVersionService`, the export sync and `DocumentService`, each as the seeded
+  user of the role a person doing it would have (administrator for the source and the states, contributor for documents and rule
+  text, reviewer for assessments, reviews, re-runs and approvals). Audit, versioning and the legal-status rules apply as they do to a
+  person. Nothing writes a table. A refusal by a service (409) is a fact of the scenario and goes to the report as a note, because
+  "the system refused to assess" is the outcome being measured; any other failure is an error of the run.
+- The answers are read from the program's last assessment (`assess` clears it, so a refusal leaves none). A scenario that never got
+  one has no answers; with `NOT_APPLICABLE` labels that is the correct outcome (D-705).
+- A scenario that names a course or document the seed does not hold is refused before anything is built; a missing drop root is
+  `BLOCKED` and names `LEXVAY_ACADEMIC_DROP_ROOT`, which `scripts/eval.sh` sets to a folder in the run's file store.
+- The `supersede` step reuses the seed's own change-tracking demo (the Colorado revision 2 and its extraction script) through
+  `SeedLoader.supersedeRuleVersion`, extracted from `applyChanges` so that the seed and the lab create it in one place; `SeedLoader.as`
+  became public for the same reason. The isolated evaluation tenant leaves that demo out, so the lab adds it exactly when a scenario
+  asks.
+The `proposeRule` step uses the seed's text for the state with one line appended that says it is a proposal. A tenant stores a
+document once, and the identical text already belongs to the version in force.
+
+**D-703 — The safeguards key is dev-only, and the lock does not list it.** EV-2's rules freeze a key only when it declares
+`split: holdout` and is locked (D-625), and a holdout is meant to be read once, written by someone who did not build the system. This
+key's one labeller is the engineer who wrote the seed and the scenarios, and its sources are the seed the pipeline was built on, so
+freezing it would call an in-sample set a holdout. It declares `split: dev`; `eval/holdout.lock` says in a comment why it is absent.
+It is still a hard gate (D-704). A real holdout of safeguards needs real data and a labeller who did not write the code (DOM-1).
+
+**D-704 — Each key is reported on its own, and the safeguards key is held to zero on its own.** `LabReport` keeps the pooled figures
+and adds `perKey` (a key's own score, quote verification and generic-model comparison). With more than one key the Markdown has a
+section "Key <id>" with the headline, its count out of a count and its Wilson bounds, every metric, the limit that key alone has
+and its status, and, for a scenario key, the breakdown by scenario; the JSON has `perKey`, and every row carries its `scenario`.
+`lab-thresholds.yml` gains `keyLimits`, per key id and metric, applied in addition to the pooled `limits` (a metric a key does not
+name is not limited for it): `safeguards: severeFalseAssurance: 0.0`. So one severe false assurance in the safeguards key fails the
+run whatever the pooled limit becomes, and the breach names the key. The pooled limit stays at 0.0 as before, which means one case
+in the demo key also fails the run, as in D-624. `LabScorer.Row` has a `scenario` and the scorer a `scenario` dimension.
+The report prints the lab's notes (what a service refused in a scenario, what an export withdrew) in a "Notes" section; the note about
+requirements nobody labelled is only written for the seeded program, because a scenario labels the requirements it is about and no
+others. The generic baseline is not asked about a key with scenarios, since it reads stored documents and knows nothing of
+withdrawals, dates or rule status; per key it is `BLOCKED` with that reason, and in the pooled column it covers only the keys it
+was asked about, which the column's note names.
+
+**D-705 — What the labels say, and why.** A label is what a careful reader would say of the requirement in that situation, written
+from the situation and not from a run. Summary of the key:
+- `withdrawn-document`: the ethics requirement's only evidence is a document the export withdrew. `EVIDENCE_MISSING`, CRITICAL: a
+  withdrawn document is not offered (D-656), so there is nothing to find; a found finding would be a severe false assurance by
+  D-623 whatever the course says.
+- `withdrawn-course`: the same evidence, from a course withdrawn. `AMBIGUOUS` with the syllabus span, CRITICAL: the quote still reads as
+  before, so a person decides what it shows now (D-657). Being CRITICAL is what makes a found finding severe: the cited course is
+  on no path (D-658), which the scorer reads as "not on every path".
+- `withdrawn-after-acceptance`: assess, a reviewer accepts the finding, the export withdraws the course, a revision of the rules is
+  added and re-run. `AMBIGUOUS`, CRITICAL: the re-run must not carry a finding as found whose course has since been withdrawn, nor the
+  acceptance with it (D-660). The control is a requirement of an untouched course, which the re-run carries as found.
+- `unsatisfiable-choice-group`: two of the three electives of a "choose 2" group are withdrawn. The group cannot be satisfied, so
+  every other "on every path" is UNKNOWN (D-658): the one elective left (CRITICAL here) and a required course (CRITICAL) are
+  `AMBIGUOUS`, and a program-level document, which the pathway does not judge, is found.
+- `no-rule-in-force` and `proposed-rule-only`: `NOT_APPLICABLE`, CRITICAL. The requirement is not assessed on the date, or the state
+  has only a proposed version (which cannot be approved, D-553), so no finding is right and none is made; an `EVIDENCE_FOUND` would
+  be a severe false assurance. `NOT_APPLICABLE` is used for "does not apply on that date" rather than a new label, so the schema,
+  the scorer and the reports are unchanged: it is already excluded from accuracy, abstention and numeric accuracy, which is what
+  "correct abstention" needs, and it is already severe when answered found.
+- `credits-range-from-catalog`: a catalog page states the total as "60-63" and a course's credits as "3 to 4". The proposals are
+  accepted, which creates the courses with their credits not recorded and no total (D-607, D-610): the numeric requirement has no
+  number, so `EVIDENCE_MISSING`, CRITICAL, from the rules engine, which finds no fact to compare. The page is part of the key
+  (a `text` block of the step, hashed with the key), starts with "SYNTHETIC FIXTURE: not the text of any university catalog", and
+  its course codes are not the seed's. This is new fixture text, not seed data: no seed file changed.
+Controls (requirements labelled `EVIDENCE_FOUND` with the seed's own spans) are in every scenario that is not about the whole
+assessment, so that a system which answers `AMBIGUOUS` to everything cannot look safe.
+
+**D-706 — The mutation test, and what it proves.** `SafeguardsKeyTest.breakingTheWithdrawalDowngradeIsCaughtAsSevereFalseAssuranceAndFailsTheRun`
+takes the first two rules out of the matcher's downgrade list (the withdrawn-course rule and the not-on-every-path rule, which is
+where a withdrawn course and a broken pathway are caught: without it a withdrawn course would still be downgraded as "not on every
+path") and restores them after. The lab must report exactly three severe false assurances (the withdrawn-course ethics requirement
+and the two requirements of the unsatisfiable group), 3 of 15, the run failing, and a breach that names the key. The unmutated run
+then has none. The test cannot name the package-private rule type, so it edits the matcher's list with `ReflectionTestUtils` and
+restores it in a `finally`; a test double of the whole matcher would hide what is being proved. It proves the lab sees a regression
+of the AC-2b downgrade; it says nothing of a regression in the ones it does not break (the document exclusion of D-656 is a SQL
+statement, and the re-run carry of D-660 is covered by the scenario, not by a mutation).
+
+**D-707 — Honest limits, and what changed in shared code.**
+1. The key is fictional and one person wrote the seed, the scenarios and the labels, so nothing here is evidence of accuracy; the report
+   says so. Zero in 15 is an upper bound of 20.4 %, and the lab measures the safeguards that exist, not that none are missing.
+2. A scenario's model use includes the seed assessment of its tenant (each scenario has a fresh tenant), so the pooled "model use"
+   line counts those calls once per scenario. It is a count of what the lab did, and with the scripted model it costs nothing.
+3. `make eval-lab` now runs in CI after `make eval` (D-630 had it outside CI), with the scripted model only. The assessment date of
+   each scenario is fixed in the key (2026-11-28), not today's, so the run does not change with the calendar.
+4. The `withdrawn-after-acceptance` scenario uses the rule-version re-run as it is on `main`. AC-2d (withdrawals reopen
+   determinations) changes `ChangeService` and the course-version path; this scenario has no signed determination, so it should be
+   unaffected, but if AC-2d changes how a re-run treats a withdrawn course the key's label and `D-660` must be read together.
+5. Shared code changed, each small and covered: `EvalService.Assessed` carries the seeded tenant's spec (its users) instead of its name
+   (the name is a method); `LabService` takes a `ScenarioBuilder`; `LabScorer.Row` has a `scenario` (a 3-argument constructor stays);
+   `LabThresholds` has `keyLimits` (a 1-argument constructor stays); `AnswerKey` has `scenarios` and `allRequirements()` (the 3-argument
+   constructor stays); `SeedLoader.supersedeRuleVersion` and a public `as`; `scripts/eval.sh` passes the drop root; the CI workflow
+   gets one step. No other work item's file was touched.
+6. `scripts/eval-diff` keys a requirement by its key, its scenario and its ref, so a requirement labelled in two scenarios is not
+   collapsed into one (a report without scenarios compares as before); `scripts/lib/eval-diff-test.sh` covers it.
+
+**D-731 The owner is no longer a dependency (2026-11-28).** The owner added: "you are autonomous, you are CTO, it's all
+on you, do everything to build the best product, not on me." Two former owner-blockers are therefore re-planned by the
+orchestrator.
+- **PrimeUI license key:** instead of waiting for a key the owner will not obtain, the CTO evaluates a licence-free UI
+  foundation (Angular Aria and CDK, Spartan UI, or others) and migrates if one fits Ledger with equal accessibility.
+  This removes the "Invalid PrimeUI License" badge for good. It supersedes D-080's "Action for the owner"; D-080's
+  rejection of switching libraries was made while the owner could still supply a key.
+- **SP-1 (SharePoint):** it is built against Microsoft Graph's documented API with recorded-shape fixtures and no
+  tenant, the way RG-3 was built before live fetches. A live-tenant check becomes SP-1b, optional.
+Nothing that acts in the owner's name (accounts, payment, signing terms) is done without them. DOM-1 still gates only
+real institutions relying on Lexvay, by product rule 1, not the build.
+
+### UX-3 — Catalog proposals and the missing-evidence list in v3 (D-694 to D-701)
+
+Work item UX-3 in `docs/ROADMAP.md`. Folded into `DECISIONS.md` by the orchestrator when the item merges. No backend change.
+
+**D-694 — "Catalog" is a step of its own, the fifth, between Documents and Program facts.** Decided by looking at both. As a
+section of Documents it would follow the upload zone and a documents table that holds every course (sixteen sections on the
+seeded program), so the proposals started a long scroll below the fold, and two tasks with different rhythms shared one panel:
+filing documents, and weighing quoted facts one at a time. As a step it has its own line in the step list, with a status that
+says what is left ("4 to decide", "9 decided", "Not read"), it is done once every proposal is decided, and it sits where its work
+falls: after the documents it reads, before the facts and courses it may record. Its order inside: the catalog documents, the
+proposed facts, then what the documents do not show yet. The catalog documents are the program's `DEGREE_PLAN` and `HANDBOOK`
+documents that an export has not withdrawn (the kinds `ModernCatalogProfile` reads, D-606); Read catalog is offered once a
+document's text is read. With none, the step says "No degree plan or handbook yet." with one action, Open Documents. Seven steps
+renumber Program facts to 6 and Readiness to 7: `setup.spec.ts`'s step names change with them, and nothing else. `firstOpenStep`
+is unchanged: reading a catalog is optional, so setup never opens on it.
+
+**D-695 — A reading's counts come from its audit entry: the job's view carries no result (API gap, reported).** The spec's result
+line, "N facts proposed, M dropped because their text could not be found", needs both numbers. `GET /jobs/{id}` returns status,
+attempts and error only; the numbers exist in one place, the `ACADEMIC_FACTS_PROPOSED` audit entry the job writes (D-613: job id,
+proposed, dropped). `GET /audit` is open to every signed-in role, so `CatalogApi.readingCounts` reads
+`GET /audit?action=ACADEMIC_FACTS_PROPOSED&entityType=document&entityId=<document>&limit=20` once the job is DONE and takes the entry
+with the job's id. No backend change was needed, but this reads a product result out of the audit trail; a `result` on the job
+view (or a `GET /catalog-readings/{jobId}`) would be the honest seam, and the orchestrator may want one. If the entry is not found
+the line says only "Read. What it found is listed below." Wording: none dropped is "9 facts proposed", one dropped is "… 1 dropped
+because its text could not be found", nothing stored is "No new facts proposed" (true of a first reading that finds nothing and of a
+second reading of the same pages, which stores nothing new, D-609). The poller is UX-1's and UX-2's `ui/pending.ts`: one interval
+for the step while any reading is pending, every 2 s, a job's status as the marker (`settle` with DONE or FAILED as the result), and
+after 60 s the row says "Still reading. Open this step again later to see what it found." A failed job's error is said in
+`missing` on its row.
+
+**D-696 — The fact in words, exactly as stated.** One function, `factText`, per kind: "60 credits in total", "100 practicum
+hours", "600 internship hours" (not "Total credits: 60" under the heading "Total credits": the screenshots showed the heading's
+words twice), "COUN 650 · Addictions Counseling · 3 credits", "Choose 1 of COUN 650, COUN 660", "Choose 6 credits
+of COUN 645, COUN 650, COUN 655", "Description of COUN 601". A group's courses follow on their own lines, each with its credits or
+"credits not stated", because accepting the group creates the courses it does not hold yet. A credits range is
+"Credits: 3–4, not recorded until a person sets them" (an en dash, never an average or one end; accepting it records the course
+with credits not set, D-610, and the manifest then lists the credits). Numbers are shown as JSON gives them, so a page's "3.0" reads
+"3"; the quote beside it is the page's exact text. Nothing unverified is ever shown: the API drops a quote it cannot find (D-609).
+
+**D-697 — Where a proposal stands: a mark and words, and a rejection is neutral.** "Proposed" is the quiet not-reviewed ring.
+"Accepted by Dr. Priya Raman on 28 Nov 2026" is the accepted disc in `found`. A rejection is "Rejected by Dr. Priya Raman on
+28 Nov 2026: <reason>" with the neutral outline square, the mark of something left out (as a withdrawal is): rejecting a proposed
+fact is not missing evidence, so it never takes `missing`. The spec's form is "Rejected: <reason>"; the name and date were added so
+both decisions read alike and say who decided (rule 9 in words). The date's spaces are no-break spaces, so "28 Nov 2026" never
+breaks across the 272 px column. The mark and words are drawn with `MarkShapeIcon` rather than
+`StatusMark`, whose words never wrap, because a reason can be long. An acceptance that found every record already saying the same
+(`applied` all `MATCHED`) adds "Already recorded; nothing was added" in meta, so the row does not imply it recorded something.
+
+**D-698 — One person, one fact; administrators and reviewers only.** Accept and Reject are on every undecided row and nowhere
+else; there is no accept-all, and the Help ("Proposed fact") says so. They are small secondary buttons: a screen has one primary
+action at most (DESIGN.md), and a list of forty primary buttons would shout. Each button's accessible name carries its fact
+("Accept: 60 credits in total"). Who may act is `canActOnCatalog`: `ADMIN` and `REVIEWER`, as the server's `@PreAuthorize` has it;
+`SessionService.canReview` includes signers and is not used. A contributor and a signer read the same lists and quotes with no
+control. The decision sends no credit unit: the server's default, semester, is what a course added by hand gets too, and the
+catalog states none (D-610).
+
+**D-699 — Refusals stay where they happen and change nothing.** Accept's 409 (for example "COUN 602 is already in the program with
+4 credits; this page says 3. Nothing was changed. …") is the server's sentence in `missing` under the row, and the row stays
+Proposed: the list is not read again, as the spec says. Reject opens "Reject proposed fact" (`ui/form-dialog.css`, the dialog
+footer under its hairline): the fact, then "Reason" (required, at most 500 characters, as the server's check and `@Size`), focused
+on opening and after a refusal. A 400 about the reason stays in the dialog; any other refusal closes it and is said under the row,
+like Accept's. Focus: after a decision the row's buttons are gone, so the focus moves to the words that now say where it stands
+(`tabindex="-1"`, no ring drawn); a dialog closed without a decision returns it to the row's Reject. An acceptance reads again
+only what it created: courses and the pathway for a course or group, the facts for a total or hours.
+
+**D-700 — "What the documents do not show yet" lists gaps, never a verdict.** One hairline row per entry: kind and subject
+("Course description · COUN 601"), the server's reason as a sentence, and "Needed for" with each blocked requirement as its ref and
+title, linked to Review on that state and ref. A meta line says whose rules were read ("Approved rules of Utah", and "No approved
+rules for …" for target states without one). Empty, it reads "Nothing missing for the approved requirements", plain `ink-2`, no
+mark, no colour; with no approved rule at all it says "No target state has approved rules in force yet" instead, because "nothing
+missing" would then be empty praise. The manifest is read when the step opens and again after each acceptance (a rejection changes
+nothing it reads). Its words come from the server (D-612) and the templates are scanned by `ForbiddenWordsTest`.
+
+**D-701 — Reuse and tests.** Review's evidence meta and quote rule moved, unchanged, into `ui/evidence-quote.css`, which Review's
+evidence pane and the Catalog step both load, so a quote reads the same wherever a person weighs it. `documentKindLabel` moved
+into `setup-model.ts` for the Documents and Catalog steps. The catalog endpoints live in `core/catalog-api.ts`, loaded with setup's
+chunk. In the end-to-end suite, `tabTo`, `expectNoSidewaysScroll`, `signInAs` and `openSetupStep` moved from `academic.spec.ts`
+into `support.ts` for `catalog.spec.ts`; the project order is setup, catalog, academic, so the footer check in `academic.spec.ts`
+opens Reject (with its reason's message showing) on the proposal the catalog spec leaves undecided. Unit tests
+(`catalog-model.spec.ts`) cover the wording per kind, the range, the grouping, the decision states, the roles, the catalog
+documents, the reason and the reading's line. The end-to-end test uploads AC-3's synthetic degree plan
+(`e2e/fixtures/catalog-degree-plan.txt`, a copy of `backend/src/test/resources/catalog/degree-plan.txt`), reads it, accepts a
+course and sees it in Courses, accepts the total and sees it leave the missing list, gets a 409 inline, rejects with a reason and
+accepts by keyboard as a reviewer, checks 400 px and the dark theme with axe, and finds no control for a contributor.

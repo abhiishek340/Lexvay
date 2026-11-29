@@ -321,8 +321,49 @@ often independent experts disagree bounds how well any system can score.
   file or a key that is not a holdout key. Adding or changing a line of the lock is a deliberate commit of its own, never part
   of a change to the pipeline, and a holdout run is read once per decision: reading it, changing the pipeline and reading it
   again turns it into a dev set.
-- This repository holds no held-out key. The demo key is built from the fictional seed the pipeline was developed on, so a
-  split of it would be no holdout. Real keys come from the domain expert (DOM-1).
+- This repository holds no held-out key. The demo key and the safeguards key are built from the fictional seed the pipeline
+  was developed on, and the person who wrote the seed wrote their labels, so a split of either would be no holdout. Real keys come from the domain expert (DOM-1).
+
+### The safeguards key
+
+`eval/keys/safeguards.yml` (EV-3, D-702 to D-707) measures the places where the system could give false assurance about real
+data, which no other key reaches: a withdrawn course or document, a pathway a withdrawal made unsatisfiable, a date on which
+no rule is in force, a rule version that is only proposed, and a catalog that gives a credits figure as a range. It is
+fictional and labelled so, its one labeller wrote the seed and the scenarios (`independent: false`), and it is `split: dev`
+and stays out of `eval/holdout.lock`: a key written by the person who built the system cannot be a holdout.
+
+A key holds `requirements` (labels of the seeded program as loaded), `scenarios`, or both. A **scenario** is a situation the
+lab builds from a declared setup, not from seed data: an academic export (the path a real institution's data takes, and the
+only one that can withdraw anything) brings the seeded curriculum in as a second program of a fresh tenant with the scenario's
+`states` as target states (and `licenseType`, the seed's when left out), then the `steps` run in order through the services a
+person's action goes through, as the seeded user of the role that acts. Nothing writes a table. The steps are:
+
+| Step | What happens |
+|---|---|
+| `withdraw` (`courses`, `documents`) | A delta export withdraws these course codes and seed file names; its sync is read. |
+| `assess` (`asOf`) | A reviewer starts an assessment as of the date and the pipeline runs. A refusal (409) is recorded as a note, not an error. |
+| `accept` (`state`, `ref`) | A reviewer accepts that finding of the last assessment. |
+| `supersede`, `rerun` (`state`) | The seed's revision of the state's rules is added and approved, then its change event is re-run. |
+| `catalog` (`file`, `text`) | A catalog page is stored as a degree plan, read, and every proposal accepted. |
+| `proposeRule` (`state`, `status`), `approveRule` | A rule version of the state with that legal status is recorded, and approving it is attempted; a refusal is a note. |
+
+The answers are read from the program's last assessment. A scenario that never got one (no rule in force on the date, only a
+proposed rule) has no answers, and a label of `NOT_APPLICABLE` makes that the right outcome: nothing assessed counts as correct
+abstention, and any `EVIDENCE_FOUND` there is a severe false assurance. Each scenario also carries a control, a requirement
+about something the scenario leaves alone, labelled `EVIDENCE_FOUND`, so a system that answers `AMBIGUOUS` everywhere cannot
+look safe. A scenario that names a course or file the seed does not hold is refused before anything is built.
+
+`make eval-lab` scores every dev key and reports each separately, with denominators and Wilson bounds, under "Key <id>", with
+the scenario breakdown of a scenario key; the run's pooled figures are kept as before. `eval/lab-thresholds.yml` holds
+`keyLimits` as well as `limits`: the safeguards key is held to zero severe false assurance on its own, so one case fails the
+run, and the report names the key (`key safeguards: severe false assurance ...`). `scripts/eval.sh` gives a lab run a drop
+folder for the exports; a run started another way needs `LEXVAY_ACADEMIC_DROP_ROOT` (a scenario key without it is `BLOCKED`).
+The generic baseline is not asked about a key with scenarios: it knows nothing of what a scenario does to the sources, and the
+report says so. CI runs the lab with the scripted model after `make eval`: no network, no key, no paid inference.
+
+To add a scenario, add it to the key with labels written from the situation, never from a run; if a label is wrong the key
+is changed in a commit that says why. The mutation test (`SafeguardsKeyTest`) shows the lab can fail: it removes the matcher's
+withdrawal and pathway downgrades and requires severe false assurance above zero and a failing run.
 
 ## Users and sessions
 

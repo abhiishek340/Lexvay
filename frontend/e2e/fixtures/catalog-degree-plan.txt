@@ -1,0 +1,20 @@
+SYNTHETIC FIXTURE: not the text of any university catalog. This degree plan is invented for tests and lays its rows out as a text layer does.
+Degree plan for the Master of Science in Applied Counseling Practice, 2026-27
+Total credits: 60
+
+Core Requirements (36 credits)
+COUN 601 | Foundations of Practice | 3
+COUN 602 Ethics and Professional Identity (3)
+COUN 610 Clinical Skills Laboratory, 3 to 4 credits
+COUN 620 Assessment in Practice 3 credits
+COUN 630 Research Methods and Program Evaluation 3
+
+Elective block
+Choose at least 6 credits from the following:
+COUN 645	Group Methods	3
+COUN 650	Addictions Practice	3
+COUN 655	Crisis Response	3
+
+Practicum and internship
+The practicum requires 100 hours. A 3 credit hours practicum seminar accompanies it.
+Students complete a minimum of 600 clock hours of supervised internship.

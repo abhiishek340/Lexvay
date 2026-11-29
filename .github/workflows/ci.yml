@@ -52,6 +52,9 @@ jobs:
       - name: Score the pipeline against the golden set
         run: make eval
 
+      - name: Score the pipeline against the answer keys, the safeguards key among them (scripted model, no network)
+        run: make eval-lab
+
   infra:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
