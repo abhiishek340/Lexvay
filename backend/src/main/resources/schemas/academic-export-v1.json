@@ -19,10 +19,10 @@
     "deletedIds": { "type": "array", "maxItems": 20000, "items": { "$ref": "#/$defs/externalId" } }
   },
   "$defs": {
-    "externalId": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f][^\\u0000-\\u001f\\u007f]*$" },
-    "exportId": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f][^\\u0000-\\u001f\\u007f]*$" },
-    "text": { "type": "string", "minLength": 1, "pattern": "^[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f][^\\u0000-\\u001f\\u007f]*$" },
-    "catalogYear": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f][^\\u0000-\\u001f\\u007f]*$" },
+    "externalId": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^(?=[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])[^\\u0000-\\u001f\\u007f]+$" },
+    "exportId": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^(?=[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])[^\\u0000-\\u001f\\u007f]+$" },
+    "text": { "type": "string", "minLength": 1, "pattern": "^(?=[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])[^\\u0000-\\u001f\\u007f]+$" },
+    "catalogYear": { "type": "string", "minLength": 1, "maxLength": 20, "pattern": "^(?=[^\\u0000-\\u001f\\u007f]*[^\\s\\u0000-\\u001f\\u007f])[^\\u0000-\\u001f\\u007f]+$" },
     "creditUnit": { "enum": ["SEMESTER", "QUARTER"] },
     "program": {
       "type": "object",
