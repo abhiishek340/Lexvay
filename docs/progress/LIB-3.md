@@ -63,7 +63,7 @@ Branch `lib-3-toast`, frontend only, no migration, decisions D-744 to D-747 in `
   - People's person menu right after Escape;
   - the evidence drawer's document Select.
 
-  Both pass in isolation and in the two later full runs, and the toast plays no part in either flow. Their PrimeNG
+  Both pass in isolation and in the three later full runs, and the toast plays no part in either flow. Their PrimeNG
   overlays are replaced in later LIB items.
 
 ## WCAG 2.2.1 check of the call sites (D-747, not fixed here)
