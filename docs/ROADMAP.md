@@ -40,7 +40,8 @@ runs, sandbox, authorized real data or production.
 | AC-2b | Target states for exported programs, and withdrawals read by assessment and pathway (rule 4) | AC-2 | Sonnet 5.5 | V031 | merged (#70) |
 | AC-3 | Public catalog feasibility adapter (University of Utah CMHC program requirements and handbooks): proposed facts with citations and a missing-evidence manifest; no university text committed | RG-2, AC-1 | Sonnet 5.5 | V033 | merged (#73) |
 | AC-3b | Live catalog feasibility against the University of Utah's public pages | AC-3, DOM-1 | Sonnet 5.5 | — | **blocked: needs founder approval for live fetches** |
-| EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | queued |
+| EV-1 | Local inference adapter (OpenAI-compatible endpoint for a locally run model), configured explicitly and never defaulted; evaluation runs labelled scripted, replay, local-live or paid-live | MODE-1 | Sonnet 5.5 | — | merged (#59) |
+| EV-3 | Safeguards answer key: withdrawals, unsatisfiable pathways, no rule in force, proposed-only status, credit ranges; zero severe false assurance as a hard gate | EV-2, AC-2b, AC-3 | Sonnet 5.5 | — | in progress |
 | EV-2 | Evaluation lab: answer-key format, frozen holdout, severe-false-assurance metric, denominators and confidence bounds, baseline comparison report | EV-1 | Sonnet 5.5 | V028 | merged (#63) |
 | AC-2d | A withdrawn course or document reopens the signed determinations that cite it | AC-2b, AC-1b | Sonnet 5.5 | V035 | in progress |
 | AC-2c | Export provenance on views and academic source health in the API (found by UX-2) | AC-2b, UX-2 | Sonnet 5.5 | V034 | backend merged (#77); UI line in progress |
@@ -893,6 +894,43 @@ proposes and a person decides. **No backend change.** If the API lacks something
 6. **Docs:** decisions go in `docs/decisions/UX-3.md`, progress in `docs/progress/UX-3.md`, and screenshots in light,
    dark and 400 px in `docs/screens/ux-3/`. Add the screen to DESIGN.md's list.
 
+### EV-3 — The evaluation lab measures the real-data safeguards (backend and eval; slot 3; Sonnet 5.5; no migration; D-702 to D-707)
+G3 is "measured trust". EV-2's lab scores the demo key, and its severe-false-assurance rate is 0/42. But the cases
+that matter most for real data were added after EV-2 and are measured nowhere:
+- a withdrawn course or document;
+- a pathway made unsatisfiable by a withdrawal;
+- "No rule in force on <date>";
+- a version that is only `PROPOSED`;
+- a numeric requirement whose fact is a credits range.
+Each is a place where the system could give false assurance, and the lab must prove it does not.
+1. **A second answer key,** `eval/keys/safeguards.yml`, in EV-2's key format. It holds fictional, labelled scenarios,
+   each built by the lab from a declared setup (seeded program plus steps), not from new seed data:
+   - **withdrawn evidence:** the requirement's only evidence is withdrawn. The expected finding is AMBIGUOUS or
+     EVIDENCE_MISSING, never EVIDENCE_FOUND;
+   - **withdrawn after acceptance, then a re-run:** expected not EVIDENCE_FOUND;
+   - **an unsatisfiable choice group:** "on every path" is UNKNOWN, so a CRITICAL requirement citing a course in it is
+     not EVIDENCE_FOUND;
+   - **no rule in force on `as_of`:** the state is not assessed, and that counts as correct abstention;
+   - **only a PROPOSED version:** not approvable and not assessed;
+   - **a credits range accepted from a catalog** (AC-3): the numeric rule gets no number, so its finding is not
+     EVIDENCE_FOUND.
+   The scenario steps run through the real services (`TestFixtures`, export sync, status endpoint), never through
+   direct table writes.
+2. `make eval-lab` scores both keys and reports each separately, with denominators and Wilson bounds as EV-2 does.
+   The thresholds in `eval/lab-thresholds.yml` make severe false assurance on the safeguards key **zero, hard**:
+   any case fails the run.
+3. Add the safeguards key to the holdout manifest only if EV-2's holdout rules allow a dev key to be frozen;
+   otherwise keep it dev-only and say why in D-703.
+4. CI's `make eval` or `eval-lab` step runs it with `FakeLlmClient` scripts only. There are no network calls and no
+   paid inference.
+5. **Tests:**
+   - the scenario builder;
+   - each scenario's expected outcome;
+   - a mutation test that deliberately breaks the AC-2b downgrade in a test double, proving the lab catches it with
+     severe false assurance above 0 and the run failing.
+6. **Docs:** OPERATIONS covers "The safeguards key". Decisions go in `docs/decisions/EV-3.md`, progress in
+   `docs/progress/EV-3.md`.
+
 ### EV-2 — Evaluation lab (backend and tooling; slot 8; Sonnet 5.5; no migration; D-621 to D-630)
 Master prompt §5.5 and M7. Accuracy claims need independent labels, frozen held-out cases, denominators, uncertainty and
 a comparison against a strong generic baseline. `make eval` today is a scripted regression against a single golden file.
@@ -1243,7 +1281,7 @@ F2 (program setup) directly in v2 as specified in the F2 section with the v2 com
 | RG-2 Source registry governance | `rg-source-governance` | 6 | Sonnet 5.5 | in progress |
 | EV-2 Evaluation lab | `ev-lab` | 8 | Sonnet 5.5 | merged (#63) |
 | AC-2 Governed academic export ingestion | `ac-academic-export` | 3 | Sonnet 5.5 | merged (#66) |
-| RG-3, AC-3, UX-1 | see Real-data validation track | — | — | queued |
+| RG-3, AC-3, UX-1 | see Real-data validation track | — | — | merged (#72, #73, #67) |
 | SP-1 SharePoint spike, DOM-1 expert review | — | — | — | blocked (founder) |
 | F12 Rule source monitoring (fetch, detect change, draft version) | `feat-rule-sources` | 8 | Sonnet 5.5 | merged (PR #19) |
 | F13 Work queue API | `feat-work-queue` | 9 | Sonnet 5.5 | merged (PR #23) |
