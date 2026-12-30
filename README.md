@@ -173,3 +173,8 @@ In progress:
 - The UI is moving from PrimeNG to Angular CDK, Angular Aria and Lexvay's own primitives (LIB-0 to LIB-12).
 - A read-only SharePoint connector is queued.
 - The real-data track (one Utah counseling pathway) is waiting on review by a licensure expert.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). Third-party dependencies keep their own licences; the
+fictional seed data is part of this repository and is covered by the same licence.
